@@ -1,0 +1,20 @@
+{
+    "checked_at_utc":  "2026-11-10T16:11:17.1044173Z",
+    "readiness_passed":  true,
+    "ready_to_start":  false,
+    "existing_dictation_process":  true,
+    "binary":  "target/debug/omilia.exe",
+    "binary_sha256":  "b7b85c49ac732993207cdcf462e429a6e0e7f43666b378806ee3d70d6367dc52",
+    "binary_bytes":  60378112,
+    "asset_integrity":  "PASS",
+    "runtime_version":  "2.0.1",
+    "portable_marker":  "PASS",
+    "app_data":  "target/debug/Data",
+    "working_directory":  "src-tauri",
+    "ui_launch_requested":  true,
+    "live_tests_performed":  false,
+    "release_gate_passed":  false,
+    "fallback_model_availability":  "Whisper Tiny bytes verified; selected app model remains unverified",
+    "next_action":  "App start requested. Choose Live overlay and a local batch model, wait for Sherpa warm readiness, then perform docs/MANUAL_TESTS.md.",
+    "started_process_id":  8320
+}

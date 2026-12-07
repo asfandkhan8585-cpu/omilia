@@ -1,0 +1,164 @@
+{
+  "synthetic": true,
+  "microphone_or_paste_test": false,
+  "reports": [
+    {
+      "fixture": "synthetic-05s",
+      "batch": {
+        "audio_secs": 5,
+        "best_ms": 3128,
+        "bound_backend": "CPU",
+        "incremental": false,
+        "live_reports": [],
+        "load_ms": 7205,
+        "model": "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+        "partial_traces": [],
+        "requested_device": "settings",
+        "rtf": 1.59846547314578,
+        "text": "Please save the document before closing the window.",
+        "transcribe_ms": [
+          3128
+        ],
+        "accuracy": {
+          "errors": 0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_words": 8,
+          "hypothesis_words": 8,
+          "wer": 0
+        }
+      },
+      "incremental": {
+        "audio_secs": 5,
+        "best_ms": 8676,
+        "bound_backend": "CPU",
+        "incremental": true,
+        "live_reports": [
+          {
+            "audio_ms": 5000,
+            "fallback_used": true,
+            "final_text": 8674.8552,
+            "first_audio": 161.85559999999998,
+            "first_partial": null,
+            "first_partial_ms": null,
+            "inject_ms": null,
+            "key_down": 0,
+            "key_up": 5026.165599999999,
+            "partial_count": 0,
+            "session_id": 0,
+            "stream_mode": false,
+            "tail_ms": 3648.6896,
+            "text_injected": null,
+            "total_after_release_ms": null
+          }
+        ],
+        "load_ms": 6762,
+        "model": "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+        "partial_traces": [
+          {
+            "events": [],
+            "omitted_events": 0
+          }
+        ],
+        "requested_device": "settings",
+        "rtf": 0.5763024435223605,
+        "text": "Please save the document before closing the window.",
+        "transcribe_ms": [
+          8676
+        ],
+        "accuracy": {
+          "errors": 0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_words": 8,
+          "hypothesis_words": 8,
+          "wer": 0
+        }
+      },
+      "partial_before_release": false,
+      "release_to_final_ms": 3648.6896,
+      "accuracy_delta": 0
+    },
+    {
+      "fixture": "synthetic-30s",
+      "batch": {
+        "audio_secs": 30,
+        "best_ms": 17252,
+        "bound_backend": "CPU",
+        "incremental": false,
+        "live_reports": [],
+        "load_ms": 6356,
+        "model": "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+        "partial_traces": [],
+        "requested_device": "settings",
+        "rtf": 1.7389288198469743,
+        "text": "Today, we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio to the recognizer while the speaker continued talking. The overlay displayed the latest words without changing the focused document. After the key was released, the final sentence was pasted once. We recorded the delay and checked that every spoken word was preserved.",
+        "transcribe_ms": [
+          17252
+        ],
+        "accuracy": {
+          "errors": 0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_words": 61,
+          "hypothesis_words": 61,
+          "wer": 0
+        }
+      },
+      "incremental": {
+        "audio_secs": 30,
+        "best_ms": 47917,
+        "bound_backend": "CPU",
+        "incremental": true,
+        "live_reports": [
+          {
+            "audio_ms": 30000,
+            "fallback_used": true,
+            "final_text": 47916.47059999999,
+            "first_audio": 161.8724,
+            "first_partial": null,
+            "first_partial_ms": null,
+            "inject_ms": null,
+            "key_down": 0,
+            "key_up": 30026.1143,
+            "partial_count": 0,
+            "session_id": 0,
+            "stream_mode": false,
+            "tail_ms": 17890.3563,
+            "text_injected": null,
+            "total_after_release_ms": null
+          }
+        ],
+        "load_ms": 5772,
+        "model": "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+        "partial_traces": [
+          {
+            "events": [],
+            "omitted_events": 0
+          }
+        ],
+        "requested_device": "settings",
+        "rtf": 0.6260826011645136,
+        "text": "Today, we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio to the recognizer while the speaker continued talking. The overlay displayed the latest words without changing the focused document. After the key was released, the final sentence was pasted once. We recorded the delay and checked that every spoken word was preserved.",
+        "transcribe_ms": [
+          47917
+        ],
+        "accuracy": {
+          "errors": 0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_words": 61,
+          "hypothesis_words": 61,
+          "wer": 0
+        }
+      },
+      "partial_before_release": false,
+      "release_to_final_ms": 17890.3563,
+      "accuracy_delta": 0
+    }
+  ]
+}

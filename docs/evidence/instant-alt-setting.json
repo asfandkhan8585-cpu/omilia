@@ -1,0 +1,12 @@
+{
+  "checked_at_utc": "2026-11-15T09:37:50.721Z",
+  "setting": "always_on_microphone",
+  "before": false,
+  "after": true,
+  "other_settings_identical": true,
+  "edit": "single false-to-true token; all other bytes preserved",
+  "app_was_closed": true,
+  "application_code_changed": false,
+  "executable_sha256": "49d7a991b3ec83f1aaa23bc47f33cc236c17799a396754d7147fe6185cff2e45",
+  "physical_alt_timing_tested": false
+}

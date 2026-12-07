@@ -1,0 +1,29 @@
+{
+  "source_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25.tar.bz2",
+  "archive_sha256": "78e2b79fcf7271553a74402a76b771b09ea40117a39566a79f52235b23db6358",
+  "upstream_model": "nvidia/nemotron-speech-streaming-en-0.6b",
+  "upstream_revision": "ebe59e5a817142986528bbbee5dba8db7b38ed50",
+  "license": "nvidia-open-model-license",
+  "model": {
+    "encoder": {
+      "file": "encoder.int8.onnx",
+      "sha256": "7d932213491ad355c6e5576705dc3494731a52af87d7a1b954559340147909d8",
+      "urls": []
+    },
+    "decoder": {
+      "file": "decoder.int8.onnx",
+      "sha256": "0be9702c2f427a2b6bb241d298e0d3836a558de1f5b9fd3018f1cce6e2b3fa98",
+      "urls": []
+    },
+    "joiner": {
+      "file": "joiner.int8.onnx",
+      "sha256": "a35eac38a22ebceb04d230ed7afe0d68f446ba6914a036b97f14fece95967e23",
+      "urls": []
+    },
+    "tokens": {
+      "file": "tokens.txt",
+      "sha256": "dc0b4584ab2e4ddbf888425c076c61b736e7356a015250db7d307e6f1a8188ff",
+      "urls": []
+    }
+  }
+}

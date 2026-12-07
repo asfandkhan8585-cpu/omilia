@@ -1,0 +1,70 @@
+{
+  "feed_mode": "accelerated_native_worker_proof",
+  "forced_batch_failure": true,
+  "forced_drop_samples": 14464,
+  "forced_latency_report": {
+    "audio_ms": 5000,
+    "fallback_used": true,
+    "final_text": null,
+    "first_audio": 0.0058000000000000005,
+    "first_partial": 123.548,
+    "first_partial_ms": 123.548,
+    "inject_ms": null,
+    "key_down": 0,
+    "key_up": 0.1288,
+    "partial_count": 10,
+    "session_id": 200,
+    "stream_mode": true,
+    "tail_ms": null,
+    "text_injected": null,
+    "total_after_release_ms": null
+  },
+  "forced_recovered_partial": "PLEASE SAVE THE DOCUMENT BEFORE CLOSING THE WINDOW",
+  "median_tail_spread_ms": 5.323100000000004,
+  "onnxruntime_version": "1.28.2",
+  "passed": true,
+  "proof": [
+    {
+      "audio_ms": 5000,
+      "fixture": "synthetic-05s.wav",
+      "median_tail_ms": 63.401799999999994,
+      "partial_before_end": true,
+      "tail_runs_ms": [
+        63.401799999999994,
+        59.9713,
+        71.10719999999999
+      ],
+      "text": "PLEASE SAVE THE DOCUMENT BEFORE CLOSING THE WINDOW"
+    },
+    {
+      "audio_ms": 30000,
+      "fixture": "synthetic-30s.wav",
+      "median_tail_ms": 58.496100000000006,
+      "partial_before_end": true,
+      "tail_runs_ms": [
+        58.496100000000006,
+        54.8155,
+        68.1604
+      ],
+      "text": "TODAY WE TESTED THE LOCAL DICTATION APPLICATION ON A QUIET DESKTOP COMPUTER THE MICROPHONE SENT SMALL PIECES OF AUDIO TO THE RECOGNIZER WHILE THE SPEAKER CONTINUED TALKING THE OVERLAY DISPLAYED THE LATEST WORDS WITHOUT CHANGING THE FOCUSED DOCUMENT AFTER THE KEY WAS RELEASED THE FINAL SENTENCE WAS PASTED ONCE WE RECORDED THE DELAY AND CHECKED THAT EVERY SPOKEN WORD WAS PRESERVED"
+    },
+    {
+      "audio_ms": 60000,
+      "fixture": "synthetic-60s.wav",
+      "median_tail_ms": 63.81920000000001,
+      "partial_before_end": true,
+      "tail_runs_ms": [
+        64.7924,
+        60.4622,
+        63.81920000000001
+      ],
+      "text": "THIS IS A LONGER TEST OF THE LOCAL STREAMING DICTATION APPLICATION WE WANT TO UNDERSTAND HOW THE RECOGNIZER BEHAVES WHEN A PARAGRAPH CONTAINS SEVERAL SENTENCES THE AUDIO SHOULD REACH ONE PERSISTENT RECOGNITION STREAM IN SMALL CHUNKS FROM THE BEGINNING OF THE RECORDING PARTIAL TEXT SHOULD APPEAR IN THE OVERLAY WHILE THE SPEAKER IS STILL TALKING RELEASING THE KEY SHOULD FINISH THE REMAINING AUDIO AND COMMIT THE TEXT ALREADY PRODUCED IF RECOGNITION FAILS THE APPLICATION SHOULD USE ITS SAVED AUDIO FOR A LOCAL FALLBACK THESE SYNTHETIC RECORDINGS PROVIDE REPEATABLE INPUTS FOR DEVELOPMENT THEY DO NOT REPLACE TESTS WITH A REAL MICROPHONE DIFFERENT ACCENTS BACKGROUND NOISE OR THE APPLICATIONS WHERE PEOPLE ACTUALLY WRITE WE WILL COMPARE ACCURACY AND TIMING USING THE SAME FIXTURES"
+    }
+  ],
+  "runtime_version": "2.0.1",
+  "soak_completed": 200,
+  "soak_requested": 200,
+  "soak_same_text": true,
+  "soak_wall_ms": 134559.7157,
+  "tail_gate_passed": true
+}

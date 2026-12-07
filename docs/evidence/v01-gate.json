@@ -1,0 +1,156 @@
+{
+  "date": "2026-11-10",
+  "scope": "Local English streaming dictation v0.1, Windows x64; task files under app/",
+  "implementation_commits": {
+    "M1": "bb88474f",
+    "M2": "24f7a95c",
+    "M3": "0e9a4678",
+    "M4": "19c18183",
+    "M5": "9baba84d",
+    "M6": "348f71ad"
+  },
+  "milestone_status": {
+    "M1": "DONE-PENDING-MANUAL",
+    "M2": "DONE",
+    "M3": "AUTOMATED-PASS",
+    "M4": "DONE-PENDING-MANUAL",
+    "M5": "DONE-PENDING-MANUAL",
+    "M6": "DONE-PENDING-MANUAL",
+    "M7": "SKIPPED-existing-filler-cleanup"
+  },
+  "latest_branding_and_selection_evidence": "docs/evidence/blue-branding.json",
+  "automated_gate_passed": true,
+  "release_gate_passed": false,
+  "code_gate": {
+    "rust_passed": 386,
+    "rust_failed": 0,
+    "rust_ignored": 18,
+    "node_passed": 7,
+    "fixture_integrity_passed": 3,
+    "formatting": "PASS",
+    "clippy_warnings_denied": "PASS",
+    "frontend_lint": "PASS",
+    "typescript": "PASS",
+    "log": "docs/evidence/omilia-branding-full-check.txt",
+    "standalone_keyboard_assertions": "PASS",
+    "standalone_portable_installer_assertions": "PASS",
+    "extra_tests_log": "docs/evidence/omilia-branding-extra-tests.txt"
+  },
+  "build": {
+    "default_cargo_check": "PASS",
+    "frontend_production": "PASS",
+    "frontend_env_file_loading": false,
+    "frontend_output_deletion": false,
+    "embedded_app": "PASS",
+    "cli_help": "PASS",
+    "ui_launched": true,
+    "binary": "target/debug/omilia.exe",
+    "binary_bytes": 60378112,
+    "binary_sha256": "b7b85c49ac732993207cdcf462e429a6e0e7f43666b378806ee3d70d6367dc52",
+    "product_name": "Omilia",
+    "file_description": "Omilia",
+    "observed_window_title": "Omilia",
+    "app_build_log": "docs/evidence/omilia-branding-app-build.txt",
+    "frontend_build_log": "docs/evidence/omilia-branding-frontend-build.txt",
+    "portable_marker_verified": true
+  },
+  "native": {
+    "runtime": "sherpa-onnx 2.0.1",
+    "onnxruntime": "1.28.2",
+    "model": "English streaming Zipformer INT8",
+    "synthetic_word_errors": 0,
+    "synthetic_reference_words": 190,
+    "baseline_word_errors": 1,
+    "baseline_reference_words": 190,
+    "median_native_finish_ms": {
+      "five_seconds": 92.2228,
+      "thirty_seconds": 94.0997,
+      "sixty_seconds": 93.1073
+    },
+    "median_finish_spread_ms": 1.8769,
+    "early_partials_all_fixture_durations": true,
+    "soak_sessions": 200,
+    "soak_same_fixture_outputs_identical": true,
+    "soak_memory_stability_measured": true,
+    "memory_measurement": "docs/evidence/native-memory-soak.json",
+    "memory_measurement_limit": "416 synthetic native-process samples; 268036-byte warmed-window private mean growth; no leak-free or full-app stability pass claimed. Sampler aggregation exit 1 repaired from saved CSV; native exit code unobserved.",
+    "proof": "docs/evidence/m5-native-proof.json"
+  },
+  "native_repeat": {
+    "proof": "docs/evidence/native-memory-20261110T110335966Z-proof.json",
+    "evaluator": "PASS",
+    "soak_sessions": 200,
+    "synthetic_word_errors": 0,
+    "synthetic_reference_words": 190,
+    "median_native_finish_ms": [110.4719, 111.4049, 104.9235],
+    "median_finish_spread_ms": 6.4814,
+    "physical_injection_test": false
+  },
+  "branding": {
+    "visible_product_name": "Omilia",
+    "locale_files_checked": 26,
+    "translation_keys_interpolation_and_tags_preserved": true,
+    "upstream_attribution_retained": true,
+    "storage_identity_and_portable_marker_retained": true,
+    "package_smoke_checks_updated": true,
+    "nix_execution_tested": false,
+    "instruction_manual": "instruction manual.md"
+  },
+  "fault_proof": {
+    "dropped_samples": 14464,
+    "batch_error": "injected failing batch closure",
+    "last_partial_recovered": true,
+    "fallback_used": true,
+    "scope": "actual native worker and shared recovery helper; not the Tauri controller/paste integration"
+  },
+  "paced_fixture": {
+    "audio_ms": 10000,
+    "partial_before_release": true,
+    "partial_count": 20,
+    "dropped_samples": 0,
+    "first_partial_ms": 845.1824,
+    "finish_ms": 648.3403,
+    "earlier_finish_ms": 95.5899,
+    "scope": "synthetic paced router/worker; no actual microphone or visible UI",
+    "proof": "docs/evidence/m4-paced-final.json"
+  },
+  "nemotron": {
+    "native_smoke": "PASS",
+    "word_errors": 0,
+    "reference_words": 8,
+    "first_partial_wall_ms": 3423.2805,
+    "native_finish_ms": 1661.5386,
+    "selected_for_live_path": false,
+    "reason": "tested CPU latency exceeds the goal; retain Zipformer",
+    "proof": "docs/evidence/nemotron-05s-isolated.json",
+    "assets": "docs/evidence/nemotron-model-assets.json"
+  },
+  "manual": {
+    "microphone": "PENDING",
+    "hotkeys": "PENDING",
+    "overlay_focus_and_visibility": "PENDING",
+    "application_paste_and_clipboard_matrix": "PENDING",
+    "real_voice_wer": null,
+    "physical_release_to_injection_median_ms": null,
+    "first_partial_from_real_speech_onset_ms": null,
+    "matrix": "docs/MANUAL_TESTS.md"
+  },
+  "limits": [
+    "Native stop timing is not physical key-release-to-injection latency.",
+    "Clipboard ownership checks around plugin APIs are best effort, not an atomic transaction guarantee.",
+    "The final gate retains the observed 648 ms paced finish outlier.",
+    "No actual user clipboard, browser data, SSH keys, password stores, or environment files were intentionally inspected."
+  ],
+  "manual_handoff": {
+    "readiness": "PASS",
+    "readiness_record": "docs/evidence/manual-readiness.json",
+    "launcher": "tools/start-manual-verification.ps1",
+    "user_launcher": "Start Omilia.cmd",
+    "settings_window_visible_at_latest_observation": false,
+    "launch_record": "docs/evidence/manual-launch.json",
+    "startup_record": "docs/evidence/manual-startup.json",
+    "startup_process_and_main_window_observed": true,
+    "live_test_passes_inferred": false
+  },
+  "next_action": "Use the rebuilt blue Omilia app via Start Omilia.cmd; normal startup honors the selected model. Actual selected Qwen fixture recognition passes. Confirm microphone/hotkey/focus/paste/clipboard in a disposable target app using MANUAL_TESTS.md; desktop/app insertion remains unverified. Explicit Sherpa testing uses -SherpaStreaming."
+}

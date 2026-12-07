@@ -1,0 +1,15 @@
+{
+  "kind": "Headless rendering of actual source components with mock IPC/settings and example paths; not a desktop or speech test",
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "donation_controls_present": false,
+  "personal_acknowledgments_present": false,
+  "page_errors": [],
+  "screenshots": [
+    "omilia-blue-about-light.png",
+    "omilia-blue-about-dark.png",
+    "omilia-blue-welcome.png"
+  ]
+}

@@ -1,0 +1,491 @@
+{
+  "cases": 60,
+  "exact": 28,
+  "iterations_per_case": 100,
+  "max_us": 105644.6,
+  "p50_us": 40564,
+  "p95_us": 43449.3,
+  "results": [
+    {
+      "actual": "send the report",
+      "category": "filler",
+      "cold_us": 15086.1,
+      "exact": false,
+      "expected": "Send the report",
+      "input": "um send the report"
+    },
+    {
+      "actual": "Please send the report.",
+      "category": "filler",
+      "cold_us": 11629.8,
+      "exact": true,
+      "expected": "Please send the report.",
+      "input": "Um, please send the report."
+    },
+    {
+      "actual": "Please send the report.",
+      "category": "filler",
+      "cold_us": 8202.3,
+      "exact": true,
+      "expected": "Please send the report.",
+      "input": "Please uh send the report."
+    },
+    {
+      "actual": "please send the report",
+      "category": "filler",
+      "cold_us": 8418.5,
+      "exact": false,
+      "expected": "Please send the report",
+      "input": "um please uhm send uh the report"
+    },
+    {
+      "actual": "Please send it.",
+      "category": "filler",
+      "cold_us": 43758.3,
+      "exact": true,
+      "expected": "Please send it.",
+      "input": "Please UMM send it."
+    },
+    {
+      "actual": "send the report",
+      "category": "filler",
+      "cold_us": 39712.299999999996,
+      "exact": false,
+      "expected": "Send the report",
+      "input": "   um  send the report   "
+    },
+    {
+      "actual": "The summary includes hummingbirds and alumni.",
+      "category": "filler-negative",
+      "cold_us": 40398.5,
+      "exact": true,
+      "expected": "The summary includes hummingbirds and alumni.",
+      "input": "The summary includes hummingbirds and alumni."
+    },
+    {
+      "actual": "I like the blue paint.",
+      "category": "filler-negative",
+      "cold_us": 39719.7,
+      "exact": true,
+      "expected": "I like the blue paint.",
+      "input": "I like the blue paint."
+    },
+    {
+      "actual": "Do you know the answer?",
+      "category": "filler-negative",
+      "cold_us": 40798.1,
+      "exact": true,
+      "expected": "Do you know the answer?",
+      "input": "Do you know the answer?"
+    },
+    {
+      "actual": "I need the report, today.",
+      "category": "filler",
+      "cold_us": 40955.2,
+      "exact": true,
+      "expected": "I need the report, today.",
+      "input": "Uh, I need the report, um, today."
+    },
+    {
+      "actual": "Hello , world!",
+      "category": "punctuation",
+      "cold_us": 42274.5,
+      "exact": false,
+      "expected": "Hello, world!",
+      "input": "Hello , world!"
+    },
+    {
+      "actual": "Send it .",
+      "category": "punctuation",
+      "cold_us": 43271.799999999996,
+      "exact": false,
+      "expected": "Send it.",
+      "input": "Send it ."
+    },
+    {
+      "actual": "Is it ready ?",
+      "category": "punctuation",
+      "cold_us": 40359.8,
+      "exact": false,
+      "expected": "Is it ready?",
+      "input": "Is it ready ?"
+    },
+    {
+      "actual": "It works !",
+      "category": "punctuation",
+      "cold_us": 40978.3,
+      "exact": false,
+      "expected": "It works!",
+      "input": "It works !"
+    },
+    {
+      "actual": "please send the report.",
+      "category": "casing",
+      "cold_us": 40298,
+      "exact": false,
+      "expected": "Please send the report.",
+      "input": "please send the report."
+    },
+    {
+      "actual": "i think i can send it.",
+      "category": "casing",
+      "cold_us": 40632.5,
+      "exact": false,
+      "expected": "I think I can send it.",
+      "input": "i think i can send it."
+    },
+    {
+      "actual": "I can't send it today.",
+      "category": "punctuation-negative",
+      "cold_us": 40459.5,
+      "exact": true,
+      "expected": "I can't send it today.",
+      "input": "I can't send it today."
+    },
+    {
+      "actual": "Really?! Yes!",
+      "category": "punctuation-negative",
+      "cold_us": 38402.4,
+      "exact": true,
+      "expected": "Really?! Yes!",
+      "input": "Really?! Yes!"
+    },
+    {
+      "actual": "Monday, no actually Tuesday",
+      "category": "backtrack-day",
+      "cold_us": 40117.5,
+      "exact": false,
+      "expected": "Tuesday",
+      "input": "Monday, no actually Tuesday"
+    },
+    {
+      "actual": "Meet Monday, no actually Tuesday at noon.",
+      "category": "backtrack-day",
+      "cold_us": 40022.799999999996,
+      "exact": false,
+      "expected": "Meet Tuesday at noon.",
+      "input": "Meet Monday, no actually Tuesday at noon."
+    },
+    {
+      "actual": "Meet on Friday no wait Saturday.",
+      "category": "backtrack-day",
+      "cold_us": 40972.6,
+      "exact": false,
+      "expected": "Meet on Saturday.",
+      "input": "Meet on Friday no wait Saturday."
+    },
+    {
+      "actual": "Meet on Monday, I mean Tuesday.",
+      "category": "backtrack-day",
+      "cold_us": 39242.399999999994,
+      "exact": false,
+      "expected": "Meet on Tuesday.",
+      "input": "Meet on Monday, I mean Tuesday."
+    },
+    {
+      "actual": "monday NO ACTUALLY tuesday",
+      "category": "backtrack-day",
+      "cold_us": 40910.9,
+      "exact": false,
+      "expected": "Tuesday",
+      "input": "monday NO ACTUALLY tuesday"
+    },
+    {
+      "actual": "Book it in June no wait July.",
+      "category": "backtrack-month",
+      "cold_us": 40071.200000000004,
+      "exact": false,
+      "expected": "Book it in July.",
+      "input": "Book it in June no wait July."
+    },
+    {
+      "actual": "The deadline is March, I mean April.",
+      "category": "backtrack-month",
+      "cold_us": 40183.4,
+      "exact": false,
+      "expected": "The deadline is April.",
+      "input": "The deadline is March, I mean April."
+    },
+    {
+      "actual": "Order two no wait three copies.",
+      "category": "backtrack-number",
+      "cold_us": 39559.700000000004,
+      "exact": false,
+      "expected": "Order three copies.",
+      "input": "Order two no wait three copies."
+    },
+    {
+      "actual": "Order 2 no actually 3 copies.",
+      "category": "backtrack-number",
+      "cold_us": 40494.9,
+      "exact": false,
+      "expected": "Order 3 copies.",
+      "input": "Order 2 no actually 3 copies."
+    },
+    {
+      "actual": "Use five I mean six chairs.",
+      "category": "backtrack-number",
+      "cold_us": 40816.2,
+      "exact": false,
+      "expected": "Use six chairs.",
+      "input": "Use five I mean six chairs."
+    },
+    {
+      "actual": "Use red no actually blue paint.",
+      "category": "backtrack-color",
+      "cold_us": 41049.4,
+      "exact": false,
+      "expected": "Use blue paint.",
+      "input": "Use red no actually blue paint."
+    },
+    {
+      "actual": "Choose green, no wait purple.",
+      "category": "backtrack-color",
+      "cold_us": 40519.600000000006,
+      "exact": false,
+      "expected": "Choose purple.",
+      "input": "Choose green, no wait purple."
+    },
+    {
+      "actual": "Send it to John no wait Sarah.",
+      "category": "backtrack-name",
+      "cold_us": 41580.3,
+      "exact": false,
+      "expected": "Send it to Sarah.",
+      "input": "Send it to John no wait Sarah."
+    },
+    {
+      "actual": "Call Michael I mean Emily tomorrow.",
+      "category": "backtrack-name",
+      "cold_us": 39365.1,
+      "exact": false,
+      "expected": "Call Emily tomorrow.",
+      "input": "Call Michael I mean Emily tomorrow."
+    },
+    {
+      "actual": "Ask Omar no actually Priya.",
+      "category": "backtrack-name",
+      "cold_us": 41225.3,
+      "exact": false,
+      "expected": "Ask Priya.",
+      "input": "Ask Omar no actually Priya."
+    },
+    {
+      "actual": "Please meet us Tuesday no wait Thursday at the office.",
+      "category": "backtrack-day",
+      "cold_us": 41256.3,
+      "exact": false,
+      "expected": "Please meet us Thursday at the office.",
+      "input": "Please meet us Tuesday no wait Thursday at the office."
+    },
+    {
+      "actual": "Monday no actually Tuesday.",
+      "category": "backtrack-combined",
+      "cold_us": 41656.6,
+      "exact": false,
+      "expected": "Tuesday.",
+      "input": "Um, Monday no actually Tuesday."
+    },
+    {
+      "actual": "Meet Monday no wait Tuesday and use red no actually blue.",
+      "category": "backtrack-combined",
+      "cold_us": 42045.399999999994,
+      "exact": false,
+      "expected": "Meet Tuesday and use blue.",
+      "input": "Meet Monday no wait Tuesday and use red no actually blue."
+    },
+    {
+      "actual": "Monday no wait Tuesday no actually Wednesday",
+      "category": "backtrack-combined",
+      "cold_us": 40828.799999999996,
+      "exact": false,
+      "expected": "Wednesday",
+      "input": "Monday no wait Tuesday no actually Wednesday"
+    },
+    {
+      "actual": "Monday, no actually Tuesday!",
+      "category": "backtrack-day",
+      "cold_us": 39940.299999999996,
+      "exact": false,
+      "expected": "Tuesday!",
+      "input": "Monday, no actually Tuesday!"
+    },
+    {
+      "actual": "Actually Monday works for me.",
+      "category": "backtrack-negative",
+      "cold_us": 40924.5,
+      "exact": true,
+      "expected": "Actually Monday works for me.",
+      "input": "Actually Monday works for me."
+    },
+    {
+      "actual": "I mean what I say.",
+      "category": "backtrack-negative",
+      "cold_us": 40837.1,
+      "exact": true,
+      "expected": "I mean what I say.",
+      "input": "I mean what I say."
+    },
+    {
+      "actual": "No wait for me.",
+      "category": "backtrack-negative",
+      "cold_us": 41094.2,
+      "exact": true,
+      "expected": "No wait for me.",
+      "input": "No wait for me."
+    },
+    {
+      "actual": "Monday no actually blue",
+      "category": "backtrack-negative",
+      "cold_us": 40655.700000000004,
+      "exact": true,
+      "expected": "Monday no actually blue",
+      "input": "Monday no actually blue"
+    },
+    {
+      "actual": "Meet Monday no actually",
+      "category": "backtrack-negative",
+      "cold_us": 40837,
+      "exact": true,
+      "expected": "Meet Monday no actually",
+      "input": "Meet Monday no actually"
+    },
+    {
+      "actual": "I said no to Monday and yes to Tuesday.",
+      "category": "backtrack-negative",
+      "cold_us": 40822.1,
+      "exact": true,
+      "expected": "I said no to Monday and yes to Tuesday.",
+      "input": "I said no to Monday and yes to Tuesday."
+    },
+    {
+      "actual": "She said \"Monday no actually Tuesday\".",
+      "category": "protected",
+      "cold_us": 40052.200000000004,
+      "exact": true,
+      "expected": "She said \"Monday no actually Tuesday\".",
+      "input": "She said \"Monday no actually Tuesday\"."
+    },
+    {
+      "actual": "The example is 'Monday no wait Tuesday'.",
+      "category": "protected",
+      "cold_us": 39993.2,
+      "exact": true,
+      "expected": "The example is 'Monday no wait Tuesday'.",
+      "input": "The example is 'Monday no wait Tuesday'."
+    },
+    {
+      "actual": "Run `Monday no actually Tuesday`.",
+      "category": "protected",
+      "cold_us": 40716.6,
+      "exact": true,
+      "expected": "Run `Monday no actually Tuesday`.",
+      "input": "Run `Monday no actually Tuesday`."
+    },
+    {
+      "actual": "let = 2;",
+      "category": "protected",
+      "cold_us": 45870.3,
+      "exact": false,
+      "expected": "let um = 2;",
+      "input": "let um = 2;"
+    },
+    {
+      "actual": "Visit https://example.org//report.",
+      "category": "protected",
+      "cold_us": 41786.5,
+      "exact": false,
+      "expected": "Visit https://example.org/um/report.",
+      "input": "Visit https://example.org/um/report."
+    },
+    {
+      "actual": "Send it to @example.org.",
+      "category": "protected",
+      "cold_us": 40018.7,
+      "exact": false,
+      "expected": "Send it to um@example.org.",
+      "input": "Send it to um@example.org."
+    },
+    {
+      "actual": "The value is 3.14.",
+      "category": "protected",
+      "cold_us": 40459.2,
+      "exact": true,
+      "expected": "The value is 3.14.",
+      "input": "The value is 3.14."
+    },
+    {
+      "actual": "Use 5 mm of wire.",
+      "category": "protected",
+      "cold_us": 39425.3,
+      "exact": true,
+      "expected": "Use 5 mm of wire.",
+      "input": "Use 5 mm of wire."
+    },
+    {
+      "actual": "Eu vi um carro.",
+      "category": "language",
+      "cold_us": 31332.400000000005,
+      "exact": true,
+      "expected": "Eu vi um carro.",
+      "input": "Eu vi um carro."
+    },
+    {
+      "actual": "Wir treffen uns um drei.",
+      "category": "language",
+      "cold_us": 36932.399999999994,
+      "exact": true,
+      "expected": "Wir treffen uns um drei.",
+      "input": "Wir treffen uns um drei."
+    },
+    {
+      "actual": "Nous partons mardi.",
+      "category": "language",
+      "cold_us": 34266.7,
+      "exact": true,
+      "expected": "Nous partons mardi.",
+      "input": "Nous partons mardi."
+    },
+    {
+      "actual": "月曜日、いいえ火曜日です。",
+      "category": "language",
+      "cold_us": 31004.7,
+      "exact": true,
+      "expected": "月曜日、いいえ火曜日です。",
+      "input": "月曜日、いいえ火曜日です。"
+    },
+    {
+      "actual": "ہم منگل کو ملیں گے۔",
+      "category": "language",
+      "cold_us": 31484.8,
+      "exact": true,
+      "expected": "ہم منگل کو ملیں گے۔",
+      "input": "ہم منگل کو ملیں گے۔"
+    },
+    {
+      "actual": "Monday no actually Tuesday",
+      "category": "language",
+      "cold_us": 33191.8,
+      "exact": true,
+      "expected": "Monday no actually Tuesday",
+      "input": "Monday no actually Tuesday"
+    },
+    {
+      "actual": "um carro",
+      "category": "language",
+      "cold_us": 31885.2,
+      "exact": true,
+      "expected": "um carro",
+      "input": "um carro"
+    },
+    {
+      "actual": "",
+      "category": "empty",
+      "cold_us": 38640.1,
+      "exact": true,
+      "expected": "",
+      "input": ""
+    }
+  ],
+  "scope": "synthetic text-only, excludes ASR/loading/paste"
+}

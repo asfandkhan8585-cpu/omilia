@@ -1,0 +1,186 @@
+{
+  "date": "2026-11-14",
+  "source_gate": {
+    "passed": true,
+    "rust_passed": 413,
+    "rust_ignored": 18,
+    "node_passed": 17,
+    "fixture_integrity_passed": 3
+  },
+  "latency_target_met": false,
+  "physical_release_gate_passed": false,
+  "installation": {
+    "status": "installed",
+    "checked_at_utc": "2026-11-14T13:34:25.517Z",
+    "current_binary": "target/debug/omilia.exe",
+    "candidate_binary": "target/debug/omilia-pause-final.exe",
+    "binary_sha256": "e65ca2f996bed25fcdc23b3da083733e4c0c6608d68ef84016f679f32cf1c212",
+    "binary_bytes": 61091328,
+    "backup": ".tools/retired-builds/20261114-pre-pause-52d6e49c.exe.retired",
+    "backup_sha256": "52d6e49c16a9d49f06a1c38792f08360b7ef2bd09d8fab84b5e3d1c16be5eb05",
+    "readiness_passed": true,
+    "cli_help_passed": true,
+    "product_name": "Omilia",
+    "file_description": "Omilia",
+    "ui_launched": false,
+    "microphone_or_paste_tested": false,
+    "latency_target_met": false,
+    "source_or_benchmark_rerun": false
+  },
+  "design": "Serial paced CPU fixtures, model load excluded; existing desktop app stayed resident. Single observations, no universal speedup. Tight clips retain original PCM through last nonzero sample plus200ms; no identical tight control.",
+  "rejected_experiments": [
+    "Open-pause retirement: tiny voiced decay tail triggered full recovery; not retained.",
+    "Pause cuts on long-form Whisper:1batch vs4incremental word errors; disabled by capability in final build."
+  ],
+  "limits": [
+    "Final Qwen still takes5.3?5.6s after tight release;300ms goal NOT met.",
+    "Noisy/continuous speech without closed quiet pauses keeps overlapping inference and can still use full fallback.",
+    "Long trailing pauses and midpoint availability can still hit the original hard-window limits.",
+    "GPU, real voice, physical mic/hotkey/focus/paste and injection latency untested.",
+    "Native200-session soak is historical and not rerun."
+  ],
+  "reports": {
+    "pause-qwen30.json": [
+      {
+        "fixture": "synthetic-30s",
+        "model": "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+        "batch_ms": 13953,
+        "first_partial_ms": 2754.6809,
+        "tail_ms": 14986.347099999999,
+        "fallback_used": true,
+        "batch_errors": 0,
+        "incremental_errors": 0,
+        "reference_words": 61
+      }
+    ],
+    "pause-control30.json": [
+      {
+        "fixture": "synthetic-30s",
+        "model": "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+        "batch_ms": 13814,
+        "first_partial_ms": 2400.3345,
+        "tail_ms": 10409.428,
+        "fallback_used": false,
+        "batch_errors": 0,
+        "incremental_errors": 0,
+        "reference_words": 61
+      }
+    ],
+    "pause-closed-qwen.json": [
+      {
+        "fixture": "synthetic-30s",
+        "model": "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+        "batch_ms": 15430,
+        "first_partial_ms": 2448.3084000000003,
+        "tail_ms": 7454.7762999999995,
+        "fallback_used": false,
+        "batch_errors": 0,
+        "incremental_errors": 0,
+        "reference_words": 61
+      },
+      {
+        "fixture": "synthetic-05s",
+        "model": "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+        "batch_ms": 2634,
+        "first_partial_ms": 2560.8822999999998,
+        "tail_ms": 4096.1866,
+        "fallback_used": false,
+        "batch_errors": 0,
+        "incremental_errors": 0,
+        "reference_words": 8
+      },
+      {
+        "fixture": "synthetic-60s",
+        "model": "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+        "batch_ms": 29098,
+        "first_partial_ms": 2795.5431,
+        "tail_ms": 10478.7108,
+        "fallback_used": false,
+        "batch_errors": 0,
+        "incremental_errors": 0,
+        "reference_words": 121
+      }
+    ],
+    "pause-closed-whisper.json": [
+      {
+        "fixture": "synthetic-05s",
+        "model": "handy-computer/whisper-tiny-gguf/whisper-tiny-Q8_0.gguf",
+        "batch_ms": 424,
+        "first_partial_ms": 1543.7312,
+        "tail_ms": 375.4527,
+        "fallback_used": false,
+        "batch_errors": 0,
+        "incremental_errors": 0,
+        "reference_words": 8
+      },
+      {
+        "fixture": "synthetic-30s",
+        "model": "handy-computer/whisper-tiny-gguf/whisper-tiny-Q8_0.gguf",
+        "batch_ms": 1125,
+        "first_partial_ms": 1515.457,
+        "tail_ms": 545.0998000000001,
+        "fallback_used": false,
+        "batch_errors": 1,
+        "incremental_errors": 4,
+        "reference_words": 61
+      },
+      {
+        "fixture": "synthetic-60s",
+        "model": "handy-computer/whisper-tiny-gguf/whisper-tiny-Q8_0.gguf",
+        "batch_ms": 1651,
+        "first_partial_ms": 1471.7522000000001,
+        "tail_ms": 354.3181,
+        "fallback_used": false,
+        "batch_errors": 0,
+        "incremental_errors": 0,
+        "reference_words": 121
+      }
+    ],
+    "pause-final-qwen30.json": [
+      {
+        "fixture": "synthetic-30s",
+        "model": "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+        "batch_ms": 16802,
+        "first_partial_ms": 2507.2386,
+        "tail_ms": 7700.3225,
+        "fallback_used": false,
+        "batch_errors": 0,
+        "incremental_errors": 0,
+        "reference_words": 61
+      }
+    ],
+    "pause-final-whisper30.json": [
+      {
+        "fixture": "synthetic-30s",
+        "model": "handy-computer/whisper-tiny-gguf/whisper-tiny-Q8_0.gguf",
+        "batch_ms": 1011,
+        "first_partial_ms": 1471.4404000000002,
+        "tail_ms": 1388.3771,
+        "fallback_used": true,
+        "batch_errors": 1,
+        "incremental_errors": 1,
+        "reference_words": 61
+      }
+    ]
+  },
+  "tight_release": [
+    {
+      "original_fixture": "synthetic-30s",
+      "audio_secs": 26.8148125,
+      "first_partial_ms": 2432.6376,
+      "tail_ms": 5561.0103,
+      "fallback_used": false,
+      "errors": 0,
+      "reference_words": 61
+    },
+    {
+      "original_fixture": "synthetic-60s",
+      "audio_secs": 53.507625,
+      "first_partial_ms": 2752.8847,
+      "tail_ms": 5301.0073999999995,
+      "fallback_used": false,
+      "errors": 0,
+      "reference_words": 121
+    }
+  ]
+}

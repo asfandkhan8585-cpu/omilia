@@ -1,0 +1,7 @@
+﻿{
+    "candidate_sha256":  "789009e3e809ef52047eeac1ece7c151c90493ec0c605f87a0281d2e2ce82b04",
+    "candidate_bytes":  61807616,
+    "product_name":  "Omilia",
+    "cli_smoke_passed":  true,
+    "manifest_clean":  true
+}

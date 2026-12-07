@@ -1,0 +1,42 @@
+﻿[
+    {
+        "package":  "@tauri-apps/plugin-autostart",
+        "removed":  false,
+        "reason":  "Access to the path is denied."
+    },
+    {
+        "package":  "@tauri-apps/plugin-clipboard-manager",
+        "removed":  false,
+        "reason":  "Access to the path is denied."
+    },
+    {
+        "package":  "@tauri-apps/plugin-global-shortcut",
+        "removed":  false,
+        "reason":  "Access to the path is denied."
+    },
+    {
+        "package":  "@tauri-apps/plugin-sql",
+        "removed":  false,
+        "reason":  "Access to the path is denied."
+    },
+    {
+        "package":  "@tauri-apps/plugin-store",
+        "removed":  false,
+        "reason":  "Access to the path is denied."
+    },
+    {
+        "package":  "@types/react-select",
+        "removed":  false,
+        "reason":  "Access to the path is denied."
+    },
+    {
+        "package":  "@typescript-eslint/type-utils",
+        "removed":  false,
+        "reason":  "Access to the path is denied."
+    },
+    {
+        "package":  "@typescript-eslint/utils",
+        "removed":  false,
+        "reason":  "Access to the path is denied."
+    }
+]

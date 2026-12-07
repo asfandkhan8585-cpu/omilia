@@ -1,0 +1,62 @@
+{
+  "checked_at_utc": "2026-11-15T07:52:48.023135+00:00",
+  "branch": "fix-instant-recording-start",
+  "base_commit": "2c52eca1",
+  "source_gate_passed": true,
+  "rust_tests": {
+    "passed": 428,
+    "failed": 0,
+    "ignored": 18
+  },
+  "node_tests": {
+    "passed": 17,
+    "failed": 0
+  },
+  "fixture_integrity_passed": 3,
+  "tester": {
+    "sink_passed": 14,
+    "latency_passed": 3
+  },
+  "reviewer": "No findings after overlay ordering correction",
+  "external_cli_review": {
+    "available": false,
+    "exit_code": 1,
+    "reason": "codex executable not recognized"
+  },
+  "source_sha256": {
+    "src-tauri/src/actions.rs": "e8973d71a683153a35ab4bc6d8caffa1c91b873788f8e3e86ac94f452d8a84b6",
+    "src-tauri/src/managers/audio.rs": "80793536e6de82b72803c7a6235d214d46fe2a51cfa4526c389a8a636795fd24",
+    "src-tauri/src/audio_toolkit/audio/sink.rs": "7c212bfc29929cd9de9893e5e473616a28fb4d92c7eacca06a3e55af6c9a3aa8",
+    "src-tauri/src/audio_toolkit/audio/sink/tests.rs": "1dd0bc1728a5726caf570c9a11f90e4c36de5400e035bbb60ddedb0dad8c4019",
+    "src-tauri/src/latency.rs": "61b88e0d20e3cc1f3a8aab3f2e96349ec6f0091851f3510d69708d9b76848b19"
+  },
+  "physical_key_down_to_audio_ms": null,
+  "physical_key_release_to_paste_ms": null,
+  "hardware_tested": false,
+  "ui_launched": false,
+  "model_selection_modified": false,
+  "microphone_mode_modified": false,
+  "new_dependencies": [],
+  "candidate_build": "PASS in 2m19s",
+  "installed": true,
+  "installation": {
+    "checked_at_utc": "2026-11-15T07:55:36.3868575Z",
+    "installed": true,
+    "binary": "target/debug/omilia.exe",
+    "candidate": "target/debug/omilia-recording-start.exe",
+    "bytes": 61782016,
+    "sha256": "e2c7bc0bc9799e778790301a17a1c55f3018764e9109057282dcb01712683b70",
+    "backup": ".tools/retired-builds/omilia-before-recording-start-236c0d3c.exe",
+    "backup_sha256": "236c0d3c07f2cb76ad173e88b37f97bff0d84198fac9b57c9186b615de6bf076",
+    "product_name": "Omilia",
+    "file_description": "Omilia",
+    "candidate_help_exit": 0,
+    "launcher_check": "PASS",
+    "ui_launched": false,
+    "microphone_or_paste_tested": false,
+    "model_selection_modified": false,
+    "microphone_mode_modified": false
+  },
+  "independent_final_evidence_audit": "PASS: installed/candidate/backup hashes, metadata, all five source hashes, unchanged manifest/lock, suite counts and unrun physical flags agree",
+  "implementation_commit": "178d9a24"
+}

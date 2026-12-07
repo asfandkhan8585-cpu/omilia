@@ -1,0 +1,58 @@
+{
+  "checked_at_utc": "2026-11-10T11:12:35.752Z",
+  "scope": "Synthetic accelerated native worker/helper soak; no Tauri UI, microphone, hotkeys, paste or clipboard",
+  "binary_sha256": "d2952155d79096a23ed18e2566f107428867ff1d1ce3c07d43fe27b31574bb39",
+  "runtime_version": "2.0.1",
+  "process_id": 29284,
+  "exit_code": null,
+  "exit_code_observed": false,
+  "sampler_exit_code": 1,
+  "measurement_error": "PowerShell 5 summary aggregation rejected generic List array conversion after raw CSV was saved; fixed with pipeline enumeration. Summary recovered from original CSV without rerunning inference.",
+  "sampling_interval_ms": 1000,
+  "sample_count": 416,
+  "last_sample_elapsed_ms": 439112.5,
+  "session_marker_note": "Zero-based log index, every 20 sessions. Approximate association. Late marker160..<180 excludes final forced-failure trial. Windows describe samples following observed log markers, not exact trial boundaries.",
+  "before_first_soak_marker": {
+    "samples": 1,
+    "private_min_bytes": 565248,
+    "private_max_bytes": 565248,
+    "private_mean_bytes": 565248,
+    "working_set_mean_bytes": 2732032
+  },
+  "after_first_soak_marker": {
+    "samples": 29,
+    "private_min_bytes": 247894016,
+    "private_max_bytes": 248143872,
+    "private_mean_bytes": 248077489,
+    "working_set_mean_bytes": 269163555
+  },
+  "early_warmed_window": {
+    "samples": 34,
+    "private_min_bytes": 248082432,
+    "private_max_bytes": 248143872,
+    "private_mean_bytes": 248096888,
+    "working_set_mean_bytes": 269208154
+  },
+  "late_warmed_window": {
+    "samples": 31,
+    "private_min_bytes": 248303616,
+    "private_max_bytes": 248369152,
+    "private_mean_bytes": 248364924,
+    "working_set_mean_bytes": 269559478
+  },
+  "entire_run": {
+    "samples": 416,
+    "private_min_bytes": 565248,
+    "private_max_bytes": 251674624,
+    "private_mean_bytes": 246602023,
+    "working_set_mean_bytes": 267620421
+  },
+  "late_minus_early_private_mean_bytes": 268036,
+  "native_proof_passed": true,
+  "native_proof_evaluator": "node tools/evaluate-controller.mjs docs/evidence/native-memory-20261110T110335966Z-proof.json: exit 0",
+  "proof_record": "docs/evidence/native-memory-20261110T110335966Z-proof.json",
+  "sample_record": "docs/evidence/native-memory-20261110T110335966Z-samples.csv",
+  "stderr_record": "docs/evidence/native-memory-20261110T110335966Z-stderr.txt",
+  "stability_pass_claimed": false,
+  "release_gate_passed": false
+}

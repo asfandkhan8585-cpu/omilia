@@ -1,0 +1,20 @@
+{
+    "observed_at_utc":  "2026-11-10T16:13:10.9933724Z",
+    "launch_record":  "docs/evidence/manual-launch.json",
+    "launch_requested_at_utc":  "2026-11-10T16:11:17.1044173Z",
+    "started_process_id":  8320,
+    "observation_method":  "Owned process metadata and enumeration of window titles/visibility for that PID only; no page content, microphone, focused-app input or clipboard inspection",
+    "process_name":  "omilia",
+    "window_title":  "Omilia",
+    "product_name":  "Omilia",
+    "file_description":  "Omilia",
+    "process_running":  true,
+    "main_window_present":  true,
+    "process_responding":  true,
+    "actual_microphone_test_performed":  false,
+    "actual_focus_paste_clipboard_test_performed":  false,
+    "release_gate_passed":  false,
+    "process_selected_window_title":  "com.pais.handy-siw",
+    "settings_window_visible":  false,
+    "startup_observation_note":  "WaitForInputIdle failed during initial startup; owned process remained responding. EnumWindows found the Omilia settings window hidden. Use the tray Settings menu; no setting was read or changed."
+}

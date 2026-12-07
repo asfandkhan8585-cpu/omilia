@@ -1,0 +1,20 @@
+﻿[
+    {
+        "phrase":  "Thank you.",
+        "method":  "SAPI.SpVoice",
+        "success":  false,
+        "error":  "Exception from HRESULT: 0x80045040"
+    },
+    {
+        "phrase":  "No.",
+        "method":  "SAPI.SpVoice",
+        "success":  false,
+        "error":  "Exception from HRESULT: 0x80045040"
+    },
+    {
+        "phrase":  "Hello.",
+        "method":  "SAPI.SpVoice",
+        "success":  false,
+        "error":  "Exception from HRESULT: 0x80045040"
+    }
+]

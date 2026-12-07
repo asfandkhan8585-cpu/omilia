@@ -1,0 +1,47 @@
+[
+  {
+    "id": "synthetic-05s",
+    "provenance": "SYNTHETIC: offline Windows System.Speech",
+    "voice": "Microsoft David Desktop",
+    "speech_rate": -3,
+    "sample_rate": 16000,
+    "channels": 1,
+    "bits_per_sample": 16,
+    "sample_count": 80000,
+    "duration_ms": 5000,
+    "synthesized_audio_ms": 4750,
+    "appended_silence_ms": 250,
+    "wav_sha256": "cc4ad96d4d90abc169311b9f4aad5483ced41f315348127c2b96265d3f774f85",
+    "transcript_sha256": "01bce0d310efad16336f8e7bea5cc70723ab09bff441e2f79237fdd73a3969cc"
+  },
+  {
+    "id": "synthetic-30s",
+    "provenance": "SYNTHETIC: offline Windows System.Speech",
+    "voice": "Microsoft David Desktop",
+    "speech_rate": -1,
+    "sample_rate": 16000,
+    "channels": 1,
+    "bits_per_sample": 16,
+    "sample_count": 480000,
+    "duration_ms": 30000,
+    "synthesized_audio_ms": 27395,
+    "appended_silence_ms": 2605,
+    "wav_sha256": "b40c836fa54c8ea9d5f9efb40c90b8f8e5a5a9cf3473adc61bf47ea4d73db9b0",
+    "transcript_sha256": "9e2796f1be686c8d720cdc5334ff3b576859b8d2ecc857a8ab91cbd4312b2827"
+  },
+  {
+    "id": "synthetic-60s",
+    "provenance": "SYNTHETIC: offline Windows System.Speech",
+    "voice": "Microsoft David Desktop",
+    "speech_rate": -1,
+    "sample_rate": 16000,
+    "channels": 1,
+    "bits_per_sample": 16,
+    "sample_count": 960000,
+    "duration_ms": 60000,
+    "synthesized_audio_ms": 54087.875,
+    "appended_silence_ms": 5912.125,
+    "wav_sha256": "137243a1a6c1801172de7d8455024ae36c2996d1ff54ef30d1cdc8cd75d50393",
+    "transcript_sha256": "cbf5d1f23744444b1d2e8342bef2a86d3e503922e6e9f809cc8a9795bd34e46f"
+  }
+]

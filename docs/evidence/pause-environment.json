@@ -1,0 +1,56 @@
+{
+  "date": "2026-11-14",
+  "branch": "fix-live-pause-finalization",
+  "base": "0a57ebe8",
+  "features": "sherpa-streaming,tauri/custom-protocol",
+  "build": "Windows x64 CPU, existing TRANSCRIBE_VULKAN=OFF override",
+  "transcribe_cpp": "0.4.0",
+  "sherpa_onnx": "2.0.1",
+  "onnxruntime": "1.28.2",
+  "gpu_tested": false,
+  "microphone_or_paste_tested": false,
+  "files": [
+    {
+      "path": "target/debug/omilia.exe",
+      "bytes": 61091328,
+      "sha256": "e65ca2f996bed25fcdc23b3da083733e4c0c6608d68ef84016f679f32cf1c212"
+    },
+    {
+      "path": "target/debug/omilia-pause-candidate.exe",
+      "bytes": 61090304,
+      "sha256": "c87c830d5c28e77bbaa2f900a618e08173bec854f9c60eafd5eb77ce9a4258ce"
+    },
+    {
+      "path": "target/debug/omilia-pause-closed.exe",
+      "bytes": 61089792,
+      "sha256": "eca9a749639a302034eeec5ac21d06464ebfbd05520ffe16f570d83b416bd493"
+    },
+    {
+      "path": "target/debug/omilia-pause-final.exe",
+      "bytes": 61091328,
+      "sha256": "e65ca2f996bed25fcdc23b3da083733e4c0c6608d68ef84016f679f32cf1c212"
+    },
+    {
+      "path": "target/debug/transcribe.dll",
+      "bytes": 2021376,
+      "sha256": "a6ada4b2093c45660aad9b02a2c9572596fbe303744b103528ba361474a5447d"
+    },
+    {
+      "path": "target/debug/Data/models/whisper-tiny-Q8_0.gguf",
+      "bytes": 45981088,
+      "sha256": "325b9c7997cd1eff81ef709d55766565e71be696130cc3a3d444713798706834"
+    },
+    {
+      "path": "target\\debug\\Data\\huggingface\\hub\\models--handy-computer--Qwen3-ASR-1.7B-gguf\\snapshots\\92282af1610a2db19d66f2bef1e260f5deca782d\\Qwen3-ASR-1.7B-Q8_0.gguf",
+      "bytes": 2185030624,
+      "sha256": "9a0d81792dfea2d5f278b8a63deb3ea6e02139ce42c2301f32ea19c4f77526b7"
+    },
+    {
+      "path": ".tools/retired-builds/20261114-pre-pause-52d6e49c.exe.retired",
+      "bytes": 61086720,
+      "sha256": "52d6e49c16a9d49f06a1c38792f08360b7ef2bd09d8fab84b5e3d1c16be5eb05"
+    }
+  ],
+  "installation_verified_at_utc": "2026-11-14T13:34:25.517Z",
+  "previous_primary_sha256": "52d6e49c16a9d49f06a1c38792f08360b7ef2bd09d8fab84b5e3d1c16be5eb05"
+}

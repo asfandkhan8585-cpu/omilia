@@ -1,0 +1,80 @@
+{
+  "synthetic": true,
+  "microphone_or_paste_test": false,
+  "reports": [
+    {
+      "fixture": "synthetic-05s",
+      "batch": {
+        "audio_secs": 5,
+        "best_ms": 355,
+        "bound_backend": "CPU",
+        "incremental": false,
+        "live_reports": [],
+        "load_ms": 185,
+        "model": "handy-computer/whisper-tiny-gguf/whisper-tiny-Q8_0.gguf",
+        "partial_traces": [],
+        "requested_device": "settings",
+        "rtf": 14.084507042253522,
+        "text": "Please save the document before closing the window.",
+        "transcribe_ms": [
+          355
+        ],
+        "accuracy": {
+          "errors": 0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_words": 8,
+          "hypothesis_words": 8,
+          "wer": 0
+        }
+      },
+      "incremental": {
+        "audio_secs": 5,
+        "best_ms": 5334,
+        "bound_backend": "CPU",
+        "incremental": true,
+        "live_reports": [
+          {
+            "audio_ms": 5000,
+            "fallback_used": false,
+            "final_text": 5334.312,
+            "first_audio": 160.062,
+            "first_partial": 1441.9066,
+            "first_partial_ms": 1441.9066,
+            "inject_ms": null,
+            "key_down": 0,
+            "key_up": 5002.8084,
+            "partial_count": 3,
+            "session_id": 0,
+            "stream_mode": false,
+            "tail_ms": 331.5036,
+            "text_injected": null,
+            "total_after_release_ms": null
+          }
+        ],
+        "load_ms": 124,
+        "model": "handy-computer/whisper-tiny-gguf/whisper-tiny-Q8_0.gguf",
+        "partial_traces": [],
+        "requested_device": "settings",
+        "rtf": 0.9373828271466067,
+        "text": "Please save the document before closing the window.",
+        "transcribe_ms": [
+          5334
+        ],
+        "accuracy": {
+          "errors": 0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_words": 8,
+          "hypothesis_words": 8,
+          "wer": 0
+        }
+      },
+      "partial_before_release": true,
+      "release_to_final_ms": 331.5036,
+      "accuracy_delta": 0
+    }
+  ]
+}

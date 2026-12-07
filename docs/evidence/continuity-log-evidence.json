@@ -1,0 +1,13 @@
+{
+  "source": "target/debug/Data/logs/handy.log",
+  "failed_snapshot": {
+    "line": 1527,
+    "timestamp": "2026-11-15 18:51:40 (log clock)",
+    "values": "start_sample=320000, end_sample=497440, compute_ms=1192.1, received_samples=527360, aligned=false, failed=true"
+  },
+  "capture_after_failure": {
+    "line": 1536,
+    "samples": 796267,
+    "audio_seconds": 49.7666875
+  }
+}

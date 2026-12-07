@@ -1,0 +1,18 @@
+{
+  "status": "installed",
+  "checked_at_utc": "2026-11-14T13:34:25.517Z",
+  "current_binary": "target/debug/omilia.exe",
+  "candidate_binary": "target/debug/omilia-pause-final.exe",
+  "binary_sha256": "e65ca2f996bed25fcdc23b3da083733e4c0c6608d68ef84016f679f32cf1c212",
+  "binary_bytes": 61091328,
+  "backup": ".tools/retired-builds/20261114-pre-pause-52d6e49c.exe.retired",
+  "backup_sha256": "52d6e49c16a9d49f06a1c38792f08360b7ef2bd09d8fab84b5e3d1c16be5eb05",
+  "readiness_passed": true,
+  "cli_help_passed": true,
+  "product_name": "Omilia",
+  "file_description": "Omilia",
+  "ui_launched": false,
+  "microphone_or_paste_tested": false,
+  "latency_target_met": false,
+  "source_or_benchmark_rerun": false
+}

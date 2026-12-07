@@ -1,0 +1,11 @@
+{
+    "os":  "Microsoft Windows NT 10.0.26200.0",
+    "cpu":  "13th Gen Intel(R) Core(TM) i5-13420H",
+    "physical_cores":  8,
+    "logical_processors":  12,
+    "ram_bytes":  16791048192,
+    "rustc":  "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "node":  "v24.13.0",
+    "baseline_backend":  "CPU",
+    "hardware_tests":  "PENDING"
+}

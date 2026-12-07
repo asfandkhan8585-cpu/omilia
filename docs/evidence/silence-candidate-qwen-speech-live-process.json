@@ -1,0 +1,21 @@
+{
+  "binary": "C:\\Users\\User\\PycharmProjects\\omilia\\app\\target\\debug\\omilia.exe",
+  "binary_sha256": "53eb070f2e8a73d13e479ca53f7c5c0af9af116918d7cc5c82bde1fa9a4a47b7",
+  "args": [
+    "--transcribe-file",
+    "C:\\Users\\User\\PycharmProjects\\omilia\\app\\tests\\fixtures\\synthetic-05s.wav",
+    "--model",
+    "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+    "--json",
+    "--incremental",
+    "--partial-trace"
+  ],
+  "exit": {
+    "code": 0,
+    "signal": null
+  },
+  "elapsed_ms": 13212.245,
+  "settings_sha256_before": "b232a93bc301cd61b61cd1b126ad2a42270314b0dd3241e142a980d12664e47e",
+  "settings_sha256_after": "b232a93bc301cd61b61cd1b126ad2a42270314b0dd3241e142a980d12664e47e",
+  "settings_unchanged": true
+}

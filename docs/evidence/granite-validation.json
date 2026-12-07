@@ -1,0 +1,35 @@
+{
+  "branch": "fix-startup-noise-granite-continuity",
+  "base_commit": "8ed7df73",
+  "source_gate": {
+    "rust_passed": 477,
+    "rust_ignored": 19,
+    "node_passed": 17,
+    "fixture_checks": 3,
+    "fmt_clippy_lint_typescript": "PASS",
+    "explicit_silero": "PASS1"
+  },
+  "native_granite_cases": 8,
+  "other_model_cases": 2,
+  "candidate_cases_passed": 10,
+  "paired_granite_60s_word_errors": {
+    "baseline": 0,
+    "candidate": 0,
+    "reference_words": 121
+  },
+  "candidate_long_partial_events": 34,
+  "candidate_last_partial_ms": 53861.894,
+  "candidate_binary": ".tools/tmp/granite-candidate/omilia.exe",
+  "candidate_sha256": "1a9a0057642560aba41cb70a3767c97f7d2b2510b888738fc6fc29580446d70c",
+  "candidate_build_seconds": 35.96,
+  "primary_untouched_before_install": "53eb070f2e8a73d13e479ca53f7c5c0af9af116918d7cc5c82bde1fa9a4a47b7",
+  "native_profiles_isolated": true,
+  "preserve_live_user_theme_change": true,
+  "actual_short_phrase_tts": "UNAVAILABLE: local System.Speech/COM SAPI failure",
+  "voiced_thank_you_model_output_regression": "PASS; not a real-ASR claim",
+  "physical_microphone_hotkey_paste": "UNVERIFIED",
+  "review": "No remaining functional findings",
+  "cli_review": "UNAVAILABLE: codex command absent",
+  "installed": false,
+  "install_pending_reason": "User main process21816 still open; Windows locks executable. Close requested after all work ready."
+}

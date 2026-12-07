@@ -1,0 +1,16 @@
+{
+    "checked_at_utc":  "2026-11-14T19:27:14.2726839Z",
+    "installed":  true,
+    "binary":  "target/debug/omilia.exe",
+    "candidate":  "target/debug/omilia-cleanup.exe",
+    "bytes":  61787136,
+    "sha256":  "236c0d3c07f2cb76ad173e88b37f97bff0d84198fac9b57c9186b615de6bf076",
+    "backup":  ".tools/retired-builds/omilia-before-cleanup-e65ca2f9.exe",
+    "backup_sha256":  "e65ca2f996bed25fcdc23b3da083733e4c0c6608d68ef84016f679f32cf1c212",
+    "product_name":  "Omilia",
+    "file_description":  "Omilia",
+    "launcher_check":  "PASS",
+    "ui_launched":  false,
+    "microphone_or_paste_tested":  false,
+    "model_selection_modified_by_install":  false
+}

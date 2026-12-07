@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "baseline_word_errors": 0,
+  "candidate_word_errors": 0,
+  "reference_words": 121,
+  "candidate_late_partial_ms": 53861.894,
+  "candidate_partial_events": 34,
+  "baseline_profile_isolated": true,
+  "candidate_profile_isolated": true,
+  "physical_microphone_tested": false
+}

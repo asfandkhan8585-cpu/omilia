@@ -1,0 +1,63 @@
+// Test-only sizeof/offsetof evaluations by the C compiler.
+EXPORT size_t FixtureSize(const char *type) {
+    if (!strcmp(type, "OnlineTransducerModelConfig")) return sizeof(SherpaOnnxOnlineTransducerModelConfig);
+    if (!strcmp(type, "OnlineParaformerModelConfig")) return sizeof(SherpaOnnxOnlineParaformerModelConfig);
+    if (!strcmp(type, "OnlineZipformer2CtcModelConfig")) return sizeof(SherpaOnnxOnlineZipformer2CtcModelConfig);
+    if (!strcmp(type, "OnlineNemoCtcModelConfig")) return sizeof(SherpaOnnxOnlineNemoCtcModelConfig);
+    if (!strcmp(type, "OnlineToneCtcModelConfig")) return sizeof(SherpaOnnxOnlineToneCtcModelConfig);
+    if (!strcmp(type, "OnlineModelConfig")) return sizeof(SherpaOnnxOnlineModelConfig);
+    if (!strcmp(type, "FeatureConfig")) return sizeof(SherpaOnnxFeatureConfig);
+    if (!strcmp(type, "OnlineCtcFstDecoderConfig")) return sizeof(SherpaOnnxOnlineCtcFstDecoderConfig);
+    if (!strcmp(type, "HomophoneReplacerConfig")) return sizeof(SherpaOnnxHomophoneReplacerConfig);
+    if (!strcmp(type, "OnlineRecognizerConfig")) return sizeof(SherpaOnnxOnlineRecognizerConfig);
+    return (size_t)-1;
+}
+EXPORT size_t FixtureOffset(const char *type, const char *field) {
+    if (!strcmp(type, "OnlineTransducerModelConfig") && !strcmp(field, "encoder")) return offsetof(SherpaOnnxOnlineTransducerModelConfig, encoder);
+    if (!strcmp(type, "OnlineTransducerModelConfig") && !strcmp(field, "decoder")) return offsetof(SherpaOnnxOnlineTransducerModelConfig, decoder);
+    if (!strcmp(type, "OnlineTransducerModelConfig") && !strcmp(field, "joiner")) return offsetof(SherpaOnnxOnlineTransducerModelConfig, joiner);
+    if (!strcmp(type, "OnlineParaformerModelConfig") && !strcmp(field, "encoder")) return offsetof(SherpaOnnxOnlineParaformerModelConfig, encoder);
+    if (!strcmp(type, "OnlineParaformerModelConfig") && !strcmp(field, "decoder")) return offsetof(SherpaOnnxOnlineParaformerModelConfig, decoder);
+    if (!strcmp(type, "OnlineZipformer2CtcModelConfig") && !strcmp(field, "model")) return offsetof(SherpaOnnxOnlineZipformer2CtcModelConfig, model);
+    if (!strcmp(type, "OnlineNemoCtcModelConfig") && !strcmp(field, "model")) return offsetof(SherpaOnnxOnlineNemoCtcModelConfig, model);
+    if (!strcmp(type, "OnlineToneCtcModelConfig") && !strcmp(field, "model")) return offsetof(SherpaOnnxOnlineToneCtcModelConfig, model);
+    if (!strcmp(type, "OnlineModelConfig") && !strcmp(field, "transducer")) return offsetof(SherpaOnnxOnlineModelConfig, transducer);
+    if (!strcmp(type, "OnlineModelConfig") && !strcmp(field, "paraformer")) return offsetof(SherpaOnnxOnlineModelConfig, paraformer);
+    if (!strcmp(type, "OnlineModelConfig") && !strcmp(field, "zipformer2_ctc")) return offsetof(SherpaOnnxOnlineModelConfig, zipformer2_ctc);
+    if (!strcmp(type, "OnlineModelConfig") && !strcmp(field, "tokens")) return offsetof(SherpaOnnxOnlineModelConfig, tokens);
+    if (!strcmp(type, "OnlineModelConfig") && !strcmp(field, "num_threads")) return offsetof(SherpaOnnxOnlineModelConfig, num_threads);
+    if (!strcmp(type, "OnlineModelConfig") && !strcmp(field, "provider")) return offsetof(SherpaOnnxOnlineModelConfig, provider);
+    if (!strcmp(type, "OnlineModelConfig") && !strcmp(field, "debug")) return offsetof(SherpaOnnxOnlineModelConfig, debug);
+    if (!strcmp(type, "OnlineModelConfig") && !strcmp(field, "model_type")) return offsetof(SherpaOnnxOnlineModelConfig, model_type);
+    if (!strcmp(type, "OnlineModelConfig") && !strcmp(field, "modeling_unit")) return offsetof(SherpaOnnxOnlineModelConfig, modeling_unit);
+    if (!strcmp(type, "OnlineModelConfig") && !strcmp(field, "bpe_vocab")) return offsetof(SherpaOnnxOnlineModelConfig, bpe_vocab);
+    if (!strcmp(type, "OnlineModelConfig") && !strcmp(field, "tokens_buf")) return offsetof(SherpaOnnxOnlineModelConfig, tokens_buf);
+    if (!strcmp(type, "OnlineModelConfig") && !strcmp(field, "tokens_buf_size")) return offsetof(SherpaOnnxOnlineModelConfig, tokens_buf_size);
+    if (!strcmp(type, "OnlineModelConfig") && !strcmp(field, "nemo_ctc")) return offsetof(SherpaOnnxOnlineModelConfig, nemo_ctc);
+    if (!strcmp(type, "OnlineModelConfig") && !strcmp(field, "t_one_ctc")) return offsetof(SherpaOnnxOnlineModelConfig, t_one_ctc);
+    if (!strcmp(type, "FeatureConfig") && !strcmp(field, "sample_rate")) return offsetof(SherpaOnnxFeatureConfig, sample_rate);
+    if (!strcmp(type, "FeatureConfig") && !strcmp(field, "feature_dim")) return offsetof(SherpaOnnxFeatureConfig, feature_dim);
+    if (!strcmp(type, "OnlineCtcFstDecoderConfig") && !strcmp(field, "graph")) return offsetof(SherpaOnnxOnlineCtcFstDecoderConfig, graph);
+    if (!strcmp(type, "OnlineCtcFstDecoderConfig") && !strcmp(field, "max_active")) return offsetof(SherpaOnnxOnlineCtcFstDecoderConfig, max_active);
+    if (!strcmp(type, "HomophoneReplacerConfig") && !strcmp(field, "dict_dir")) return offsetof(SherpaOnnxHomophoneReplacerConfig, dict_dir);
+    if (!strcmp(type, "HomophoneReplacerConfig") && !strcmp(field, "lexicon")) return offsetof(SherpaOnnxHomophoneReplacerConfig, lexicon);
+    if (!strcmp(type, "HomophoneReplacerConfig") && !strcmp(field, "rule_fsts")) return offsetof(SherpaOnnxHomophoneReplacerConfig, rule_fsts);
+    if (!strcmp(type, "OnlineRecognizerConfig") && !strcmp(field, "feat_config")) return offsetof(SherpaOnnxOnlineRecognizerConfig, feat_config);
+    if (!strcmp(type, "OnlineRecognizerConfig") && !strcmp(field, "model_config")) return offsetof(SherpaOnnxOnlineRecognizerConfig, model_config);
+    if (!strcmp(type, "OnlineRecognizerConfig") && !strcmp(field, "decoding_method")) return offsetof(SherpaOnnxOnlineRecognizerConfig, decoding_method);
+    if (!strcmp(type, "OnlineRecognizerConfig") && !strcmp(field, "max_active_paths")) return offsetof(SherpaOnnxOnlineRecognizerConfig, max_active_paths);
+    if (!strcmp(type, "OnlineRecognizerConfig") && !strcmp(field, "enable_endpoint")) return offsetof(SherpaOnnxOnlineRecognizerConfig, enable_endpoint);
+    if (!strcmp(type, "OnlineRecognizerConfig") && !strcmp(field, "rule1_min_trailing_silence")) return offsetof(SherpaOnnxOnlineRecognizerConfig, rule1_min_trailing_silence);
+    if (!strcmp(type, "OnlineRecognizerConfig") && !strcmp(field, "rule2_min_trailing_silence")) return offsetof(SherpaOnnxOnlineRecognizerConfig, rule2_min_trailing_silence);
+    if (!strcmp(type, "OnlineRecognizerConfig") && !strcmp(field, "rule3_min_utterance_length")) return offsetof(SherpaOnnxOnlineRecognizerConfig, rule3_min_utterance_length);
+    if (!strcmp(type, "OnlineRecognizerConfig") && !strcmp(field, "hotwords_file")) return offsetof(SherpaOnnxOnlineRecognizerConfig, hotwords_file);
+    if (!strcmp(type, "OnlineRecognizerConfig") && !strcmp(field, "hotwords_score")) return offsetof(SherpaOnnxOnlineRecognizerConfig, hotwords_score);
+    if (!strcmp(type, "OnlineRecognizerConfig") && !strcmp(field, "ctc_fst_decoder_config")) return offsetof(SherpaOnnxOnlineRecognizerConfig, ctc_fst_decoder_config);
+    if (!strcmp(type, "OnlineRecognizerConfig") && !strcmp(field, "rule_fsts")) return offsetof(SherpaOnnxOnlineRecognizerConfig, rule_fsts);
+    if (!strcmp(type, "OnlineRecognizerConfig") && !strcmp(field, "rule_fars")) return offsetof(SherpaOnnxOnlineRecognizerConfig, rule_fars);
+    if (!strcmp(type, "OnlineRecognizerConfig") && !strcmp(field, "blank_penalty")) return offsetof(SherpaOnnxOnlineRecognizerConfig, blank_penalty);
+    if (!strcmp(type, "OnlineRecognizerConfig") && !strcmp(field, "hotwords_buf")) return offsetof(SherpaOnnxOnlineRecognizerConfig, hotwords_buf);
+    if (!strcmp(type, "OnlineRecognizerConfig") && !strcmp(field, "hotwords_buf_size")) return offsetof(SherpaOnnxOnlineRecognizerConfig, hotwords_buf_size);
+    if (!strcmp(type, "OnlineRecognizerConfig") && !strcmp(field, "hr")) return offsetof(SherpaOnnxOnlineRecognizerConfig, hr);
+    return (size_t)-1;
+}

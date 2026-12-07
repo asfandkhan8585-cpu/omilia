@@ -1,0 +1,11 @@
+{
+    "id":  "whisper-tiny",
+    "repository":  "handy-computer/whisper-tiny-gguf",
+    "revision":  "6687f30c99641ee265df421e582354adbc8848fc",
+    "license":  "apache-2.0",
+    "filename":  "whisper-tiny-Q8_0.gguf",
+    "sha256":  "325b9c7997cd1eff81ef709d55766565e71be696130cc3a3d444713798706834",
+    "expected_sha256":  "325b9c7997cd1eff81ef709d55766565e71be696130cc3a3d444713798706834",
+    "bytes":  45981088,
+    "source":  "https://huggingface.co/handy-computer/whisper-tiny-gguf/resolve/6687f30c99641ee265df421e582354adbc8848fc/whisper-tiny-Q8_0.gguf"
+}

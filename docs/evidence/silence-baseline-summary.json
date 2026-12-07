@@ -1,0 +1,89 @@
+﻿{
+    "cases":  [
+                  {
+                      "name":  "parakeet-silence-live",
+                      "exit_code":  null,
+                      "arguments":  [
+                                        "--transcribe-file",
+                                        "C:\\Users\\User\\PycharmProjects\\omilia\\app\\.tools\\tmp\\silence-only.wav",
+                                        "--model",
+                                        "handy-computer/parakeet-tdt-0.6b-v3-gguf/parakeet-tdt-0.6b-v3-Q8_0.gguf",
+                                        "--json",
+                                        "--incremental",
+                                        "--partial-trace"
+                                    ],
+                      "binary_sha256":  "911458B038FB5F6635F48B7B3BB74D8C1C06CEB2089F9825A35A9C6D442BF3A4",
+                      "settings_unchanged":  true
+                  },
+                  {
+                      "name":  "parakeet-pause-live",
+                      "exit_code":  null,
+                      "arguments":  [
+                                        "--transcribe-file",
+                                        "C:\\Users\\User\\PycharmProjects\\omilia\\app\\.tools\\tmp\\silence-speech-pause-speech.wav",
+                                        "--model",
+                                        "handy-computer/parakeet-tdt-0.6b-v3-gguf/parakeet-tdt-0.6b-v3-Q8_0.gguf",
+                                        "--json",
+                                        "--incremental",
+                                        "--partial-trace"
+                                    ],
+                      "binary_sha256":  "911458B038FB5F6635F48B7B3BB74D8C1C06CEB2089F9825A35A9C6D442BF3A4",
+                      "settings_unchanged":  true
+                  },
+                  {
+                      "name":  "qwen-silence-batch",
+                      "exit_code":  null,
+                      "arguments":  [
+                                        "--transcribe-file",
+                                        "C:\\Users\\User\\PycharmProjects\\omilia\\app\\.tools\\tmp\\silence-only.wav",
+                                        "--model",
+                                        "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+                                        "--json"
+                                    ],
+                      "binary_sha256":  "911458B038FB5F6635F48B7B3BB74D8C1C06CEB2089F9825A35A9C6D442BF3A4",
+                      "settings_unchanged":  true
+                  },
+                  {
+                      "name":  "qwen-noise-batch",
+                      "exit_code":  null,
+                      "arguments":  [
+                                        "--transcribe-file",
+                                        "C:\\Users\\User\\PycharmProjects\\omilia\\app\\.tools\\tmp\\silence-noise.wav",
+                                        "--model",
+                                        "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+                                        "--json"
+                                    ],
+                      "binary_sha256":  "911458B038FB5F6635F48B7B3BB74D8C1C06CEB2089F9825A35A9C6D442BF3A4",
+                      "settings_unchanged":  true
+                  },
+                  {
+                      "name":  "qwen-speech-batch",
+                      "exit_code":  null,
+                      "arguments":  [
+                                        "--transcribe-file",
+                                        "C:\\Users\\User\\PycharmProjects\\omilia\\app\\tests\\fixtures\\synthetic-05s.wav",
+                                        "--model",
+                                        "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+                                        "--json"
+                                    ],
+                      "binary_sha256":  "911458B038FB5F6635F48B7B3BB74D8C1C06CEB2089F9825A35A9C6D442BF3A4",
+                      "settings_unchanged":  true
+                  },
+                  {
+                      "name":  "parakeet-quiet-batch",
+                      "exit_code":  null,
+                      "arguments":  [
+                                        "--transcribe-file",
+                                        "C:\\Users\\User\\PycharmProjects\\omilia\\app\\.tools\\tmp\\silence-quiet-speech.wav",
+                                        "--model",
+                                        "handy-computer/parakeet-tdt-0.6b-v3-gguf/parakeet-tdt-0.6b-v3-Q8_0.gguf",
+                                        "--json"
+                                    ],
+                      "binary_sha256":  "911458B038FB5F6635F48B7B3BB74D8C1C06CEB2089F9825A35A9C6D442BF3A4",
+                      "settings_unchanged":  true
+                  }
+              ],
+    "settings_sha256_before":  "B232A93BC301CD61B61CD1B126AD2A42270314B0DD3241E142A980D12664E47E",
+    "settings_sha256_after":  "B232A93BC301CD61B61CD1B126AD2A42270314B0DD3241E142A980D12664E47E",
+    "selected_model":  "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf"
+}

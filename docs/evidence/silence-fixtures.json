@@ -1,0 +1,47 @@
+[
+  {
+    "name": "silence-only",
+    "path": ".tools/tmp/silence-only.wav",
+    "sample_rate": 16000,
+    "samples": 128000,
+    "seconds": 8,
+    "sha256": "190415015d40eef0cd797e1b59ffe00846b01873050b12d44b3a216de3faa2a9",
+    "synthetic": true
+  },
+  {
+    "name": "silence-noise",
+    "path": ".tools/tmp/silence-noise.wav",
+    "sample_rate": 16000,
+    "samples": 128000,
+    "seconds": 8,
+    "sha256": "a5d6e819c2081a65d5503a0b0a899d8068db9bd8fd081953fd1df6db8354292c",
+    "synthetic": true
+  },
+  {
+    "name": "silence-quiet-speech",
+    "path": ".tools/tmp/silence-quiet-speech.wav",
+    "sample_rate": 16000,
+    "samples": 80000,
+    "seconds": 5,
+    "sha256": "72e37e88a67437576ba9193229bb33dd53cc56fbde9719db513ef259768765d8",
+    "synthetic": true
+  },
+  {
+    "name": "silence-speech-tail",
+    "path": ".tools/tmp/silence-speech-tail.wav",
+    "sample_rate": 16000,
+    "samples": 240000,
+    "seconds": 15,
+    "sha256": "3447873e544c1ec1dc9b407436ef4f62734971bad828a376b335d5a932f36f25",
+    "synthetic": true
+  },
+  {
+    "name": "silence-speech-pause-speech",
+    "path": ".tools/tmp/silence-speech-pause-speech.wav",
+    "sample_rate": 16000,
+    "samples": 288000,
+    "seconds": 18,
+    "sha256": "05a32f97d41fd7f7fbce653f211a8e7511bf829686530560e2ad863df53c0db0",
+    "synthetic": true
+  }
+]

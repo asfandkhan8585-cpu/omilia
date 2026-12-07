@@ -1,0 +1,52 @@
+{
+  "synthetic": true,
+  "physical_tested": false,
+  "passed": true,
+  "long_accuracy_requires_baseline_comparison": true,
+  "cases": [
+    {
+      "name": "long60s",
+      "synthetic": true,
+      "exit": 0,
+      "process_exit": 0,
+      "profile_isolated": true,
+      "real_settings_unchanged": true,
+      "candidate_settings_unchanged": true,
+      "binary_sha256": "53eb070f2e8a73d13e479ca53f7c5c0af9af116918d7cc5c82bde1fa9a4a47b7",
+      "text": "this is a longer test of the local streaming dictation application we want to understand how the recognizer behaves when a paragraph contains several sentences the audio should reach one persistent recognition stream in small chunks from the beginning of the recording partial text should appear in the overlay while the speaker is still talking releasing the key should finish the remaining audio and commit the text already produced if recognition fails the application should use its saved audio for a local fallback these synthetic recordings provide repeatable inputs for development they do not replace tests with a real microphone different accents background noise or the applications where people actually write we will compare accuracy and timing using the same fixtures",
+      "word_error_rate": {
+        "errors": 0,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0,
+        "reference_words": 121,
+        "hypothesis_words": 121,
+        "wer": 0
+      },
+      "final_words_match": null,
+      "nonempty_partial_events": 36,
+      "first_nonempty_ms": 1442.3398,
+      "last_nonempty_ms": 55716.4055,
+      "settled_pause_events": 0,
+      "live_report": {
+        "audio_ms": 60000,
+        "fallback_used": false,
+        "final_text": 60021.426,
+        "first_audio": 160.59709999999998,
+        "first_partial": 1442.2652999999998,
+        "first_partial_ms": 1442.2652999999998,
+        "inject_ms": null,
+        "key_down": 0,
+        "key_up": 60000.401099999995,
+        "partial_count": 36,
+        "session_id": 0,
+        "stream_mode": false,
+        "tail_ms": 21.0249,
+        "text_injected": null,
+        "total_after_release_ms": null
+      },
+      "continuity_passed": true,
+      "passed": true
+    }
+  ]
+}

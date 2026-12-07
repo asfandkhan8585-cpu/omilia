@@ -1,0 +1,10 @@
+{
+    "runtime_version":  "2.0.1",
+    "wheel_url":  "https://files.pythonhosted.org/packages/68/ea/8f02cc34c19d956697dda2f2c470c14cd6b7af77f3ae855c514a86039b68/sherpa_onnx_core-2.0.1-py3-none-win_amd64.whl",
+    "wheel_sha256":  "08890e9ea23ed2f59f81d5840c63b6b5cc8674d0f6e48d9069126a848aa0e022",
+    "runtime_sha256":  "5dd36dbd3572846b72c4a40a4017c5a770160ee8e00da5053bebc8b2632501e8",
+    "onnxruntime_sha256":  "7f66f939a881baf4f46a2216496798edf4a1429878b646d12674aa62f27d8a25",
+    "model_source":  "maintainer Hugging Face repository",
+    "model_manifest_sha256":  "2d3b24ff8e2525fa6b7aadb00e2daafce69b5237e4925f5c8885b1f2dd240582",
+    "model_hash_source":  "observed on first trusted-source acquisition; pinned locally thereafter"
+}

@@ -1,0 +1,205 @@
+{
+  "synthetic": true,
+  "microphone_or_paste_test": false,
+  "reports": [
+    {
+      "fixture": "synthetic-30s",
+      "batch": {
+        "audio_secs": 30,
+        "best_ms": 1011,
+        "bound_backend": "CPU",
+        "incremental": false,
+        "live_reports": [],
+        "load_ms": 168,
+        "model": "handy-computer/whisper-tiny-gguf/whisper-tiny-Q8_0.gguf",
+        "partial_traces": [],
+        "requested_device": "settings",
+        "rtf": 29.67359050445104,
+        "text": "Today we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio to the recognizer while the speaker continued talking. The overlay displayed the latest words without changing the focus document. After the key was released, the final sentence was pasted once. We recorded the delay and checked that every spoken word was preserved.",
+        "transcribe_ms": [
+          1011
+        ],
+        "accuracy": {
+          "errors": 1,
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_words": 61,
+          "hypothesis_words": 61,
+          "wer": 0.01639344262295082
+        }
+      },
+      "incremental": {
+        "audio_secs": 30,
+        "best_ms": 31389,
+        "bound_backend": "CPU",
+        "incremental": true,
+        "live_reports": [
+          {
+            "audio_ms": 30000,
+            "fallback_used": true,
+            "final_text": 31389.153100000003,
+            "first_audio": 160.3813,
+            "first_partial": 1471.4404000000002,
+            "first_partial_ms": 1471.4404000000002,
+            "inject_ms": null,
+            "key_down": 0,
+            "key_up": 30000.775999999998,
+            "partial_count": 17,
+            "session_id": 0,
+            "stream_mode": false,
+            "tail_ms": 1388.3771,
+            "text_injected": null,
+            "total_after_release_ms": null
+          }
+        ],
+        "load_ms": 131,
+        "model": "handy-computer/whisper-tiny-gguf/whisper-tiny-Q8_0.gguf",
+        "partial_traces": [
+          {
+            "events": [
+              {
+                "at_ms": 1471.5148,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "Today we tested"
+                }
+              },
+              {
+                "at_ms": 2629.2764,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "Today we tested the local dictation app."
+                }
+              },
+              {
+                "at_ms": 3809.7414,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "Today we tested the local dictation application on a quiet."
+                }
+              },
+              {
+                "at_ms": 4942.2007,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "Today we tested the local dictation application on a quiet desktop computer."
+                }
+              },
+              {
+                "at_ms": 7109.3281,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "Today we tested the local dictation application on a quiet desktop computer. The microphone says"
+                }
+              },
+              {
+                "at_ms": 8546.919600000001,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "Today we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of The microphone sent small pieces of"
+                }
+              },
+              {
+                "at_ms": 9747.1697,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "Today we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio to the recognizer."
+                }
+              },
+              {
+                "at_ms": 11178.053800000002,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "Today we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio to the recognizer while the speaker can The microphone sent small pieces of audio to the recognizer while the speaker can"
+                }
+              },
+              {
+                "at_ms": 12480.8497,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "Today we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio to the recognizer while the speaker continued talking."
+                }
+              },
+              {
+                "at_ms": 13955.3639,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "Today we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio to the recognizer while the speaker continued talking. The over-latus the overlaid."
+                }
+              },
+              {
+                "at_ms": 15721.596,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "Today we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio to the recognizer while the speaker continued talking. The overlay display the latest words without the overlay display the latest words without"
+                }
+              },
+              {
+                "at_ms": 17196.4126,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "Today we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio to the recognizer while the speaker continued talking. The over-late display the latest words without changing the focus document."
+                }
+              },
+              {
+                "at_ms": 18495.579800000003,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "Today we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio to the recognizer while the speaker continued talking. The overlay displayed the latest words without changing the focus document."
+                }
+              },
+              {
+                "at_ms": 19982.0937,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "Today we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio to the recognizer while the speaker continued talking. The overlay displayed the latest words without changing the focus document. After the key was released,"
+                }
+              },
+              {
+                "at_ms": 21794.6714,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "Today we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio to the recognizer while the speaker continued talking. The overlay displayed the latest words without changing the focus document. After the key was released, the final sentence was After the key was released, the final sentence was"
+                }
+              },
+              {
+                "at_ms": 24203.1722,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "Today we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio to the recognizer while the speaker continued talking. The overlay displayed the latest words without changing the focus document. After the key was released, the final sentence was pasted once. We"
+                }
+              },
+              {
+                "at_ms": 25313.9899,
+                "snapshot": {
+                  "committed": "Today we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio to the recognizer while the speaker continued talking. The overlay displayed the latest words without changing the focus document. After the key was released, the final sentence was pasted once.",
+                  "tentative": "We recorded the delay and recorded the delay and"
+                }
+              }
+            ],
+            "omitted_events": 0
+          }
+        ],
+        "requested_device": "settings",
+        "rtf": 0.9557488292076842,
+        "text": "Today we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio to the recognizer while the speaker continued talking. The overlay displayed the latest words without changing the focus document. After the key was released, the final sentence was pasted once. We recorded the delay and checked that every spoken word was preserved.",
+        "transcribe_ms": [
+          31389
+        ],
+        "accuracy": {
+          "errors": 1,
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_words": 61,
+          "hypothesis_words": 61,
+          "wer": 0.01639344262295082
+        }
+      },
+      "partial_before_release": true,
+      "release_to_final_ms": 1388.3771,
+      "accuracy_delta": 0
+    }
+  ]
+}

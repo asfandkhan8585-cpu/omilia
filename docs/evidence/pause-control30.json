@@ -1,0 +1,135 @@
+{
+  "synthetic": true,
+  "microphone_or_paste_test": false,
+  "reports": [
+    {
+      "fixture": "synthetic-30s",
+      "batch": {
+        "audio_secs": 30,
+        "best_ms": 13814,
+        "bound_backend": "CPU",
+        "incremental": false,
+        "live_reports": [],
+        "load_ms": 2718,
+        "model": "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+        "partial_traces": [],
+        "requested_device": "settings",
+        "rtf": 2.171709859562762,
+        "text": "Today, we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio to the recognizer while the speaker continued talking. The overlay displayed the latest words without changing the focused document. After the key was released, the final sentence was pasted once. We recorded the delay and checked that every spoken word was preserved.",
+        "transcribe_ms": [
+          13814
+        ],
+        "accuracy": {
+          "errors": 0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_words": 61,
+          "hypothesis_words": 61,
+          "wer": 0
+        }
+      },
+      "incremental": {
+        "audio_secs": 30,
+        "best_ms": 40409,
+        "bound_backend": "CPU",
+        "incremental": true,
+        "live_reports": [
+          {
+            "audio_ms": 30000,
+            "fallback_used": false,
+            "final_text": 40409.861300000004,
+            "first_audio": 160.4884,
+            "first_partial": 2400.3345,
+            "first_partial_ms": 2400.3345,
+            "inject_ms": null,
+            "key_down": 0,
+            "key_up": 30000.4333,
+            "partial_count": 7,
+            "session_id": 0,
+            "stream_mode": false,
+            "tail_ms": 10409.428,
+            "text_injected": null,
+            "total_after_release_ms": null
+          }
+        ],
+        "load_ms": 2528,
+        "model": "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+        "partial_traces": [
+          {
+            "events": [
+              {
+                "at_ms": 2400.3948,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "Today we tested."
+                }
+              },
+              {
+                "at_ms": 6436.451599999999,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "Today we tested the local dictation application on a quiet day."
+                }
+              },
+              {
+                "at_ms": 12778.0749,
+                "snapshot": {
+                  "committed": "Today we tested the local dictation application on a",
+                  "tentative": "quiet desktop computer. The microphone sent small pieces of audio."
+                }
+              },
+              {
+                "at_ms": 20958.7339,
+                "snapshot": {
+                  "committed": "Today we tested the local dictation application on a",
+                  "tentative": "quiet desktop computer. The microphone sent small pieces of audio. to the recognizer while the speaker continued talking. The overlay displayed the latest words without changing."
+                }
+              },
+              {
+                "at_ms": 29061.764199999998,
+                "snapshot": {
+                  "committed": "Today we tested the local dictation application on a",
+                  "tentative": "quiet desktop computer. The microphone sent small pieces of audio. to the recognizer while the speaker continued talking. The overlay displayed the latest words without changing. the focused document. After the key was released, the final sentence was pasted once. We were."
+                }
+              },
+              {
+                "at_ms": 35730.1719,
+                "snapshot": {
+                  "committed": "Today we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio. to the recognizer while the speaker continued talking. The overlay displayed the latest words without changing. the focused document. After the key was released, the final sentence was pasted once.",
+                  "tentative": "We recorded the delay and."
+                }
+              },
+              {
+                "at_ms": 40395.2385,
+                "snapshot": {
+                  "committed": "Today we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio. to the recognizer while the speaker continued talking. The overlay displayed the latest words without changing. the focused document. After the key was released, the final sentence was pasted once.",
+                  "tentative": "We recorded the delay and. checked that every spoken word was preserved."
+                }
+              }
+            ],
+            "omitted_events": 0
+          }
+        ],
+        "requested_device": "settings",
+        "rtf": 0.742408869311292,
+        "text": "Today we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio. to the recognizer while the speaker continued talking. The overlay displayed the latest words without changing. the focused document. After the key was released, the final sentence was pasted once. We recorded the delay and. checked that every spoken word was preserved.",
+        "transcribe_ms": [
+          40409
+        ],
+        "accuracy": {
+          "errors": 0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_words": 61,
+          "hypothesis_words": 61,
+          "wer": 0
+        }
+      },
+      "partial_before_release": true,
+      "release_to_final_ms": 10409.428,
+      "accuracy_delta": 0
+    }
+  ]
+}

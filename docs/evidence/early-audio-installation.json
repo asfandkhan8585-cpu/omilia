@@ -1,0 +1,23 @@
+{
+  "verified_at_utc": "2026-11-15T18:42:35.2777212Z",
+  "source_branch": "fix-preserve-keydown-audio",
+  "installed_executable": "target/debug/omilia.exe",
+  "installed_sha256": "789009e3e809ef52047eeac1ece7c151c90493ec0c605f87a0281d2e2ce82b04",
+  "bytes": 61807616,
+  "product_name": "Omilia",
+  "backup_verified": true,
+  "settings_identical": true,
+  "settings_sha256": "e74d55ca07b7243db98bacd805724d2f0add317c9ef5ae04143bec6511c88d1c",
+  "launcher_preflight_exit": 0,
+  "manifest_and_lock_clean": true,
+  "rust_tests_passed": 443,
+  "rust_tests_failed": 0,
+  "rust_tests_ignored": 18,
+  "node_tests_passed": 17,
+  "fixture_integrity_checks": 3,
+  "independent_warm_tests_passed": 8,
+  "independent_review": "No remaining must-fix findings",
+  "app_launched": false,
+  "physical_microphone_hotkey_paste_verified": false,
+  "implementation_commit": "f7e9d05c18881a326a9cfc069a1015b4ff067344"
+}

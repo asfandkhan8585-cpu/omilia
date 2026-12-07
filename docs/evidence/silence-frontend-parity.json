@@ -1,0 +1,19 @@
+{
+  "identical": true,
+  "files": 13,
+  "dist": {
+    "assets/cjk-subset-C2KmYrFd.woff2": "5db7fcaf761e1c909615d81ca1e7e130cc17ae29d1c17b096da19cf4a0e5f175",
+    "assets/main-BAdPE0L5.js": "824295c31c934c2e8038b41505f043485830a042fa5b2353aff0e91b283a74d5",
+    "assets/main-BcuAr32g.css": "68b6e8f0b82e94709cb815c2c524cfa942bc7ca30028d07a68bf1092384ef331",
+    "assets/notices-CVNMN4DX.js": "9ada5c8674ac2ff3eef6420f9f88461f192a38932b1e2629ba8073c9bd3dae14",
+    "assets/omilia-logo-DQuRmLIN.svg": "147a2af980c6527cc5cb04b3b3738f167f7ca8f3491222373ff832923a4cecaf",
+    "assets/overlay-BKTwRIPm.js": "54494f9c3ff188e544b50eb6e07adee2eb2c9416ebea1162f2d394b1fdb01db7",
+    "assets/overlay-Hl-koQeI.css": "84e2ae0204ae3f931f91b47d1093fa0be04d28f50d359ed4e6f5e98bee85124f",
+    "index.html": "e9c8a443d01a44e5207b7bc4789bd09cf6263d7caeef21742307c7e6f5604ddc",
+    "release-notes/0.10.0/model-picker.png": "5a71da3890155a2cdd7916c5ee1decad5f2cae7820186a557d6bce98fce75e63",
+    "release-notes/0.10.0/transcribe-file.png": "58adc332d7e74bc1981f3215cb21fc4c2109f7fa97f7450d3abac6cb1c5a2388",
+    "release-notes/0.9.0/overlay.png": "d68185b46c17470d542512a0180612d87cee0cd09d006e7e83150e4958aada06",
+    "release-notes/0.9.7/shortcut-behavior.png": "2ede96a7f812343a6d7aa73c13cc461b6ec27899819f1bae2af77a13fe8f9d12",
+    "src/overlay/index.html": "7ed60cd3cb00f9e59172dec2880fbe7a4f5715e4a193a97274b1ec80224bac27"
+  }
+}

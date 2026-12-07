@@ -1,0 +1,400 @@
+{
+  "synthetic": true,
+  "microphone_or_paste_test": false,
+  "reports": [
+    {
+      "fixture": "synthetic-30s",
+      "batch": {
+        "audio_secs": 30,
+        "best_ms": 15430,
+        "bound_backend": "CPU",
+        "incremental": false,
+        "live_reports": [],
+        "load_ms": 3805,
+        "model": "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+        "partial_traces": [],
+        "requested_device": "settings",
+        "rtf": 1.9442644199611148,
+        "text": "Today, we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio to the recognizer while the speaker continued talking. The overlay displayed the latest words without changing the focused document. After the key was released, the final sentence was pasted once. We recorded the delay and checked that every spoken word was preserved.",
+        "transcribe_ms": [
+          15430
+        ],
+        "accuracy": {
+          "errors": 0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_words": 61,
+          "hypothesis_words": 61,
+          "wer": 0
+        }
+      },
+      "incremental": {
+        "audio_secs": 30,
+        "best_ms": 37457,
+        "bound_backend": "CPU",
+        "incremental": true,
+        "live_reports": [
+          {
+            "audio_ms": 30000,
+            "fallback_used": false,
+            "final_text": 37456.9976,
+            "first_audio": 160.37380000000002,
+            "first_partial": 2448.3084000000003,
+            "first_partial_ms": 2448.3084000000003,
+            "inject_ms": null,
+            "key_down": 0,
+            "key_up": 30002.221299999997,
+            "partial_count": 7,
+            "session_id": 0,
+            "stream_mode": false,
+            "tail_ms": 7454.7762999999995,
+            "text_injected": null,
+            "total_after_release_ms": null
+          }
+        ],
+        "load_ms": 3134,
+        "model": "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+        "partial_traces": [
+          {
+            "events": [
+              {
+                "at_ms": 2449.1093,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "Today we tested."
+                }
+              },
+              {
+                "at_ms": 6634.8643,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "Today we tested the local dictation application on a quiet desk."
+                }
+              },
+              {
+                "at_ms": 10113.0052,
+                "snapshot": {
+                  "committed": "Today, we tested the local dictation application on a",
+                  "tentative": "quiet desktop computer."
+                }
+              },
+              {
+                "at_ms": 16237.493900000001,
+                "snapshot": {
+                  "committed": "Today, we tested the local dictation application on a",
+                  "tentative": "quiet desktop computer. The microphone sent small pieces of audio to the recognizer while the speaker continued talking."
+                }
+              },
+              {
+                "at_ms": 21741.4908,
+                "snapshot": {
+                  "committed": "Today, we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio to the recognizer while the speaker continued",
+                  "tentative": "talking. The overlay displayed the latest words without changing."
+                }
+              },
+              {
+                "at_ms": 26084.1152,
+                "snapshot": {
+                  "committed": "Today, we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio to the recognizer while the speaker continued",
+                  "tentative": "talking. The overlay displayed the latest words without changing. the focused document. After the key was released."
+                }
+              },
+              {
+                "at_ms": 31929.9286,
+                "snapshot": {
+                  "committed": "Today, we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio to the recognizer while the speaker continued",
+                  "tentative": "talking. The overlay displayed the latest words without changing. the focused document. After the key was released. The final sentence was pasted once. We recorded the delay and checked that every spoken word was preserved."
+                }
+              }
+            ],
+            "omitted_events": 0
+          }
+        ],
+        "requested_device": "settings",
+        "rtf": 0.8009183864164241,
+        "text": "Today, we tested the local dictation application on a quiet desktop computer. The microphone sent small pieces of audio to the recognizer while the speaker continued talking. The overlay displayed the latest words without changing. the focused document. After the key was released. The final sentence was pasted once. We recorded the delay and checked that every spoken word was preserved.",
+        "transcribe_ms": [
+          37457
+        ],
+        "accuracy": {
+          "errors": 0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_words": 61,
+          "hypothesis_words": 61,
+          "wer": 0
+        }
+      },
+      "partial_before_release": true,
+      "release_to_final_ms": 7454.7762999999995,
+      "accuracy_delta": 0
+    },
+    {
+      "fixture": "synthetic-05s",
+      "batch": {
+        "audio_secs": 5,
+        "best_ms": 2634,
+        "bound_backend": "CPU",
+        "incremental": false,
+        "live_reports": [],
+        "load_ms": 3108,
+        "model": "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+        "partial_traces": [],
+        "requested_device": "settings",
+        "rtf": 1.8982536066818527,
+        "text": "Please save the document before closing the window.",
+        "transcribe_ms": [
+          2634
+        ],
+        "accuracy": {
+          "errors": 0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_words": 8,
+          "hypothesis_words": 8,
+          "wer": 0
+        }
+      },
+      "incremental": {
+        "audio_secs": 5,
+        "best_ms": 9096,
+        "bound_backend": "CPU",
+        "incremental": true,
+        "live_reports": [
+          {
+            "audio_ms": 5000,
+            "fallback_used": false,
+            "final_text": 9096.7894,
+            "first_audio": 160.32379999999998,
+            "first_partial": 2560.8822999999998,
+            "first_partial_ms": 2560.8822999999998,
+            "inject_ms": null,
+            "key_down": 0,
+            "key_up": 5000.602800000001,
+            "partial_count": 2,
+            "session_id": 0,
+            "stream_mode": false,
+            "tail_ms": 4096.1866,
+            "text_injected": null,
+            "total_after_release_ms": null
+          }
+        ],
+        "load_ms": 2929,
+        "model": "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+        "partial_traces": [
+          {
+            "events": [
+              {
+                "at_ms": 2561.0656,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "Please save the."
+                }
+              },
+              {
+                "at_ms": 6417.6711,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "Please save the document before closing the window."
+                }
+              }
+            ],
+            "omitted_events": 0
+          }
+        ],
+        "requested_device": "settings",
+        "rtf": 0.5496921723834652,
+        "text": "Please save the document before closing the window.",
+        "transcribe_ms": [
+          9096
+        ],
+        "accuracy": {
+          "errors": 0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_words": 8,
+          "hypothesis_words": 8,
+          "wer": 0
+        }
+      },
+      "partial_before_release": true,
+      "release_to_final_ms": 4096.1866,
+      "accuracy_delta": 0
+    },
+    {
+      "fixture": "synthetic-60s",
+      "batch": {
+        "audio_secs": 60,
+        "best_ms": 29098,
+        "bound_backend": "CPU",
+        "incremental": false,
+        "live_reports": [],
+        "load_ms": 2556,
+        "model": "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+        "partial_traces": [],
+        "requested_device": "settings",
+        "rtf": 2.061997388136642,
+        "text": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, the application should use its saved audio for a local fallback. These synthetic recordings provide repeatable inputs for development. They do not replace tests with a real microphone, different accents, background noise, or the applications where people actually write. We will compare accuracy and timing using the same fixtures.",
+        "transcribe_ms": [
+          29098
+        ],
+        "accuracy": {
+          "errors": 0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_words": 121,
+          "hypothesis_words": 121,
+          "wer": 0
+        }
+      },
+      "incremental": {
+        "audio_secs": 60,
+        "best_ms": 70481,
+        "bound_backend": "CPU",
+        "incremental": true,
+        "live_reports": [
+          {
+            "audio_ms": 60000,
+            "fallback_used": false,
+            "final_text": 70480.21489999999,
+            "first_audio": 161.7843,
+            "first_partial": 2795.5431,
+            "first_partial_ms": 2795.5431,
+            "inject_ms": null,
+            "key_down": 0,
+            "key_up": 60001.5041,
+            "partial_count": 13,
+            "session_id": 0,
+            "stream_mode": false,
+            "tail_ms": 10478.7108,
+            "text_injected": null,
+            "total_after_release_ms": null
+          }
+        ],
+        "load_ms": 2717,
+        "model": "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+        "partial_traces": [
+          {
+            "events": [
+              {
+                "at_ms": 2796.4674999999997,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "This is a longer text."
+                }
+              },
+              {
+                "at_ms": 7759.363,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "This is a longer test of the local streaming dictation application."
+                }
+              },
+              {
+                "at_ms": 13901.2622,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation",
+                  "tentative": "application. We want to understand how the recognizer behaves when a paragraph."
+                }
+              },
+              {
+                "at_ms": 17326.4279,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation",
+                  "tentative": "application. We want to understand how the recognizer behaves when a paragraph. contains several sentences."
+                }
+              },
+              {
+                "at_ms": 21599.6427,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation",
+                  "tentative": "application. We want to understand how the recognizer behaves when a paragraph. contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording."
+                }
+              },
+              {
+                "at_ms": 26631.333300000002,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph. contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the",
+                  "tentative": "recording. Partial text should appear in the overlay."
+                }
+              },
+              {
+                "at_ms": 30304.3079,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph. contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the",
+                  "tentative": "recording. Partial text should appear in the overlay. while the speaker is still talking."
+                }
+              },
+              {
+                "at_ms": 33600.8494,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph. contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the",
+                  "tentative": "recording. Partial text should appear in the overlay. while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced."
+                }
+              },
+              {
+                "at_ms": 38685.8864,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph. contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the",
+                  "tentative": "recording. Partial text should appear in the overlay. while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, the application should use its saved audio for a local fallback."
+                }
+              },
+              {
+                "at_ms": 45318.4955,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph. contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay. while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, the application should use its saved audio for a local",
+                  "tentative": "fallback. These synthetic recordings provide repeatable inputs for development."
+                }
+              },
+              {
+                "at_ms": 49440.7258,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph. contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay. while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, the application should use its saved audio for a local",
+                  "tentative": "fallback. These synthetic recordings provide repeatable inputs for development. They do not replace tests with a real microphone, different accents, background noise."
+                }
+              },
+              {
+                "at_ms": 54960.4337,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph. contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay. while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, the application should use its saved audio for a local fallback. These synthetic recordings provide repeatable inputs for development. They do not replace tests with a real microphone, different accents, background",
+                  "tentative": "noise, or the applications where people actually write."
+                }
+              },
+              {
+                "at_ms": 63615.0809,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph. contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay. while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, the application should use its saved audio for a local fallback. These synthetic recordings provide repeatable inputs for development. They do not replace tests with a real microphone, different accents, background",
+                  "tentative": "noise, or the applications where people actually write. We will compare accuracy and timing using the same fixtures."
+                }
+              }
+            ],
+            "omitted_events": 0
+          }
+        ],
+        "requested_device": "settings",
+        "rtf": 0.8512932563385878,
+        "text": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph. contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay. while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, the application should use its saved audio for a local fallback. These synthetic recordings provide repeatable inputs for development. They do not replace tests with a real microphone, different accents, background noise, or the applications where people actually write. We will compare accuracy and timing using the same fixtures.",
+        "transcribe_ms": [
+          70481
+        ],
+        "accuracy": {
+          "errors": 0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_words": 121,
+          "hypothesis_words": 121,
+          "wer": 0
+        }
+      },
+      "partial_before_release": true,
+      "release_to_final_ms": 10478.7108,
+      "accuracy_delta": 0
+    }
+  ]
+}

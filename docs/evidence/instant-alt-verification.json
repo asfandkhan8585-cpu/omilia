@@ -1,0 +1,18 @@
+{
+    "checked_at_utc":  "2026-11-15T09:44:13.3770008Z",
+    "configuration_fix_applied":  true,
+    "always_on_microphone":  true,
+    "other_settings_identical":  true,
+    "application_source_changed":  false,
+    "executable_changed":  false,
+    "microphone_probe_check":  "PASS",
+    "microphone_probe_build":  "PASS",
+    "microphone_probe_run":  "BLOCKED_ACCESS_DENIED",
+    "microphone_probe_exit_code":  1,
+    "audio_retained_or_transcribed":  false,
+    "physical_alt_or_ui_timing_verified":  false,
+    "cold_press_to_first_ms":  null,
+    "warm_press_to_first_ms":  null,
+    "operating_system_privacy_settings_changed":  false,
+    "next_action":  "Reopen Omilia normally; verify Alt start/blue cue on the user desktop. Qwen still decodes after release."
+}

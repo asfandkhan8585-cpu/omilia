@@ -1,0 +1,25 @@
+﻿[
+    {
+        "method":  "System.Speech default",
+        "phrase":  "Thank you.",
+        "success":  false,
+        "error":  "Exception calling \"SetOutputToWaveFile\" with \"2\" argument(s): \"Object reference not set to an instance of an object.\""
+    },
+    {
+        "method":  "System.Speech default",
+        "phrase":  "No.",
+        "success":  false,
+        "error":  "Exception calling \"SetOutputToWaveFile\" with \"2\" argument(s): \"Object reference not set to an instance of an object.\""
+    },
+    {
+        "method":  "System.Speech default",
+        "phrase":  "Hello.",
+        "success":  false,
+        "error":  "Exception calling \"SetOutputToWaveFile\" with \"2\" argument(s): \"Object reference not set to an instance of an object.\""
+    },
+    {
+        "method":  "SAPI.SpVoice inventory",
+        "success":  true,
+        "count":  2
+    }
+]

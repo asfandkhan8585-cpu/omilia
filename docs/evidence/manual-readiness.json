@@ -1,0 +1,20 @@
+{
+    "checked_at_utc":  "2026-11-15T07:55:40.2050384Z",
+    "readiness_passed":  true,
+    "ready_to_start":  true,
+    "existing_dictation_process":  false,
+    "binary":  "target/debug/omilia.exe",
+    "binary_sha256":  "e2c7bc0bc9799e778790301a17a1c55f3018764e9109057282dcb01712683b70",
+    "binary_bytes":  61782016,
+    "recognition_mode":  "selected_model",
+    "asset_integrity":  "NOT_REQUESTED: selected model is managed by the application",
+    "runtime_version":  null,
+    "portable_marker":  "PASS",
+    "app_data":  "target/debug/Data",
+    "working_directory":  "src-tauri",
+    "ui_launch_requested":  false,
+    "live_tests_performed":  false,
+    "release_gate_passed":  false,
+    "fallback_model_availability":  "Selected app model and its readiness are checked by the application",
+    "next_action":  "Open Models, select the installed model you want, wait for loading, then test dictation into a disposable editor. No live app result is inferred from readiness."
+}

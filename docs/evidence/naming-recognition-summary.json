@@ -1,0 +1,11 @@
+﻿{
+    "model":  "handy-computer/parakeet-tdt-0.6b-v3-gguf/parakeet-tdt-0.6b-v3-Q8_0.gguf",
+    "fixture":  "synthetic-05s.wav",
+    "before_exit":  0,
+    "after_exit":  0,
+    "text_identical":  true,
+    "characters":  51,
+    "settings_identical":  true,
+    "remaining_processes":  0,
+    "scope":  "Synthetic fixture; no microphone or paste"
+}

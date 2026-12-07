@@ -1,0 +1,152 @@
+{
+  "date": "2026-11-12",
+  "base_commit": "e6cc5ce1",
+  "binary_sha256": "b759f11fd8d084aa82c4f081961e35a8939bad2d33d778015e6d94b2fa2488a3",
+  "automated_gate_passed": true,
+  "release_gate_passed": false,
+  "rust_tests": {
+    "passed": 399,
+    "failed": 0,
+    "ignored": 18
+  },
+  "node_tests": {
+    "passed": 13,
+    "failed": 0
+  },
+  "fixture_integrity_passed": 3,
+  "source_checks": [
+    "cargo check",
+    "cargo fmt",
+    "clippy -D warnings",
+    "frontend lint",
+    "TypeScript"
+  ],
+  "models": [
+    {
+      "model": "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+      "batch_errors": 0,
+      "incremental_errors": 0,
+      "reference_words": 190,
+      "results": [
+        {
+          "fixture": "synthetic-05s",
+          "backend": "CPU",
+          "full_recording_decode_ms": 2938,
+          "first_partial_ms": 2478.0368,
+          "release_to_final_ms": 3888.0562,
+          "partial_before_release": true,
+          "fallback_used": false,
+          "native_stream": false,
+          "accuracy_delta": 0
+        },
+        {
+          "fixture": "synthetic-30s",
+          "backend": "CPU",
+          "full_recording_decode_ms": 14562,
+          "first_partial_ms": 2401.6028,
+          "release_to_final_ms": 14932.4475,
+          "partial_before_release": true,
+          "fallback_used": true,
+          "native_stream": false,
+          "accuracy_delta": 0
+        },
+        {
+          "fixture": "synthetic-60s",
+          "backend": "CPU",
+          "full_recording_decode_ms": 29355,
+          "first_partial_ms": 2666.5967,
+          "release_to_final_ms": 8584.6567,
+          "partial_before_release": true,
+          "fallback_used": false,
+          "native_stream": false,
+          "accuracy_delta": 0
+        }
+      ]
+    },
+    {
+      "model": "handy-computer/whisper-tiny-gguf/whisper-tiny-Q8_0.gguf",
+      "batch_errors": 1,
+      "incremental_errors": 1,
+      "reference_words": 190,
+      "results": [
+        {
+          "fixture": "synthetic-05s",
+          "backend": "CPU",
+          "full_recording_decode_ms": 326,
+          "first_partial_ms": 1441.7553,
+          "release_to_final_ms": 347.23310000000004,
+          "partial_before_release": true,
+          "fallback_used": false,
+          "native_stream": false,
+          "accuracy_delta": 0
+        },
+        {
+          "fixture": "synthetic-30s",
+          "backend": "CPU",
+          "full_recording_decode_ms": 890,
+          "first_partial_ms": 1441.4268,
+          "release_to_final_ms": 1274.119,
+          "partial_before_release": true,
+          "fallback_used": true,
+          "native_stream": false,
+          "accuracy_delta": 0
+        },
+        {
+          "fixture": "synthetic-60s",
+          "backend": "CPU",
+          "full_recording_decode_ms": 1447,
+          "first_partial_ms": 1478.9972,
+          "release_to_final_ms": 1517.9557,
+          "partial_before_release": true,
+          "fallback_used": true,
+          "native_stream": false,
+          "accuracy_delta": 0
+        }
+      ]
+    }
+  ],
+  "native": {
+    "runtime": "2.0.1",
+    "soak_completed": 200,
+    "errors": 0,
+    "reference_words": 190,
+    "median_tail_spread_ms": 5.323100000000004,
+    "results": [
+      {
+        "fixture": "synthetic-05s.wav",
+        "median_tail_ms": 63.401799999999994,
+        "partial_before_end": true
+      },
+      {
+        "fixture": "synthetic-30s.wav",
+        "median_tail_ms": 58.496100000000006,
+        "partial_before_end": true
+      },
+      {
+        "fixture": "synthetic-60s.wav",
+        "median_tail_ms": 63.81920000000001,
+        "partial_before_end": true
+      }
+    ],
+    "forced_drop_samples": 14464,
+    "forced_batch_failure": true,
+    "paced": {
+      "audio_ms": 10000,
+      "repeated_fixture_twice": true,
+      "partial_before_release": true,
+      "partial_count": 20,
+      "first_partial_ms": 795.3017,
+      "first_frame_lead_ms": 32,
+      "tail_ms": 91.0367,
+      "dropped_samples": 0,
+      "fallback_used": false
+    }
+  },
+  "universal_speedup": false,
+  "gpu_tested": false,
+  "other_operating_systems_tested": false,
+  "microphone_hotkey_paste_tested": false,
+  "real_voice_accuracy_tested": false,
+  "timing_scope": "single-run synthetic paced selected-model feeds; load excluded; release-to-final is not physical release-to-paste; native stop proof is accelerated",
+  "no_new_dependencies": true
+}

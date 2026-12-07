@@ -1,0 +1,27 @@
+{
+  "binary": "C:\\Users\\User\\PycharmProjects\\omilia\\app\\.tools\\tmp\\granite-candidate\\omilia.exe",
+  "binary_sha256": "1a9a0057642560aba41cb70a3767c97f7d2b2510b888738fc6fc29580446d70c",
+  "args": [
+    "--transcribe-file",
+    "C:\\Users\\User\\PycharmProjects\\omilia\\app\\tests\\fixtures\\synthetic-05s.wav",
+    "--model",
+    "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+    "--json",
+    "--incremental",
+    "--partial-trace"
+  ],
+  "exit": {
+    "code": 0,
+    "signal": null
+  },
+  "elapsed_ms": 16214.107399999999,
+  "isolated_profile": "C:\\Users\\User\\PycharmProjects\\omilia\\app\\.tools\\tmp\\granite-candidate\\Data",
+  "actual_portable_data": "C:\\Users\\User\\PycharmProjects\\omilia\\app\\.tools\\tmp\\granite-candidate\\Data",
+  "isolated_profile_verified": true,
+  "real_settings_sha256_before": "cc201063d32ba6f53cbcf2ab0c8428f8ab8a3233898af11dee70756895567c81",
+  "real_settings_sha256_after": "c0cb3ef615aa4c428259f4aba502b034cca5992208a7290b03f99fedd47dd1c3",
+  "real_settings_unchanged": false,
+  "candidate_settings_sha256_before": "cc201063d32ba6f53cbcf2ab0c8428f8ab8a3233898af11dee70756895567c81",
+  "candidate_settings_sha256_after": "cc201063d32ba6f53cbcf2ab0c8428f8ab8a3233898af11dee70756895567c81",
+  "candidate_settings_unchanged": true
+}

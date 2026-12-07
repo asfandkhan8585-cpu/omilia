@@ -1,0 +1,52 @@
+{
+    "checked_at_utc":  "2026-11-15T09:01:18.257Z",
+    "source_gate":  {
+                        "rust_passed":  435,
+                        "rust_failed":  0,
+                        "rust_ignored":  18,
+                        "node_passed":  17,
+                        "fixture_integrity":  3
+                    },
+    "candidate":  "target/debug/omilia-qwen-release.exe",
+    "candidate_sha256":  "49d7a991b3ec83f1aaa23bc47f33cc236c17799a396754d7147fe6185cff2e45",
+    "transcribe_cpp":  "0.4.0",
+    "synthetic":  true,
+    "qwen":  [
+                 {
+                     "fixture":  "synthetic-05s",
+                     "words":  8,
+                     "errors":  0,
+                     "partials":  0,
+                     "partial_before_release":  false,
+                     "first_partial_ms":  null,
+                     "tail_ms":  3648.6896,
+                     "matches_normal_batch":  true
+                 },
+                 {
+                     "fixture":  "synthetic-30s",
+                     "words":  61,
+                     "errors":  0,
+                     "partials":  0,
+                     "partial_before_release":  false,
+                     "first_partial_ms":  null,
+                     "tail_ms":  17890.3563,
+                     "matches_normal_batch":  true
+                 }
+             ],
+    "whisper":  [
+                    {
+                        "fixture":  "synthetic-05s",
+                        "words":  8,
+                        "errors":  0,
+                        "partials":  3,
+                        "partial_before_release":  true,
+                        "first_partial_ms":  1672.7482,
+                        "tail_ms":  517.6946,
+                        "matches_normal_batch":  true
+                    }
+                ],
+    "resource_copy_override":  "TAURI_CONFIG bundle.resources=[]; verified identical local resources; no installer gate",
+    "installed":  true,
+    "physical_hotkey_microphone_paste_tested":  false,
+    "user_preferences_modified":  false
+}

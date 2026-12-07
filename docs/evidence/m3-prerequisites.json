@@ -1,0 +1,63 @@
+{
+  "date": "2026-11-09",
+  "milestone": "M3",
+  "status": "historical-wrapper-prerequisites-superseded",
+  "current_checkpoint": {
+    "date": "2026-11-10",
+    "approach": "feature-gated Windows x64 dynamic C API loader, existing dependencies",
+    "application_source_changed_for_m3": true,
+    "new_rust_dependency": false,
+    "offline_feature_cargo_check": "passed, including after review fixes",
+    "official_runtime_and_model_downloaded": false,
+    "native_fixture_gate": "pending asset acquisition",
+    "context": "docs/PROGRESS.md Current checkpoint and docs/STREAMING_SETUP.md"
+  },
+  "m2_commit": "24f7a95cc7dfdeb9f3aa618c81399c6ecf342be8",
+  "application_dependency_added": false,
+  "application_source_changed_for_m3": false,
+  "reference_commit": "347ec768a01ca53e766780f7759b14e145b643e6",
+  "proposed_dependency": {
+    "name": "sherpa-onnx",
+    "version": "2.0.1",
+    "sys_version": "2.0.1",
+    "license": "Apache-2.0",
+    "purpose": "local online English ASR behind a Cargo feature",
+    "replaces": "normal batch decoding for the new streaming path; current batch remains fallback",
+    "native_runtime_loaded": null
+  },
+  "attempts": [
+    {
+      "approach": "registry package, static host and crates API",
+      "url": "https://static.crates.io/crates/sherpa-onnx/sherpa-onnx-2.0.1.crate",
+      "alternate_url": "https://crates.io/api/v1/crates/sherpa-onnx/2.0.1/download",
+      "result": "curl (7) could not connect to server; Invoke-WebRequest unable to connect to remote server"
+    },
+    {
+      "approach": "official prebuilt runtime and model releases",
+      "native_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.1/sherpa-onnx-v2.0.1-win-x64-shared-MT-Release-lib.tar.bz2",
+      "model_url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-2023-06-21.tar.bz2",
+      "result": "both curl exit 7: Failed to connect to github.com:443; Could not connect to server"
+    },
+    {
+      "approach": "offline build of existing official source plus local caches",
+      "command": "cargo check --offline --manifest-path .tools/sherpa-probe/Cargo.toml",
+      "exit": 101,
+      "result": "no matching package named bzip2 found; required by sherpa-onnx-sys v2.0.1"
+    }
+  ],
+  "cache_search": "No sherpa native DLL/lib or required ONNX encoder/decoder/joiner/token assets in known workspace caches/reference/outer venv",
+  "unknown": [
+    "downloaded crate checksum",
+    "runtime archive checksum",
+    "model file checksums",
+    "loaded native and ONNX runtime versions",
+    "actual partials, accuracy and tail latency"
+  ],
+  "resume": "Run tools/prepare-streaming.ps1 in a terminal with access to crates.io and GitHub; after full preparation succeeds inspect recorded hashes/runtime/tree and continue M3 implementation.",
+  "preparation_helper": "tools/prepare-streaming.ps1",
+  "offline_helper_tests": {
+    "cases_passed": 16,
+    "unchanged_snapshots": 16,
+    "runtime_build_or_download_tested": false
+  }
+}

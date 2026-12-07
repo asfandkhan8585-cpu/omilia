@@ -1,0 +1,61 @@
+{
+  "date": "2026-11-10",
+  "branch": "fix-blue-omilia-branding",
+  "source_logo": "src/assets/omilia-logo.svg",
+  "logo_spec": "Centered blue #2563eb O on white",
+  "light_accent": "#2563eb",
+  "dark_accent": "#60a5fa",
+  "primary": "#2563eb",
+  "app_icon_files_updated": 51,
+  "tray_icons_updated": 12,
+  "locales_updated": 26,
+  "donation_controls_removed": true,
+  "personal_acknowledgments_removed": true,
+  "required_licenses_preserved": true,
+  "new_dependencies": [],
+  "checks": {
+    "cargo_check": "PASS (48.09s after closing two verified app processes holding DLLs)",
+    "required_suite": "PASS",
+    "rust_passed": 386,
+    "rust_failed": 0,
+    "rust_ignored": 18,
+    "node_passed": 7,
+    "fixture_integrity_passed": 3,
+    "frontend_lint": "PASS",
+    "typescript": "PASS",
+    "clippy": "PASS",
+    "formatting": "PASS",
+    "launcher_isolated_cases_passed": 5,
+    "actual_preflight_modes_passed": 2,
+    "translation_keys": "Inherited failure: 16 missing latency keys in each of 25 locales; identical to HEAD"
+  },
+  "build": {
+    "frontend": "PASS (8.66s)",
+    "embedded_app": "PASS (45.25s)",
+    "binary": "target/debug/omilia.exe",
+    "binary_bytes": 60973056,
+    "binary_sha256": "2e4b6549310054e29bb125d2551cb019c623e5c05718fdce615bf37a0fe39bcc",
+    "product_name": "Omilia",
+    "file_description": "Omilia",
+    "compiled_icon_preview": "omilia-compiled-icon.png",
+    "desktop_launch_verified": false
+  },
+  "preview": {
+    "kind": "Headless rendering of actual source components with mock IPC/settings and example paths; not a desktop or speech test",
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "donation_controls_present": false,
+    "personal_acknowledgments_present": false,
+    "page_errors": [],
+    "screenshots": [
+      "omilia-blue-about-light.png",
+      "omilia-blue-about-dark.png",
+      "omilia-blue-welcome.png"
+    ]
+  },
+  "recognition_evidence": "selected-model-recognition.json",
+  "target_app_insertion_verified": false,
+  "release_gate_passed": false
+}

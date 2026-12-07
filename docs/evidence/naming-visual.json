@@ -1,0 +1,383 @@
+{
+  "scope": "Browser rendering of actual component with official Tauri IPC/event mocks; no microphone/native-compositor claim",
+  "cases": [
+    {
+      "name": "light-live",
+      "pass": true,
+      "bounds": {
+        "x": 3,
+        "y": 25.5,
+        "w": 394,
+        "h": 94.5
+      },
+      "activity": "listening",
+      "background": "color(srgb 0.972549 0.980392 0.988235 / 0.78)",
+      "backdrop": "blur(18px) saturate(1.35)",
+      "bodyBackground": "rgb(237, 241, 246)",
+      "textOverflow": false,
+      "rowOverflow": false,
+      "animations": 2,
+      "direction": "ltr"
+    },
+    {
+      "name": "dark-live",
+      "pass": true,
+      "bounds": {
+        "x": 3,
+        "y": 25.5,
+        "w": 394,
+        "h": 94.5
+      },
+      "activity": "listening",
+      "background": "color(srgb 0.0588235 0.0901961 0.164706 / 0.78)",
+      "backdrop": "blur(18px) saturate(1.35)",
+      "bodyBackground": "rgb(16, 24, 39)",
+      "textOverflow": false,
+      "rowOverflow": false,
+      "animations": 2,
+      "direction": "ltr"
+    },
+    {
+      "name": "light-on-dark",
+      "pass": true,
+      "bounds": {
+        "x": 3,
+        "y": 25.5,
+        "w": 394,
+        "h": 94.5
+      },
+      "activity": "listening",
+      "background": "color(srgb 0.972549 0.980392 0.988235 / 0.78)",
+      "backdrop": "blur(18px) saturate(1.35)",
+      "bodyBackground": "rgb(16, 24, 39)",
+      "textOverflow": false,
+      "rowOverflow": false,
+      "animations": 2,
+      "direction": "ltr"
+    },
+    {
+      "name": "dark-on-light",
+      "pass": true,
+      "bounds": {
+        "x": 3,
+        "y": 25.5,
+        "w": 394,
+        "h": 94.5
+      },
+      "activity": "listening",
+      "background": "color(srgb 0.0588235 0.0901961 0.164706 / 0.78)",
+      "backdrop": "blur(18px) saturate(1.35)",
+      "bodyBackground": "rgb(237, 241, 246)",
+      "textOverflow": false,
+      "rowOverflow": false,
+      "animations": 2,
+      "direction": "ltr"
+    },
+    {
+      "name": "dark-on-white",
+      "pass": true,
+      "bounds": {
+        "x": 3,
+        "y": 25.5,
+        "w": 394,
+        "h": 94.5
+      },
+      "activity": "listening",
+      "background": "color(srgb 0.0588235 0.0901961 0.164706 / 0.78)",
+      "backdrop": "none",
+      "bodyBackground": "rgb(255, 255, 255)",
+      "textOverflow": false,
+      "rowOverflow": false,
+      "animations": 2,
+      "direction": "ltr"
+    },
+    {
+      "name": "light-on-black",
+      "pass": true,
+      "bounds": {
+        "x": 3,
+        "y": 25.5,
+        "w": 394,
+        "h": 94.5
+      },
+      "activity": "listening",
+      "background": "color(srgb 0.972549 0.980392 0.988235 / 0.78)",
+      "backdrop": "none",
+      "bodyBackground": "rgb(0, 0, 0)",
+      "textOverflow": false,
+      "rowOverflow": false,
+      "animations": 2,
+      "direction": "ltr"
+    },
+    {
+      "name": "arming",
+      "pass": true,
+      "bounds": {
+        "x": 47.43999481201172,
+        "y": 11.360000610351562,
+        "w": 171.1199951171875,
+        "h": 38.63999938964844
+      },
+      "activity": "arming",
+      "background": "color(srgb 0.0588235 0.0901961 0.164706 / 0.78)",
+      "backdrop": "blur(18px) saturate(1.35)",
+      "bodyBackground": "rgb(16, 24, 39)",
+      "textOverflow": false,
+      "rowOverflow": false,
+      "animations": 11,
+      "direction": "ltr"
+    },
+    {
+      "name": "compact",
+      "pass": true,
+      "bounds": {
+        "x": 46,
+        "y": 8,
+        "w": 174,
+        "h": 42
+      },
+      "activity": "listening",
+      "background": "color(srgb 0.972549 0.980392 0.988235 / 0.78)",
+      "backdrop": "blur(18px) saturate(1.35)",
+      "bodyBackground": "rgb(237, 241, 246)",
+      "textOverflow": false,
+      "rowOverflow": false,
+      "animations": 28,
+      "direction": "ltr"
+    },
+    {
+      "name": "transcribing",
+      "pass": true,
+      "bounds": {
+        "x": 24,
+        "y": 8,
+        "w": 218,
+        "h": 42
+      },
+      "activity": "working",
+      "background": "color(srgb 0.0588235 0.0901961 0.164706 / 0.78)",
+      "backdrop": "blur(18px) saturate(1.35)",
+      "bodyBackground": "rgb(16, 24, 39)",
+      "textOverflow": false,
+      "rowOverflow": false,
+      "animations": 1,
+      "direction": "ltr"
+    },
+    {
+      "name": "processing",
+      "pass": true,
+      "bounds": {
+        "x": 24,
+        "y": 8,
+        "w": 218,
+        "h": 42
+      },
+      "activity": "working",
+      "background": "color(srgb 0.972549 0.980392 0.988235 / 0.78)",
+      "backdrop": "blur(18px) saturate(1.35)",
+      "bodyBackground": "rgb(237, 241, 246)",
+      "textOverflow": false,
+      "rowOverflow": false,
+      "animations": 1,
+      "direction": "ltr"
+    },
+    {
+      "name": "notice",
+      "pass": true,
+      "bounds": {
+        "x": 46,
+        "y": 8,
+        "w": 174,
+        "h": 42
+      },
+      "activity": "notice",
+      "background": "color(srgb 0.0588235 0.0901961 0.164706 / 0.78)",
+      "backdrop": "blur(18px) saturate(1.35)",
+      "bodyBackground": "rgb(16, 24, 39)",
+      "textOverflow": false,
+      "rowOverflow": false,
+      "animations": 1,
+      "direction": "ltr"
+    },
+    {
+      "name": "loading",
+      "pass": true,
+      "bounds": {
+        "x": 3,
+        "y": 45.75,
+        "w": 394,
+        "h": 74.25
+      },
+      "activity": "listening",
+      "background": "color(srgb 0.972549 0.980392 0.988235 / 0.78)",
+      "backdrop": "blur(18px) saturate(1.35)",
+      "bodyBackground": "rgb(237, 241, 246)",
+      "textOverflow": false,
+      "rowOverflow": false,
+      "animations": 1,
+      "direction": "ltr"
+    },
+    {
+      "name": "working",
+      "pass": true,
+      "bounds": {
+        "x": 3,
+        "y": 45.75,
+        "w": 394,
+        "h": 74.25
+      },
+      "activity": "working",
+      "background": "color(srgb 0.0588235 0.0901961 0.164706 / 0.78)",
+      "backdrop": "blur(18px) saturate(1.35)",
+      "bodyBackground": "rgb(16, 24, 39)",
+      "textOverflow": false,
+      "rowOverflow": false,
+      "animations": 1,
+      "direction": "ltr"
+    },
+    {
+      "name": "top-long",
+      "pass": true,
+      "bounds": {
+        "x": 3,
+        "y": 0,
+        "w": 394,
+        "h": 114
+      },
+      "activity": "listening",
+      "background": "color(srgb 0.972549 0.980392 0.988235 / 0.78)",
+      "backdrop": "blur(18px) saturate(1.35)",
+      "bodyBackground": "rgb(237, 241, 246)",
+      "textOverflow": false,
+      "rowOverflow": false,
+      "animations": 2,
+      "direction": "ltr"
+    },
+    {
+      "name": "zoom-150",
+      "pass": true,
+      "bounds": {
+        "x": 5,
+        "y": 4,
+        "w": 590,
+        "h": 176
+      },
+      "activity": "listening",
+      "background": "color(srgb 0.972549 0.980392 0.988235 / 0.78)",
+      "backdrop": "blur(18px) saturate(1.35)",
+      "bodyBackground": "rgb(237, 241, 246)",
+      "textOverflow": false,
+      "rowOverflow": false,
+      "animations": 2,
+      "direction": "ltr"
+    },
+    {
+      "name": "zoom-200",
+      "pass": true,
+      "bounds": {
+        "x": 6,
+        "y": 51,
+        "w": 788,
+        "h": 189
+      },
+      "activity": "listening",
+      "background": "color(srgb 0.0588235 0.0901961 0.164706 / 0.78)",
+      "backdrop": "blur(18px) saturate(1.35)",
+      "bodyBackground": "rgb(16, 24, 39)",
+      "textOverflow": false,
+      "rowOverflow": false,
+      "animations": 2,
+      "direction": "ltr"
+    },
+    {
+      "name": "rtl",
+      "pass": true,
+      "bounds": {
+        "x": 3,
+        "y": 0,
+        "w": 394,
+        "h": 74.25
+      },
+      "activity": "listening",
+      "background": "color(srgb 0.0588235 0.0901961 0.164706 / 0.78)",
+      "backdrop": "blur(18px) saturate(1.35)",
+      "bodyBackground": "rgb(16, 24, 39)",
+      "textOverflow": false,
+      "rowOverflow": false,
+      "animations": 2,
+      "direction": "rtl"
+    },
+    {
+      "name": "reduced-motion",
+      "pass": true,
+      "bounds": {
+        "x": 3,
+        "y": 25.5,
+        "w": 394,
+        "h": 94.5
+      },
+      "activity": "listening",
+      "background": "color(srgb 0.0588235 0.0901961 0.164706 / 0.78)",
+      "backdrop": "blur(18px) saturate(1.35)",
+      "bodyBackground": "rgb(16, 24, 39)",
+      "textOverflow": false,
+      "rowOverflow": false,
+      "animations": 0,
+      "direction": "ltr"
+    },
+    {
+      "name": "reduced-transparency",
+      "pass": true,
+      "bounds": {
+        "x": 3,
+        "y": 25.5,
+        "w": 394,
+        "h": 94.5
+      },
+      "activity": "listening",
+      "background": "rgb(15, 23, 42)",
+      "backdrop": "none",
+      "bodyBackground": "rgb(237, 241, 246)",
+      "textOverflow": false,
+      "rowOverflow": false,
+      "animations": 2,
+      "direction": "ltr"
+    },
+    {
+      "name": "forced-colors",
+      "pass": true,
+      "bounds": {
+        "x": 3,
+        "y": 25.5,
+        "w": 394,
+        "h": 94.5
+      },
+      "activity": "listening",
+      "background": "rgb(255, 255, 255)",
+      "backdrop": "none",
+      "bodyBackground": "rgb(255, 255, 255)",
+      "textOverflow": false,
+      "rowOverflow": false,
+      "animations": 2,
+      "direction": "ltr"
+    },
+    {
+      "name": "transparent",
+      "pass": true,
+      "bounds": {
+        "x": 3,
+        "y": 25.5,
+        "w": 394,
+        "h": 94.5
+      },
+      "activity": "listening",
+      "background": "color(srgb 0.972549 0.980392 0.988235 / 0.78)",
+      "backdrop": "blur(18px) saturate(1.35)",
+      "bodyBackground": "rgba(0, 0, 0, 0)",
+      "textOverflow": false,
+      "rowOverflow": false,
+      "animations": 2,
+      "direction": "ltr"
+    }
+  ]
+}

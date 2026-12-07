@@ -1,0 +1,165 @@
+{
+  "date": "2026-11-15",
+  "base": "b9d0612e",
+  "scope": "synthetic text cleanup only; excludes ASR, audio, paste",
+  "corpus_sha256": "fc9be80612a710cef9ec2bc0b57b91aa463edd0a3e4d743badcc3c121f1624c4",
+  "rustc": "1.99.1 (58cf8f9c3 2026-10-13)",
+  "platform": "Windows x64, Intel64 Family 6 Model 186 Stepping 2",
+  "profile": "dev unoptimized; no competing build during timed runs",
+  "iterations_per_case": 100,
+  "baseline_benchmark_sha256": "96674ee8295cdd4bf3d1de9673a6165c39652851d835f59bbd83754aeba97072",
+  "reports": [
+    {
+      "phase": "before",
+      "cases": 60,
+      "exact": 28,
+      "errors": 69,
+      "words": 225,
+      "text_wer": 0.30666666666666664,
+      "p50_us": 40564,
+      "p95_us": 43449.3,
+      "max_us": 105644.6,
+      "first_exact": 28,
+      "timed_mismatches": null,
+      "categories": {
+        "filler": {
+          "exact": 4,
+          "cases": 7
+        },
+        "filler-negative": {
+          "exact": 3,
+          "cases": 3
+        },
+        "punctuation": {
+          "exact": 0,
+          "cases": 4
+        },
+        "casing": {
+          "exact": 0,
+          "cases": 2
+        },
+        "punctuation-negative": {
+          "exact": 2,
+          "cases": 2
+        },
+        "backtrack-day": {
+          "exact": 0,
+          "cases": 7
+        },
+        "backtrack-month": {
+          "exact": 0,
+          "cases": 2
+        },
+        "backtrack-number": {
+          "exact": 0,
+          "cases": 3
+        },
+        "backtrack-color": {
+          "exact": 0,
+          "cases": 2
+        },
+        "backtrack-name": {
+          "exact": 0,
+          "cases": 3
+        },
+        "backtrack-combined": {
+          "exact": 0,
+          "cases": 3
+        },
+        "backtrack-negative": {
+          "exact": 6,
+          "cases": 6
+        },
+        "protected": {
+          "exact": 5,
+          "cases": 8
+        },
+        "language": {
+          "exact": 7,
+          "cases": 7
+        },
+        "empty": {
+          "exact": 1,
+          "cases": 1
+        }
+      }
+    },
+    {
+      "phase": "after",
+      "cases": 60,
+      "exact": 60,
+      "errors": 0,
+      "words": 225,
+      "text_wer": 0,
+      "p50_us": 39.199999999999996,
+      "p95_us": 64.8,
+      "max_us": 1587.5,
+      "first_exact": 59,
+      "timed_mismatches": 0,
+      "categories": {
+        "filler": {
+          "exact": 7,
+          "cases": 7
+        },
+        "filler-negative": {
+          "exact": 3,
+          "cases": 3
+        },
+        "punctuation": {
+          "exact": 4,
+          "cases": 4
+        },
+        "casing": {
+          "exact": 2,
+          "cases": 2
+        },
+        "punctuation-negative": {
+          "exact": 2,
+          "cases": 2
+        },
+        "backtrack-day": {
+          "exact": 7,
+          "cases": 7
+        },
+        "backtrack-month": {
+          "exact": 2,
+          "cases": 2
+        },
+        "backtrack-number": {
+          "exact": 3,
+          "cases": 3
+        },
+        "backtrack-color": {
+          "exact": 2,
+          "cases": 2
+        },
+        "backtrack-name": {
+          "exact": 3,
+          "cases": 3
+        },
+        "backtrack-combined": {
+          "exact": 3,
+          "cases": 3
+        },
+        "backtrack-negative": {
+          "exact": 6,
+          "cases": 6
+        },
+        "protected": {
+          "exact": 8,
+          "cases": 8
+        },
+        "language": {
+          "exact": 7,
+          "cases": 7
+        },
+        "empty": {
+          "exact": 1,
+          "cases": 1
+        }
+      }
+    }
+  ],
+  "median_speedup": 1034.795918367347,
+  "all_after_outputs_are_input_subsequences": true
+}

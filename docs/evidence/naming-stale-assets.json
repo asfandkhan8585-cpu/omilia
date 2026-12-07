@@ -1,0 +1,93 @@
+{
+  "fresh_files": 13,
+  "stale_files": [
+    {
+      "file": "assets\\main-Bqti87Zm.js",
+      "bytes": 695670
+    },
+    {
+      "file": "assets\\main-BqYKMfc0.css",
+      "bytes": 93127
+    },
+    {
+      "file": "assets\\main-BvRrNiWp.css",
+      "bytes": 94130
+    },
+    {
+      "file": "assets\\main-CyiMWGNr.js",
+      "bytes": 695670
+    },
+    {
+      "file": "assets\\main-Dx1ix5qR.js",
+      "bytes": 753595
+    },
+    {
+      "file": "assets\\main-eyqhBZXL.js",
+      "bytes": 784162
+    },
+    {
+      "file": "assets\\notices-Bw3jp6J6.js",
+      "bytes": 1345208
+    },
+    {
+      "file": "assets\\notices-C1zAVVWc.js",
+      "bytes": 1344311
+    },
+    {
+      "file": "assets\\notices-Cl_cpKsS.js",
+      "bytes": 1331665
+    },
+    {
+      "file": "assets\\notices-DSKw3BRA.js",
+      "bytes": 1331833
+    },
+    {
+      "file": "assets\\overlay-BKB9jzW5.css",
+      "bytes": 12968
+    },
+    {
+      "file": "assets\\overlay-BtYFj2H1.css",
+      "bytes": 12968
+    },
+    {
+      "file": "assets\\overlay-CzYe47Ay.js",
+      "bytes": 5600
+    },
+    {
+      "file": "assets\\overlay-DosEmfj8.js",
+      "bytes": 5600
+    },
+    {
+      "file": "assets\\overlay-DTVAfviP.js",
+      "bytes": 5600
+    },
+    {
+      "file": "assets\\overlay-KHTXeOyK.js",
+      "bytes": 5724
+    },
+    {
+      "file": "assets\\overlay-QjdcTZPI.js",
+      "bytes": 5600
+    }
+  ],
+  "removed": [
+    "assets\\main-Bqti87Zm.js",
+    "assets\\main-BqYKMfc0.css",
+    "assets\\main-BvRrNiWp.css",
+    "assets\\main-CyiMWGNr.js",
+    "assets\\main-Dx1ix5qR.js",
+    "assets\\main-eyqhBZXL.js",
+    "assets\\notices-Bw3jp6J6.js",
+    "assets\\notices-C1zAVVWc.js",
+    "assets\\notices-Cl_cpKsS.js",
+    "assets\\notices-DSKw3BRA.js",
+    "assets\\overlay-BKB9jzW5.css",
+    "assets\\overlay-BtYFj2H1.css",
+    "assets\\overlay-CzYe47Ay.js",
+    "assets\\overlay-DosEmfj8.js",
+    "assets\\overlay-DTVAfviP.js",
+    "assets\\overlay-KHTXeOyK.js",
+    "assets\\overlay-QjdcTZPI.js"
+  ],
+  "permission_blocked": []
+}

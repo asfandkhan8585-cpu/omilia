@@ -1,0 +1,16 @@
+{
+    "checked_at_utc":  "2026-11-15T09:05:03.5667390Z",
+    "installed":  true,
+    "binary":  "target/debug/omilia.exe",
+    "candidate":  "target/debug/omilia-qwen-release.exe",
+    "sha256":  "49d7a991b3ec83f1aaa23bc47f33cc236c17799a396754d7147fe6185cff2e45",
+    "bytes":  61786624,
+    "backup":  ".tools/retired-builds/omilia-before-qwen-release-e2c7bc0b.exe",
+    "backup_sha256":  "e2c7bc0bc9799e778790301a17a1c55f3018764e9109057282dcb01712683b70",
+    "product_name":  "Omilia",
+    "file_description":  "Omilia",
+    "launcher_check":  "PASS",
+    "ui_launched":  false,
+    "physical_hotkey_microphone_paste_tested":  false,
+    "model_or_preferences_modified":  false
+}

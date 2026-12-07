@@ -1,0 +1,352 @@
+{
+  "synthetic": true,
+  "microphone_or_paste_test": false,
+  "reports": [
+    {
+      "fixture": "synthetic-60s",
+      "batch": {
+        "audio_secs": 60,
+        "best_ms": 7189,
+        "bound_backend": "CPU",
+        "incremental": false,
+        "live_reports": [],
+        "load_ms": 1191,
+        "model": "handy-computer/parakeet-tdt-0.6b-v3-gguf/parakeet-tdt-0.6b-v3-Q8_0.gguf",
+        "partial_traces": [],
+        "requested_device": "settings",
+        "rtf": 8.346084295451384,
+        "text": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, the application should use its saved audio for a local fallback. These synthetic recordings provide repeatable inputs for development. They do not replace tests with a real microphone, different accents, background noise, or the applications where people actually write. We will compare accuracy and timing using the same fixtures.",
+        "transcribe_ms": [
+          7189
+        ],
+        "accuracy": {
+          "errors": 0,
+          "substitutions": 0,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_words": 121,
+          "hypothesis_words": 121,
+          "wer": 0
+        }
+      },
+      "incremental": {
+        "audio_secs": 60,
+        "best_ms": 61502,
+        "bound_backend": "CPU",
+        "incremental": true,
+        "live_reports": [
+          {
+            "audio_ms": 60000,
+            "fallback_used": false,
+            "final_text": 61502.6443,
+            "first_audio": 160.532,
+            "first_partial": 1345.2212000000002,
+            "first_partial_ms": 1345.2212000000002,
+            "inject_ms": null,
+            "key_down": 0,
+            "key_up": 60017.385500000004,
+            "partial_count": 38,
+            "session_id": 0,
+            "stream_mode": false,
+            "tail_ms": 1485.2588,
+            "text_injected": null,
+            "total_after_release_ms": null
+          }
+        ],
+        "load_ms": 1247,
+        "model": "handy-computer/parakeet-tdt-0.6b-v3-gguf/parakeet-tdt-0.6b-v3-Q8_0.gguf",
+        "partial_traces": [
+          {
+            "events": [
+              {
+                "at_ms": 1345.3409000000001,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "This is a longer take."
+                }
+              },
+              {
+                "at_ms": 2534.2848999999997,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "This is a longer test of the local stream."
+                }
+              },
+              {
+                "at_ms": 3735.1489,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "This is a longer test of the local streaming dictation application."
+                }
+              },
+              {
+                "at_ms": 6134.26,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "This is a longer test of the local streaming dictation application. We want to"
+                }
+              },
+              {
+                "at_ms": 7394.7923,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "This is a longer test of the local streaming dictation application. We want to understand how the record"
+                }
+              },
+              {
+                "at_ms": 8961.416700000002,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a"
+                }
+              },
+              {
+                "at_ms": 10721.1887,
+                "snapshot": {
+                  "committed": "",
+                  "tentative": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several"
+                }
+              },
+              {
+                "at_ms": 12684.852599999998,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains",
+                  "tentative": "several sentences."
+                }
+              },
+              {
+                "at_ms": 13544.4208,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains",
+                  "tentative": "several sentences. The audio should reach one persistent."
+                }
+              },
+              {
+                "at_ms": 14767.5568,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains",
+                  "tentative": "several sentences. The audio should reach one persistent recognition stream."
+                }
+              },
+              {
+                "at_ms": 15984.9097,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains",
+                  "tentative": "several sentences. The audio should reach one persistent recognition stream in small chunks."
+                }
+              },
+              {
+                "at_ms": 17227.6464,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains",
+                  "tentative": "several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the"
+                }
+              },
+              {
+                "at_ms": 18436.1143,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains",
+                  "tentative": "several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording."
+                }
+              },
+              {
+                "at_ms": 19981.4998,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains",
+                  "tentative": "several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should be recorded."
+                }
+              },
+              {
+                "at_ms": 21793.088499999998,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains",
+                  "tentative": "several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while"
+                }
+              },
+              {
+                "at_ms": 24104.4908,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains",
+                  "tentative": "several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still talking."
+                }
+              },
+              {
+                "at_ms": 26154.0674,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still",
+                  "tentative": "talking. Releasing the key should finish the remaining audio."
+                }
+              },
+              {
+                "at_ms": 27299.123900000002,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still",
+                  "tentative": "talking. Releasing the key should finish the remaining audio and commit the text."
+                }
+              },
+              {
+                "at_ms": 28516.2778,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still",
+                  "tentative": "talking. Releasing the key should finish the remaining audio and commit the text already produced."
+                }
+              },
+              {
+                "at_ms": 31104.3108,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still",
+                  "tentative": "talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails,"
+                }
+              },
+              {
+                "at_ms": 32840.2388,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition",
+                  "tentative": "fails, The application should use itself."
+                }
+              },
+              {
+                "at_ms": 34081.224,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition",
+                  "tentative": "fails, The application should use its saved audio for a look at the video."
+                }
+              },
+              {
+                "at_ms": 35304.666900000004,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition",
+                  "tentative": "fails, The application should use its saved audio for a local fallback."
+                }
+              },
+              {
+                "at_ms": 36519.328199999996,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, The application should use its saved audio for a local",
+                  "tentative": "fallback. These synthetic."
+                }
+              },
+              {
+                "at_ms": 37711.9951,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, The application should use its saved audio for a local",
+                  "tentative": "fallback. These synthetic recordings provide the same."
+                }
+              },
+              {
+                "at_ms": 38881.0462,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, The application should use its saved audio for a local",
+                  "tentative": "fallback. These synthetic recordings provide repeatable input."
+                }
+              },
+              {
+                "at_ms": 40098.4456,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, The application should use its saved audio for a local",
+                  "tentative": "fallback. These synthetic recordings provide repeatable inputs for development."
+                }
+              },
+              {
+                "at_ms": 41316.3926,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, The application should use its saved audio for a local fallback. These synthetic recordings provide repeatable inputs for",
+                  "tentative": "development. They do not have to do that."
+                }
+              },
+              {
+                "at_ms": 42482.067800000004,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, The application should use its saved audio for a local fallback. These synthetic recordings provide repeatable inputs for",
+                  "tentative": "development. They do not replace tests with the"
+                }
+              },
+              {
+                "at_ms": 43681.0884,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, The application should use its saved audio for a local fallback. These synthetic recordings provide repeatable inputs for",
+                  "tentative": "development. They do not replace tests with a real microphone."
+                }
+              },
+              {
+                "at_ms": 44924.928199999995,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, The application should use its saved audio for a local fallback. These synthetic recordings provide repeatable inputs for",
+                  "tentative": "development. They do not replace tests with the real microphone, different accents,"
+                }
+              },
+              {
+                "at_ms": 46143.4275,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, The application should use its saved audio for a local fallback. These synthetic recordings provide repeatable inputs for",
+                  "tentative": "development. They do not replace tests with the real microphone, different accents, background noise."
+                }
+              },
+              {
+                "at_ms": 47361.1927,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, The application should use its saved audio for a local fallback. These synthetic recordings provide repeatable inputs for",
+                  "tentative": "development. They do not replace tests with the real microphone, different accents, background noise, or the application."
+                }
+              },
+              {
+                "at_ms": 48847.3299,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, The application should use its saved audio for a local fallback. These synthetic recordings provide repeatable inputs for",
+                  "tentative": "development. They do not replace tests with the real microphone, different accents, background noise, or the applications where people actually"
+                }
+              },
+              {
+                "at_ms": 50832.2512,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, The application should use its saved audio for a local fallback. These synthetic recordings provide repeatable inputs for development. They do not replace tests with the real microphone, different accents, background noise, or the applications where people",
+                  "tentative": "actually write."
+                }
+              },
+              {
+                "at_ms": 51591.666600000004,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, The application should use its saved audio for a local fallback. These synthetic recordings provide repeatable inputs for development. They do not replace tests with the real microphone, different accents, background noise, or the applications where people",
+                  "tentative": "actually write. We will compare accuracy and time."
+                }
+              },
+              {
+                "at_ms": 52846.8367,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, The application should use its saved audio for a local fallback. These synthetic recordings provide repeatable inputs for development. They do not replace tests with the real microphone, different accents, background noise, or the applications where people",
+                  "tentative": "actually write. We will compare accuracy and timing using the same"
+                }
+              },
+              {
+                "at_ms": 54606.442,
+                "snapshot": {
+                  "committed": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, The application should use its saved audio for a local fallback. These synthetic recordings provide repeatable inputs for development. They do not replace tests with the real microphone, different accents, background noise, or the applications where people",
+                  "tentative": "actually write. We will compare accuracy and timing using the same fixtures."
+                }
+              }
+            ],
+            "omitted_events": 0
+          }
+        ],
+        "requested_device": "settings",
+        "rtf": 0.9755780299827648,
+        "text": "This is a longer test of the local streaming dictation application. We want to understand how the recognizer behaves when a paragraph contains several sentences. The audio should reach one persistent recognition stream in small chunks from the beginning of the recording. Partial text should appear in the overlay while the speaker is still talking. Releasing the key should finish the remaining audio and commit the text already produced. If recognition fails, The application should use its saved audio for a local fallback. These synthetic recordings provide repeatable inputs for development. They do not replace tests with the real microphone, different accents, background noise, or the applications where people actually write. We will compare accuracy and timing using the same fixtures.",
+        "transcribe_ms": [
+          61502
+        ],
+        "accuracy": {
+          "errors": 1,
+          "substitutions": 1,
+          "deletions": 0,
+          "insertions": 0,
+          "reference_words": 121,
+          "hypothesis_words": 121,
+          "wer": 0.008264462809917356
+        }
+      },
+      "partial_before_release": true,
+      "release_to_final_ms": 1485.2588,
+      "accuracy_delta": 0.008264462809917356
+    }
+  ]
+}

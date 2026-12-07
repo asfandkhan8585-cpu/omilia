@@ -1,0 +1,247 @@
+{
+  "date": "2026-11-14",
+  "synthetic": true,
+  "microphone_or_paste_test": false,
+  "source_gate_passed": true,
+  "latency_target_met": false,
+  "release_gate_passed": false,
+  "benchmark_design": "One complete serial paced CPU run per binary/model/clip; model load excluded. Completed 30s baseline retained across user interruption; unfinished 60s baseline restarted. No concurrent ASR or compilation. Matched snapshots are visible words, not audio-aligned word latency.",
+  "limits": [
+    "Timing results are mixed and do not prove universal speedup.",
+    "Full fallback preserves normalized words but retains long CPU tail.",
+    "GPU, real voice and physical hotkey/focus/paste remain untested.",
+    "Native 200-session soak is historical and was not rerun in this milestone."
+  ],
+  "reports": [
+    {
+      "fixture": "synthetic-05s",
+      "before": null,
+      "after": {
+        "batch_ms": 4381,
+        "first_partial_ms": 2914.8450000000003,
+        "tail_ms": 5970.8534,
+        "fallback_used": false,
+        "batch_errors": 0,
+        "incremental_errors": 0,
+        "reference_words": 8,
+        "partial_before_release": true
+      },
+      "matched_snapshots": []
+    },
+    {
+      "fixture": "synthetic-30s",
+      "before": {
+        "batch_ms": 15599,
+        "first_partial_ms": 2564.8360000000002,
+        "tail_ms": 15071.5573,
+        "fallback_used": true,
+        "batch_errors": 0,
+        "incremental_errors": 0,
+        "reference_words": 61,
+        "partial_before_release": true
+      },
+      "after": {
+        "batch_ms": 19907,
+        "first_partial_ms": 2438.9951,
+        "tail_ms": 20431.6253,
+        "fallback_used": true,
+        "batch_errors": 0,
+        "incremental_errors": 0,
+        "reference_words": 61,
+        "partial_before_release": true
+      },
+      "matched_snapshots": [
+        {
+          "at_ms": 5000,
+          "before": {
+            "visible_words": 3,
+            "correct_leading_reference_words": 3
+          },
+          "after": {
+            "visible_words": 3,
+            "correct_leading_reference_words": 3
+          }
+        },
+        {
+          "at_ms": 10000,
+          "before": {
+            "visible_words": 2,
+            "correct_leading_reference_words": 2
+          },
+          "after": {
+            "visible_words": 11,
+            "correct_leading_reference_words": 10
+          }
+        },
+        {
+          "at_ms": 15000,
+          "before": {
+            "visible_words": 23,
+            "correct_leading_reference_words": 21
+          },
+          "after": {
+            "visible_words": 19,
+            "correct_leading_reference_words": 19
+          }
+        },
+        {
+          "at_ms": 20000,
+          "before": {
+            "visible_words": 23,
+            "correct_leading_reference_words": 21
+          },
+          "after": {
+            "visible_words": 19,
+            "correct_leading_reference_words": 19
+          }
+        },
+        {
+          "at_ms": 25000,
+          "before": {
+            "visible_words": 23,
+            "correct_leading_reference_words": 21
+          },
+          "after": {
+            "visible_words": 35,
+            "correct_leading_reference_words": 34
+          }
+        },
+        {
+          "at_ms": 30000,
+          "before": {
+            "visible_words": 23,
+            "correct_leading_reference_words": 21
+          },
+          "after": {
+            "visible_words": 35,
+            "correct_leading_reference_words": 34
+          }
+        }
+      ]
+    },
+    {
+      "fixture": "synthetic-60s",
+      "before": {
+        "batch_ms": 30051,
+        "first_partial_ms": 2849.9813999999997,
+        "tail_ms": 48692.543399999995,
+        "fallback_used": true,
+        "batch_errors": 0,
+        "incremental_errors": 0,
+        "reference_words": 121,
+        "partial_before_release": true
+      },
+      "after": {
+        "batch_ms": 33540,
+        "first_partial_ms": 3466.5861,
+        "tail_ms": 41126.941,
+        "fallback_used": true,
+        "batch_errors": 0,
+        "incremental_errors": 0,
+        "reference_words": 121,
+        "partial_before_release": true
+      },
+      "matched_snapshots": [
+        {
+          "at_ms": 5000,
+          "before": {
+            "visible_words": 5,
+            "correct_leading_reference_words": 4
+          },
+          "after": {
+            "visible_words": 5,
+            "correct_leading_reference_words": 4
+          }
+        },
+        {
+          "at_ms": 10000,
+          "before": {
+            "visible_words": 3,
+            "correct_leading_reference_words": 3
+          },
+          "after": {
+            "visible_words": 5,
+            "correct_leading_reference_words": 4
+          }
+        },
+        {
+          "at_ms": 15000,
+          "before": {
+            "visible_words": 3,
+            "correct_leading_reference_words": 3
+          },
+          "after": {
+            "visible_words": 15,
+            "correct_leading_reference_words": 15
+          }
+        },
+        {
+          "at_ms": 20000,
+          "before": {
+            "visible_words": 25,
+            "correct_leading_reference_words": 25
+          },
+          "after": {
+            "visible_words": 25,
+            "correct_leading_reference_words": 25
+          }
+        },
+        {
+          "at_ms": 25000,
+          "before": {
+            "visible_words": 25,
+            "correct_leading_reference_words": 25
+          },
+          "after": {
+            "visible_words": 25,
+            "correct_leading_reference_words": 25
+          }
+        },
+        {
+          "at_ms": 30000,
+          "before": {
+            "visible_words": 42,
+            "correct_leading_reference_words": 42
+          },
+          "after": {
+            "visible_words": 43,
+            "correct_leading_reference_words": 43
+          }
+        },
+        {
+          "at_ms": 40000,
+          "before": {
+            "visible_words": 53,
+            "correct_leading_reference_words": 53
+          },
+          "after": {
+            "visible_words": 72,
+            "correct_leading_reference_words": 72
+          }
+        },
+        {
+          "at_ms": 50000,
+          "before": {
+            "visible_words": 83,
+            "correct_leading_reference_words": 83
+          },
+          "after": {
+            "visible_words": 91,
+            "correct_leading_reference_words": 91
+          }
+        },
+        {
+          "at_ms": 60000,
+          "before": {
+            "visible_words": 91,
+            "correct_leading_reference_words": 91
+          },
+          "after": {
+            "visible_words": 91,
+            "correct_leading_reference_words": 91
+          }
+        }
+      ]
+    }
+  ]
+}
