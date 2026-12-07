@@ -905,11 +905,6 @@
       "appDataDirectory": {
         "title": "Adresář dat aplikace",
         "description": "Umístění, kde Omilia ukládá data"
-      },
-      "sourceCode": {
-        "title": "Zdrojový kód",
-        "description": "Zobrazit zdrojový kód a přispět",
-        "button": "Zobrazit na GitHubu"
       }
     }
   },

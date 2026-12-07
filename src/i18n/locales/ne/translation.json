@@ -905,11 +905,6 @@
       "appDataDirectory": {
         "title": "एप डेटा डाइरेक्टरी",
         "description": "Omilia ले आफ्नो डेटा भण्डारण गर्ने स्थान"
-      },
-      "sourceCode": {
-        "title": "स्रोत कोड",
-        "description": "स्रोत कोड हेर्नुहोस् र योगदान गर्नुहोस्",
-        "button": "GitHub मा हेर्नुहोस्"
       }
     }
   },

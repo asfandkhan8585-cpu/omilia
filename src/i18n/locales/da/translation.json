@@ -905,11 +905,6 @@
       "appDataDirectory": {
         "title": "Appdatamappe",
         "description": "Placering, hvor Omilia gemmer sine data"
-      },
-      "sourceCode": {
-        "title": "Kildekode",
-        "description": "Se kildekode og bidrag",
-        "button": "Vis på GitHub"
       }
     }
   },

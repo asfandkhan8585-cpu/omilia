@@ -905,11 +905,6 @@
       "appDataDirectory": {
         "title": "תיקיית נתוני אפליקציה",
         "description": "המיקום שבו Omilia שומר את הנתונים שלו"
-      },
-      "sourceCode": {
-        "title": "קוד מקור",
-        "description": "צפה בקוד המקור ותרום",
-        "button": "צפה ב-GitHub"
       }
     }
   },

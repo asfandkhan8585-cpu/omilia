@@ -905,11 +905,6 @@
       "appDataDirectory": {
         "title": "Direktori Data Aplikasi",
         "description": "Lokasi Omilia menyimpan datanya"
-      },
-      "sourceCode": {
-        "title": "Kode Sumber",
-        "description": "Lihat kode sumber dan berkontribusi",
-        "button": "Lihat di GitHub"
       }
     }
   },

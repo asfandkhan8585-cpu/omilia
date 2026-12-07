@@ -1,6 +1,6 @@
 [package]
 name = "omilia"
-version = "0.10.0"
+version = "1.0.0"
 description = "Omilia - local streaming dictation"
 authors = ["cjpais"]
 edition = "2021"

@@ -19,3 +19,9 @@ src-tauri/src/catalog/catalog.json
 # Misc
 .DS_Store
 *.log
+
+# Project notes, recorded evidence and fixtures are kept byte-exact
+docs
+instruction manual.md
+tests/fixtures
+*.inc

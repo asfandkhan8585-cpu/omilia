@@ -905,11 +905,6 @@
       "appDataDirectory": {
         "title": "アプリデータディレクトリ",
         "description": "Omilia がデータを保存する場所"
-      },
-      "sourceCode": {
-        "title": "ソースコード",
-        "description": "ソースコードを見て貢献する",
-        "button": "GitHub で見る"
       }
     }
   },

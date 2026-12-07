@@ -905,11 +905,6 @@
       "appDataDirectory": {
         "title": "Папка с данни на приложението",
         "description": "Мястото, където Omilia съхранява данните си"
-      },
-      "sourceCode": {
-        "title": "Изходен код",
-        "description": "Преглед на изходния код и принос",
-        "button": "Вижте в GitHub"
       }
     }
   },

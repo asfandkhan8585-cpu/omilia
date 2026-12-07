@@ -58,8 +58,9 @@ The deletion manifest was recorded before removal; no deletion was blocked.
 
 This is a product rename, not a rewrite of third-party identities or history:
 
-- `com.pais.handy` remains the OS application identity. Changing it would split
-  installed data/permissions and single-instance identity.
+- `com.pais.handy` remained the OS identity until the public 1.0.0 release, when
+  the user chose `io.github.asfandkhan8585-cpu.omilia` so Omilia no longer shares
+  data or single-instance identity with an installed Handy (see DECISIONS.md).
 - Older `handy_keys` preferences deserialize to `NativeKeys`; new values
   serialize as `native_keys`. Existing user settings are not rewritten by this
   task. Both portable markers are accepted.

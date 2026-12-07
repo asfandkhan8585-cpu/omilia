@@ -905,11 +905,6 @@
       "appDataDirectory": {
         "title": "App Data Directory",
         "description": "Location where Omilia stores its data"
-      },
-      "sourceCode": {
-        "title": "Source Code",
-        "description": "Omilia is open source. View the upstream source and license attribution.",
-        "button": "View on GitHub"
       }
     }
   },

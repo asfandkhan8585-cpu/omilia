@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Omilia",
-  "version": "0.10.0",
-  "identifier": "com.pais.handy",
+  "version": "1.0.0",
+  "identifier": "io.github.asfandkhan8585-cpu.omilia",
   "build": {
     "beforeDevCommand": "bun run dev",
     "devUrl": "http://localhost:1420",
@@ -25,7 +25,7 @@
   },
   "bundle": {
     "active": true,
-    "createUpdaterArtifacts": false,
+    "createUpdaterArtifacts": true,
     "targets": "all",
     "resources": ["resources/**/*"],
     "license": "MIT",
@@ -82,8 +82,10 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
-      "endpoints": []
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDlBMjI4NDhCNTFBMUQ2QzIKUldUQzFxRlJpNFFpbWtjWmsvaVJ3bDVkM21FRGFZdkVMajY2Qm1pWmZORW1YTTVwRm9USGFuTnoK",
+      "endpoints": [
+        "https://github.com/asfandkhan8585-cpu/omilia/releases/latest/download/latest.json"
+      ]
     }
   }
 }

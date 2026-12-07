@@ -905,11 +905,6 @@
       "appDataDirectory": {
         "title": "Uygulama Veri Dizini",
         "description": "Omilia'nin verilerini sakladığı konum"
-      },
-      "sourceCode": {
-        "title": "Kaynak Kodu",
-        "description": "Kaynak kodunu görüntüle ve katkıda bulun",
-        "button": "GitHub'da Görüntüle"
       }
     }
   },

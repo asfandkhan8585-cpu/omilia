@@ -905,11 +905,6 @@
       "appDataDirectory": {
         "title": "App-datamap",
         "description": "Locatie waar Omilia de gegevens opslaat"
-      },
-      "sourceCode": {
-        "title": "Broncode",
-        "description": "Bekijk de broncode en draag bij",
-        "button": "Bekijk op GitHub"
       }
     }
   },
