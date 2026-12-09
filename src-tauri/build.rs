@@ -1,14 +1,6 @@
 fn main() {
-    // Accept existing build-machine overrides while using Omilia names in CI.
     for name in ["VC_REDIST_DIRS", "FORCE_AI_STUB"] {
-        let current = format!("OMILIA_{name}");
-        if std::env::var_os(&current).is_none() {
-            if let Some(value) = std::env::var_os(format!("HANDY_{name}")) {
-                std::env::set_var(&current, value);
-            }
-        }
-        println!("cargo:rerun-if-env-changed=HANDY_{name}");
-        println!("cargo:rerun-if-env-changed={current}");
+        println!("cargo:rerun-if-env-changed=OMILIA_{name}");
     }
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     build_apple_intelligence_bridge();

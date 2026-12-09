@@ -61,7 +61,7 @@ recover, keep the UI responsive and never paste a partial during recording.
 The headless paced benchmark is a separate automated test, not this matrix.
 
 The product is Omilia. Open the checked `target/debug/omilia.exe` build through
-the launcher below; do not test an older handy.exe accidentally. General setup
+the launcher below; do not test an older old-name.exe accidentally. General setup
 and interaction instructions are in [instruction manual.md](../instruction%20manual.md).
 
 No hardware or focused-application checks in this document have been performed.
@@ -71,7 +71,7 @@ runtime version and the latency reports. Never use private text for testing.
 
 Double-click `Start Omilia.cmd`, or start the verified portable instance from app/ with
 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/start-manual-verification.ps1`.
-Use `-CheckOnly` for an integrity-only preflight. Exit an already running Omilia or Handy
+Use `-CheckOnly` for an integrity-only preflight. Exit an already running Omilia or the upstream app
 instance first; the launcher will not close it or send it control commands.
 The launcher records readiness/launch requests separately and does not update
 the application rows below. Normal startup uses the selected model. Select an

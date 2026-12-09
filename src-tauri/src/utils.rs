@@ -187,44 +187,9 @@ pub fn env_flag_enabled(name: &str) -> bool {
     }
 }
 
-/// Import pre-rename launch overrides before any application threads start.
-/// An explicit Omilia value always wins, including an explicit false value.
-pub fn import_legacy_environment() {
-    for (key, value) in std::env::vars_os() {
-        let Some(suffix) = key.to_str().and_then(|key| key.strip_prefix("HANDY_")) else {
-            continue;
-        };
-        let renamed = format!("OMILIA_{suffix}");
-        if std::env::var_os(&renamed).is_none() {
-            std::env::set_var(renamed, value);
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn legacy_launch_overrides_preserve_explicit_omilia_values() {
-        std::env::set_var("HANDY_RENAME_TEST_IMPORT", "legacy");
-        std::env::set_var("HANDY_RENAME_TEST_PRECEDENCE", "1");
-        std::env::set_var("OMILIA_RENAME_TEST_PRECEDENCE", "0");
-        import_legacy_environment();
-        assert_eq!(
-            std::env::var("OMILIA_RENAME_TEST_IMPORT").unwrap(),
-            "legacy"
-        );
-        assert!(!env_flag_enabled("OMILIA_RENAME_TEST_PRECEDENCE"));
-        for name in [
-            "HANDY_RENAME_TEST_IMPORT",
-            "HANDY_RENAME_TEST_PRECEDENCE",
-            "OMILIA_RENAME_TEST_IMPORT",
-            "OMILIA_RENAME_TEST_PRECEDENCE",
-        ] {
-            std::env::remove_var(name);
-        }
-    }
 
     #[test]
     fn arm64_native_machine_is_the_only_match() {

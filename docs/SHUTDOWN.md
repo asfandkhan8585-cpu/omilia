@@ -27,14 +27,14 @@ Verification in this session:
   18 ignored; 17 Node evaluator tests; 3 fixture integrity checks; fmt,
   Clippy with denied warnings, lint and TypeScript.
 - Existing ignored `hung_worker_exits_when_stdin_closes`: passed against the
-  baseline worker, exit code 0 in 21.0413ms after stdin closed. No Omilia/Handy
+  baseline worker, exit code 0 in 21.0413ms after stdin closed. No Omilia/the upstream app
   process remained. This establishes the existing worker mechanism.
 - Independent read-only reviewer: No findings in the source/manual change.
 - Embedded-UI primary executable rebuilt and installed successfully in 1m00s;
   verified backup of the previous executable retained. Launcher preflight,
   metadata and CLI help passed. Settings hash stayed identical.
 - Repeated the hung-worker test against the installed executable: passed,
-  exit code 0 in 21.1313ms. Final Omilia/Handy process count: zero.
+  exit code 0 in 21.1313ms. Final Omilia/the upstream app process count: zero.
 - Desktop automation could not expose a targetable Omilia main window. An
   explicit managed launch exposed only its single-instance message window.
   That test process was stopped after verifying its exact executable path.

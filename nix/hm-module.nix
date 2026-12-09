@@ -13,10 +13,6 @@ let
   cfg = config.services.omilia;
 in
 {
-  imports = [
-    (lib.mkRenamedOptionModule [ "services" "handy" "enable" ] [ "services" "omilia" "enable" ])
-    (lib.mkRenamedOptionModule [ "services" "handy" "package" ] [ "services" "omilia" "package" ])
-  ];
 
   options.services.omilia = {
     enable = lib.mkEnableOption "Omilia speech-to-text user service";

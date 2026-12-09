@@ -42,9 +42,7 @@ export const applyTheme = (theme: Theme): void => {
 /** Read the last-applied theme for synchronous boot-time application. */
 export const getStoredTheme = (): Theme => {
   try {
-    const stored =
-      localStorage.getItem(THEME_STORAGE_KEY) ??
-      localStorage.getItem("handy.theme");
+    const stored = localStorage.getItem(THEME_STORAGE_KEY);
     if (isTheme(stored)) return stored;
   } catch {
     // ignore

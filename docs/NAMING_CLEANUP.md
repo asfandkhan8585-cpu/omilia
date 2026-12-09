@@ -58,25 +58,20 @@ The deletion manifest was recorded before removal; no deletion was blocked.
 
 This is a product rename, not a rewrite of third-party identities or history:
 
-- `com.pais.handy` remained the OS identity until the public 1.0.0 release, when
-  the user chose `io.github.asfandkhan8585-cpu.omilia` so Omilia no longer shares
-  data or single-instance identity with an installed Handy (see DECISIONS.md).
-- Older `handy_keys` preferences deserialize to `NativeKeys`; new values
-  serialize as `native_keys`. Existing user settings are not rewritten by this
-  task. Both portable markers are accepted.
-- Appearance/onboarding read their previous browser-storage keys when new keys
-  are absent. Completing onboarding clears both keys to prevent resurrection.
-- Existing `HANDY_` launch overrides import before startup; explicit `OMILIA_`
-  values win, including false values. Build-machine overrides also remain read
-  compatible. Existing legacy executable detection is retained.
-- Nix's old package and option names have compatibility aliases. The rename
-  helper follows [the official nixpkgs module API](https://raw.githubusercontent.com/NixOS/nixpkgs/master/lib/modules.nix).
-  Actual Nix evaluation/build is unavailable in this Windows session.
+- The upstream app's OS identity remained until the public 1.0.0 release, when
+  the user chose `io.github.asfandkhan8585-cpu.omilia` so Omilia no longer
+  shares data or single-instance identity with an installed upstream app (see
+  DECISIONS.md).
+- 2026-12-09 (user request): every pre-rename read alias was removed: the old
+  keyboard-backend value, the old portable marker, the old browser-storage
+  keys, old-prefix launch and build overrides and the Nix option aliases. New
+  values were already written in Omilia names, so no current setting changes.
 - Real `handy-recorder`, `handy-keys`, `@handy-computer/models`, provider
-  repositories, model download URLs, upstream source links and the external
-  Cachix cache keep their real identifiers. The compiled model catalog remains
+  repositories, model download URLs and the external Cachix cache keep their
+  real identifiers; they are package names and download addresses, not
+  product branding. The compiled model catalog remains
   byte-identical. Required upstream attribution remains in LICENSE and
-  THIRD_PARTY_NOTICES.md. Historical evidence/build backups retain truthful names.
+  THIRD_PARTY_NOTICES.md. The old evidence JSON files were deleted on 2026-12-09 (user request).
 
 The upstream update endpoint, public key and signing identity are removed from
 the app's release configuration. Checks are locked when no Omilia feed exists,

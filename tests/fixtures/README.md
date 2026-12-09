@@ -49,13 +49,13 @@ verified in `src-tauri/src/cli.rs:31`. The result fields are emitted by
 Supply a built native executable and an already installed model explicitly:
 
 ```powershell
-node tools/evaluate-fixtures.mjs --binary src-tauri/target/debug/handy.exe --model whisper-tiny --output docs/evidence/batch-baseline.json
+node tools/evaluate-fixtures.mjs --binary src-tauri/target/debug/omilia.exe --model whisper-tiny --output docs/evidence/batch-baseline.json
 node --test tools/evaluate-fixtures.test.mjs
 ```
 
 The binary must have an existing valid `portable` marker beside it. The tool
 preserves that marker, starts each WAV as a separate process, disables the updater
-with `HANDY_DISABLE_UPDATER=1`, and never downloads a model. Missing binary/model,
+with `OMILIA_DISABLE_UPDATER=1`, and never downloads a model. Missing binary/model,
 missing paired transcript, process failure, malformed JSON or invalid timing fields
 fail the command. The child process receives a direct argument array without a
 shell and has a ten minute timeout per fixture.

@@ -130,7 +130,7 @@ function main() {
   // Do not modify this marker or touch the user's regular application profile.
   const marker = resolve(dirname(binary), "portable");
   if (
-    !["Omilia Portable Mode", "Handy Portable Mode"].includes(
+    !["Omilia Portable Mode"].includes(
       readFileSync(marker, "utf8").trim(),
     )
   ) {

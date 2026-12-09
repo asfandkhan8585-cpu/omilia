@@ -1,4 +1,4 @@
-You are the lead engineer on a local, push-to-talk dictation app (a Wispr Flow style tool) built by forking Handy (Tauri: Rust backend in src-tauri/, React + TypeScript frontend in src/). Work in the repository root.
+You are the lead engineer on a local, push-to-talk dictation app (a Wispr Flow style tool) built by forking the upstream app (Tauri: Rust backend in src-tauri/, React + TypeScript frontend in src/). Work in the repository root.
 
 ## 0. MISSION AND SCOPE
 Mission: text must be transcribed WHILE the user speaks (streaming), not after the whole recording is captured. Target: median key-release-to-text under 300 ms on a modern laptop CPU (a target to measure, never to assume).
@@ -23,7 +23,7 @@ H4 If something is unknown, write UNKNOWN in docs/PROGRESS.md under Open Questio
 H5 Record exact versions: cargo tree output for new crates, git rev-parse HEAD of each reference clone, model file names and checksums.
 
 Anti-bloat rules
-B1 Make the smallest change that meets the gate. Prefer editing existing Handy code in place over adding layers.
+B1 Make the smallest change that meets the gate. Prefer editing existing the upstream app code in place over adding layers.
 B2 New code goes in new files only when it is genuinely new behavior. No speculative abstractions, no unused code, no commented-out code, no TODO stubs.
 B3 No new dependency without telling me: name, version, license, why, and what it replaces. No GPL or AGPL.
 B4 No drive-by refactors, renames or reformatting of files you do not otherwise change.
@@ -44,7 +44,7 @@ P3 Never edit anything under .idea/ or reference/.
 
 ## 3. PHASE A: BOOTSTRAP (first session only)
 A1 Preflight: detect the OS and record it. Check rustc, cargo, node, the JavaScript package manager the repo uses (look at the lockfiles), cmake, and a C++ compiler. Report anything missing; do not install silently.
-A2 Confirm the working repo is my fork of Handy: show git remote -v. If origin is not my fork, stop and ask. Add the original (https://github.com/cjpais/Handy) as a remote named upstream, for reading only.
+A2 Confirm the working repo is my fork of the upstream app: show git remote -v. If origin is not my fork, stop and ask. Add the original (https://github.com/cjpais) as a remote named upstream, for reading only.
 A3 Create reference/ and add it to .gitignore. Ask my approval, then clone with --depth 1:
   - https://github.com/OpenWhispr/openwhispr  into reference/openwhispr
   - https://github.com/k2-fsa/sherpa-onnx      into reference/sherpa-onnx
@@ -54,7 +54,7 @@ A4 Run the existing project unmodified and report whether it builds and runs (BU
 ## 4. PHASE B: ANALYSE, THEN DOCUMENT (before any feature code)
 Read the code in the places listed below. Write findings to docs/ARCHITECTURE_NOTES.md with path:line citations only.
 
-Handy (this repo, MIT). Find:
+The upstream app (this repo, MIT). Find:
 - Where hotkey down and up are handled (search for rdev, shortcut, push-to-talk).
 - Where audio is captured, converted and resampled (search for cpal, rubato).
 - Where VAD runs (search for vad).
@@ -78,7 +78,7 @@ reference/openwhispr (MIT, Electron and JavaScript: design reference only, do no
 Then create or update these files, keeping them short:
 - AGENTS.md: it already exists. Read it, then ADD a short section with the streaming rules S1-S5, the anti-hallucination and anti-bloat rules, and the exact check commands. Do not delete existing rules.
 - CLAUDE.md: it already exists. Make it point to AGENTS.md for shared rules and add only what is specific to Claude. No duplicated rule text.
-- README.md: keep Handy's attribution and license. Add a short section: what this fork is, the streaming goal, current status (from PROGRESS.md), how to build, how to run the checks.
+- README.md: keep the upstream app's attribution and license. Add a short section: what this fork is, the streaming goal, current status (from PROGRESS.md), how to build, how to run the checks.
 - docs/PROGRESS.md, docs/DECISIONS.md, docs/REFERENCES.md, and docs/MASTER_PROMPT.md (this prompt, verbatim).
 - docs/agents/tester.md, docs/agents/reviewer.md and docs/code_review.md (see section 5), referenced from AGENTS.md.
 - scripts/check.sh and scripts/check.ps1: one command that runs the formatting check, clippy with warnings denied, cargo test, and the frontend lint and typecheck, using the repo's real script names. Fail fast and print a one-line summary.
@@ -98,15 +98,15 @@ M1 Measure first. Add tracing timestamps (key_down, first_audio, first_partial, 
 
 M2 Engine seam. Introduce the smallest trait that lets the controller use either a batch or a streaming engine: start, push_audio, poll_partial, finish, cancel, is_streaming. Wrap the existing engines in it (they buffer inside and return is_streaming=false). Add a test-only mock streaming engine. Gate: behavior unchanged, and a test shows the controller receives mock partials before finish() is called.
 
-M3 Streaming engine. Implement the trait with the sherpa-onnx Rust API, behind a cargo feature, using what you verified in Phase B. Prove the pipeline with a small English streaming model first, then use Nemotron streaming 0.6B INT8 if the runtime version supports it (report the version; if the crate bundles an older one, stop and give me the options). finish() pads a little silence, marks input finished, decodes until not ready, and returns the text. An endpoint while the key is held appends the segment and resets the stream; never drop text. Model download uses Handy's existing model manager with a checksum. Gate: a test feeds a fixture in 160 ms chunks, partials arrive before the end, and the tool reports WER against the M1 baseline.
+M3 Streaming engine. Implement the trait with the sherpa-onnx Rust API, behind a cargo feature, using what you verified in Phase B. Prove the pipeline with a small English streaming model first, then use Nemotron streaming 0.6B INT8 if the runtime version supports it (report the version; if the crate bundles an older one, stop and give me the options). finish() pads a little silence, marks input finished, decodes until not ready, and returns the text. An endpoint while the key is held appends the segment and resets the stream; never drop text. Model download uses the upstream app's existing model manager with a checksum. Gate: a test feeds a fixture in 160 ms chunks, partials arrive before the end, and the tool reports WER against the M1 baseline.
 
-M4 Real-time audio path. Handy's capture callback to mono, then 16 kHz, then a bounded channel (try_send, count drops), then a feeder thread that makes 160 ms chunks and calls push_audio immediately, then partial_text events (only when the text changed, at most 30 per second). All audio goes to the engine from key-down; VAD must not delay feeding. Gate: logs show chunks reaching the engine while the key is still held, partial text appears during a 10 s dictation, and the chunker unit tests pass.
+M4 Real-time audio path. The upstream app's capture callback to mono, then 16 kHz, then a bounded channel (try_send, count drops), then a feeder thread that makes 160 ms chunks and calls push_audio immediately, then partial_text events (only when the text changed, at most 30 per second). All audio goes to the engine from key-down; VAD must not delay feeding. Gate: logs show chunks reaching the engine while the key is still held, partial text appears during a 10 s dictation, and the chunker unit tests pass.
 
 M5 Controller, commit and fallback. On key-down start a session; on key-up flush the tail (extend the deadline while results are still arriving) and commit. Fallback ladder: stream cannot start, drops or is truncated, then a batch re-decode of the buffered audio, then the last partial text. Set fallback_used=true on any fallback. Streaming proof tests: (1) tail latency for the 5 s, 30 s and 60 s fixtures differs by at most about 50 ms; (2) at least one partial arrives before the last audio chunk is pushed; (3) a forced stream failure still returns text with fallback_used=true; (4) state machine tests for down, up, cancel, double press and error. Add a soak test of 200 dictations. Gate: all pass, and a real dictation shows stream_mode=true and fallback_used=false.
 
-M6 Overlay and paste. Overlay: small, always on top, non-focusable, never steals focus, shows the latest partial text replaced in place. Paste: reuse Handy's mechanism and fix only what fails in my manual matrix (Notepad or TextEdit, a code editor, a browser, a chat app). Gate: the manual matrix is written to docs/MANUAL_TESTS.md and run by me.
+M6 Overlay and paste. Overlay: small, always on top, non-focusable, never steals focus, shows the latest partial text replaced in place. Paste: reuse the upstream app's mechanism and fix only what fails in my manual matrix (Notepad or TextEdit, a code editor, a browser, a chat app). Gate: the manual matrix is written to docs/MANUAL_TESTS.md and run by me.
 
-M7 Only if Handy lacks it: minimal filler-word cleanup as pure functions with table-driven tests. Otherwise skip and record skipped, already exists.
+M7 Only if the upstream app lacks it: minimal filler-word cleanup as pure functions with table-driven tests. Otherwise skip and record skipped, already exists.
 
 ## 7. v0.1 GATE AND STOP
 When M1-M6 are done, run the full gate: streaming proof tests, soak test, WER versus baseline, median key-release-to-text from the latency report, and the manual matrix. Write the results to PROGRESS.md and stop. Do not start meetings, LLM polish, workflows or languages.
@@ -119,8 +119,8 @@ AUTONOMY OVERRIDE. This replaces every stop, ask, wait, approval and tell-me ins
 1. Repository setup (replaces A2 and the repo check)
 - This folder is a blank PyCharm project (.idea, .venv, main.py). Ignore those files. Not being a git repository is expected: do not stop.
 - Run: git clone https://github.com/asfandkhan8585-cpu/omilia.git app
-- If that fails because the fork does not exist yet: git clone https://github.com/cjpais/Handy.git app, then inside app rename the remote origin to upstream, and write in docs/PROGRESS.md that my fork must be attached later with git remote add origin followed by the fork URL.
-- If the fork clone worked: inside app run git remote add upstream https://github.com/cjpais/Handy.git
+- If that fails because the fork does not exist yet: git clone https://github.com/cjpais.git app, then inside app rename the remote origin to upstream, and write in docs/PROGRESS.md that my fork must be attached later with git remote add origin followed by the fork URL.
+- If the fork clone worked: inside app run git remote add upstream https://github.com/cjpais.git
 - All work happens inside app/. Project name: Omilia. Treat app/ as the repository root everywhere the master prompt says repository root.
 - Never push to upstream. Push to origin only if origin is my fork and the push works without asking me; a failed push is not a blocker.
 
@@ -156,7 +156,7 @@ Continue M4 with sherpa-onnx runtime/model downloads, then M5 and the remaining 
 
 ## User branding and verification request - 2026-11-10
 
-User instruction: "and one more thing the app name show handy instead of omilia I dont like it"
+User instruction: "and one more thing the app name show [old name] instead of omilia I dont like it"
 
 User question: "and why are there so many models being displayed on setup will I have to download the model of my choice before downloading ? and cant I use my API key instead of the model ?"
 
@@ -174,7 +174,7 @@ unpublished installer/cloud options from supported current behavior.
 
 ## User blue identity request - 2026-11-10
 
-Replace remaining Handy hand/mascot artwork and app icons with an Omilia logo:
+Replace remaining the upstream app hand/mascot artwork and app icons with an Omilia logo:
 a blue O centered on a white background. Use a blue color scheme throughout
 the software, including light/dark settings, onboarding and recording overlay.
 Remove the donation button and visible personal acknowledgments (including
@@ -198,6 +198,35 @@ User confirmed: "i deleted the parakeet that is why it is not showing as of now"
 Leave Parakeet deleted; verify the currently selected Qwen recognition model
 without silently changing the selection or downloading Parakeet again.
 
+## Standing launch preference - 2026-11-10
+
+User instruction: "whenever I say run the software I mean both front end and
+backend working together". Launch the complete application with frontend and
+backend connected, verify readiness, and check the actual visible desktop
+window. A frontend-only server, mocked preview, isolated process, or loaded
+backend DLLs alone is not evidence that this request has been fulfilled.
+
+## Qwen release-only request - 2026-11-15
+
+User instruction: "all the other models should transcibe the text the same way
+as they are doing now which is live transcription but in case of qwen only use
+default settings it should start transcription when the hot key in my case alt
+is released. but this should not apply to other models other models should
+behave the same way as they are doing right now"
+
+This overrides all-model live inference for Qwen3-ASR alone. Preserve the
+other models' live paths and existing user preferences. Keep work local; no push.
+
+## Immediate Alt capture request - 2026-11-15
+
+User requests removing the gray/blue startup wait and beginning capture at Alt
+press, rather than missing the first speech while the device opens. Reuse the
+existing warm microphone path for this portable installation; its
+always_on_microphone flag is now explicitly enabled. Keep Qwen release-only ASR
+and other live behavior. No fake readiness cue or zero-latency claim; current
+managed-session microphone timing probe was denied access before recording.
+No other stored preferences or application code/binary changed for this fix.
+
 ## Opening-audio retention continuation - 2026-11-15
 
 User reports that immediate speech after pressing Alt still loses initial text,
@@ -215,6 +244,28 @@ middle and omits the later voice on Alt release. Fix the failure robustly while
 preserving existing capture, settings, opening-audio retention, Qwen release-only
 and other live behavior. Current investigation/fix/evidence/limits:
 docs/PROGRESS.md and docs/DICTATION_CONTINUITY.md. Keep changes local; no push.
+
+## Shutdown verification request - 2026-11-16
+
+User requests verifying that no models or background sessions keep consuming
+RAM/CPU when the app is closed. Change only if necessary and report whether
+anything changed. Main-window close must release the application instead of
+keeping it running in the tray. Preserve unrelated settings and behavior.
+
+## Translucent transcription overlay request - 2026-11-16
+
+User requests that the UI shown during transcription be transparent/translucent,
+inspired by Cluely, Apple's liquid glass and Siri, while remaining clean and
+robust. Preserve actual capture/readiness, recognition behavior and settings.
+
+## Omilia naming and cleanup request - 2026-11-16
+
+User requests replacing remaining owned the upstream app product naming with Omilia across
+the software, deleting unused files/dependencies/code only when doing so does
+not break existing functionality, and updating README, instruction manual,
+CLAUDE.md and associated context. Preserve required third-party attribution,
+canonical model/dependency identities and compatibility with existing profiles.
+
 
 ## Startup hallucinations and Granite continuity continuation - 2026-11-16
 

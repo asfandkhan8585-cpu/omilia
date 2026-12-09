@@ -80,9 +80,7 @@ const load = (): Persisted => {
   const base = fresh();
   try {
     const saved: unknown = JSON.parse(
-      localStorage.getItem(STORAGE_KEY) ??
-        localStorage.getItem("handy.onboarding") ??
-        "null",
+      localStorage.getItem(STORAGE_KEY) ?? "null",
     );
     if (!saved || typeof saved !== "object") return base;
     const fields = saved as Record<string, unknown>;
@@ -145,7 +143,6 @@ const save = (state: OnboardingState) => {
 export const clearOnboardingProgress = () => {
   try {
     localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem("handy.onboarding");
   } catch {
     // ignore
   }

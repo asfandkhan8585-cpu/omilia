@@ -7,7 +7,7 @@
 #
 # Usage in your flake:
 #
-#   inputs.omilia.url = "github:cjpais/Handy";
+#   inputs.omilia.url = "github:asfandkhan8585-cpu/omilia";
 #
 #   nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
 #     modules = [
@@ -25,10 +25,6 @@ let
   cfg = config.programs.omilia;
 in
 {
-  imports = [
-    (lib.mkRenamedOptionModule [ "programs" "handy" "enable" ] [ "programs" "omilia" "enable" ])
-    (lib.mkRenamedOptionModule [ "programs" "handy" "package" ] [ "programs" "omilia" "package" ])
-  ];
 
   options.programs.omilia = {
     enable = lib.mkEnableOption "Omilia offline speech-to-text";

@@ -37,7 +37,7 @@ if (-not (Test-Path -LiteralPath $data -PathType Container)) {
     throw 'The portable Data directory must already exist; no app was started.'
 }
 if (-not (Test-Path -LiteralPath $marker -PathType Leaf) -or
-    (Get-Content -LiteralPath $marker -Raw).Trim() -notin @('Omilia Portable Mode', 'Handy Portable Mode')) {
+    (Get-Content -LiteralPath $marker -Raw).Trim() -notin @('Omilia Portable Mode')) {
     throw 'A valid portable marker is required; no app was started.'
 }
 if (-not (Test-Path -LiteralPath $workingDirectory -PathType Container)) { throw 'Missing src-tauri working directory.' }
@@ -92,7 +92,7 @@ if ($SherpaStreaming) {
 # Help exits in Clap before Tauri/app initialization. No UI, clipboard or mic.
 $help = & $binary --help
 if ($LASTEXITCODE -ne 0 -or -not ($help -match 'Usage:')) { throw 'App CLI smoke check failed; no app was started.' }
-$running = @(Get-Process -Name omilia, handy -ErrorAction SilentlyContinue).Count -gt 0
+$running = @(Get-Process -Name omilia -ErrorAction SilentlyContinue).Count -gt 0
 $report = [ordered]@{
     checked_at_utc = [DateTime]::UtcNow.ToString('o')
     readiness_passed = $true

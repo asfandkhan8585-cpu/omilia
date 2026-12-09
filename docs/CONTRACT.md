@@ -27,7 +27,7 @@ The M1 latency command/event below is implemented; the other rows remain planned
 
 Durations use a monotonic clock and milliseconds. `first_partial_ms` is null when no partial appears. `stream_mode` describes the actual engine path, never an overlay label or batch chunking. `fallback_used` becomes true on any fallback and stays true for that session. Baseline batch sessions report `stream_mode=false`; use `fallback_used=true` for the contract's batch fallback path. Never manufacture partial timestamps or timing results.
 
-Existing Handy commands/events are preserved until migration is implemented. Existing notices remain the user-facing error mechanism (see AGENTS.md).
+Existing the upstream app commands/events are preserved until migration is implemented. Existing notices remain the user-facing error mechanism (see AGENTS.md).
 
 M1 measurement boundaries: `key_down=0` is coordinator input ingress for the accepted start trigger. `key_up` is the ingress time of the stop trigger (a release for push-to-talk, a second press for toggle), so queue time and release grace are included without changing the state machine's clock. The report also carries nullable `first_audio`, `first_partial`, `key_up`, `final_text`, and `text_injected` timestamps relative to key-down. Audio duration counts valid 16 kHz samples before VAD, excluding recorder padding. Native streaming progress alone counts as partials; batch chunking never sets `stream_mode=true`.
 

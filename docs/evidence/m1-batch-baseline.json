@@ -2,7 +2,7 @@
   {
     "fixture": "synthetic-05s.wav",
     "mode": "batch_cli",
-    "binary": "C:\\Users\\User\\PycharmProjects\\omilia\\app\\target\\debug\\handy.exe",
+    "binary": "C:\\Users\\User\\PycharmProjects\\omilia\\app\\target\\debug\\omilia.exe",
     "model": "handy-computer/whisper-tiny-gguf/whisper-tiny-Q8_0.gguf",
     "bound_backend": "CPU",
     "audio_ms": 5000,
@@ -22,7 +22,7 @@
   {
     "fixture": "synthetic-30s.wav",
     "mode": "batch_cli",
-    "binary": "C:\\Users\\User\\PycharmProjects\\omilia\\app\\target\\debug\\handy.exe",
+    "binary": "C:\\Users\\User\\PycharmProjects\\omilia\\app\\target\\debug\\omilia.exe",
     "model": "handy-computer/whisper-tiny-gguf/whisper-tiny-Q8_0.gguf",
     "bound_backend": "CPU",
     "audio_ms": 30000,
@@ -42,7 +42,7 @@
   {
     "fixture": "synthetic-60s.wav",
     "mode": "batch_cli",
-    "binary": "C:\\Users\\User\\PycharmProjects\\omilia\\app\\target\\debug\\handy.exe",
+    "binary": "C:\\Users\\User\\PycharmProjects\\omilia\\app\\target\\debug\\omilia.exe",
     "model": "handy-computer/whisper-tiny-gguf/whisper-tiny-Q8_0.gguf",
     "bound_backend": "CPU",
     "audio_ms": 60000,

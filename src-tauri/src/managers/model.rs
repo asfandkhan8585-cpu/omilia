@@ -2657,7 +2657,7 @@ mod tests {
         let legacy = TempDir::new().unwrap();
         let expected = add_cached_model(
             legacy.path(),
-            "handy-computer/test-model",
+            "example-org/test-model",
             "old-revision",
             "model.gguf",
         );
@@ -2669,7 +2669,7 @@ mod tests {
         assert_eq!(
             hf_cached_path_in(
                 &caches,
-                "handy-computer/test-model",
+                "example-org/test-model",
                 "old-revision",
                 "model.gguf"
             ),
@@ -2683,13 +2683,13 @@ mod tests {
         let legacy = TempDir::new().unwrap();
         let expected = add_cached_model(
             active.path(),
-            "handy-computer/test-model",
+            "example-org/test-model",
             "revision",
             "model.gguf",
         );
         add_cached_model(
             legacy.path(),
-            "handy-computer/test-model",
+            "example-org/test-model",
             "revision",
             "model.gguf",
         );
@@ -2699,12 +2699,7 @@ mod tests {
         ];
 
         assert_eq!(
-            hf_cached_path_in(
-                &caches,
-                "handy-computer/test-model",
-                "revision",
-                "model.gguf"
-            ),
+            hf_cached_path_in(&caches, "example-org/test-model", "revision", "model.gguf"),
             Some(expected)
         );
     }
@@ -3343,7 +3338,7 @@ mod tests {
         let root = tmp.path();
 
         // ASR repo: a whisper gguf -> should be discovered.
-        let repo = root.join("models--handy-computer--whisper-test");
+        let repo = root.join("models--example-org--whisper-test");
         fs::create_dir_all(repo.join("snapshots").join("abc123")).unwrap();
         fs::create_dir_all(repo.join("refs")).unwrap();
         fs::write(repo.join("refs").join("main"), "abc123").unwrap();
@@ -3370,12 +3365,12 @@ mod tests {
         let mut models = HashMap::new();
         ModelManager::discover_hf_cache_models_in(root, &mut models);
 
-        let id = "handy-computer/whisper-test/whisper-q8.gguf";
+        let id = "example-org/whisper-test/whisper-q8.gguf";
         let m = models.get(id).expect("whisper gguf should be discovered");
         assert!(m.is_downloaded);
         assert!(
             matches!(&m.source, ModelSource::HuggingFace { repo_id, revision }
-            if repo_id == "handy-computer/whisper-test" && revision == "abc123")
+            if repo_id == "example-org/whisper-test" && revision == "abc123")
         );
         assert_eq!(
             m.supported_languages,

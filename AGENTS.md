@@ -20,6 +20,27 @@ Keep buffers bounded across pauses, retain uncertain-overlap recovery, fail open
 on detector errors and score partial final frames before declaring silence.
 Speech-free batch skips still honor cancellation. See docs/SILENCE_GUARD.md.
 
+Naming/cleanup request (2026-11-16): owned product/package/library names are
+Omilia, `omilia-app` and `omilia_app_lib`. Keyboard adapter is `native_keys`;
+launch overrides use `OMILIA_`. Pre-rename read aliases were removed 2026-12-09.
+Never write the upstream project's name in docs, UI, comments or test data;
+only the real external package names and download addresses keep it (user
+request 2026-12-09). Keep the required MIT copyright notices (LICENSE,
+THIRD_PARTY_NOTICES.md). Public release (user request 2026-12-07): OS identity is
+io.github.asfandkhan8585-cpu.omilia, current version 1.0.2, updates come only from the
+user's own GitHub releases (key outside the repo). Never point updates upstream.
+Delete only audited unused items; preserve real native keyboard/audio plugins.
+
+Glass overlay request (2026-11-16): transcription UI uses a translucent themed
+glass material with restrained blue/cyan/violet reflections. Preserve real audio
+readiness, native bounds/focus behavior and recognition routing. Keep accessible
+solid/reduced-motion fallbacks and distinguish CSS blur from native desktop blur.
+
+Shutdown request (2026-11-16): closing the main window must quit Omilia instead
+of hiding it in the tray, releasing models, microphone and background work.
+Keep the existing worker EOF termination; minimize to keep dictation active.
+See the current shutdown checkpoint in docs/PROGRESS.md.
+
 Long-dictation fix (2026-11-16): a failed sealed text-window join must not
 permanently disable later previews. Continue bounded standalone preview windows,
 keep the trusted prefix separate, and force complete captured-audio recovery at
@@ -35,13 +56,29 @@ other live paths, real readiness and existing user settings. macOS/headset-takin
 paths retain their prior native start/stop lifecycle. See docs/OPENING_AUDIO.md.
 This supersedes the earlier configuration-only/no-source-change checkpoint.
 
+Qwen exception (user request2026-11-15): Qwen3-ASR records raw complete primary
+audio and transcribes only after the stop trigger(Alt release for push-to-talk).
+All other models keep existing live behavior. Preserve batch defaults and user
+settings; do not re-enable Qwen incremental preview without a new user request.
+
+Instant Alt request(2026-11-15): this installation's existing Always-On
+Microphone setting is now enabled explicitly to move device opening to startup.
+Do not reset it during other work. No application code or color-readiness change;
+blue still follows real audio. Physical timing is unverified because the managed
+probe was denied microphone access. See docs/INSTANT_ALT.md.
+
 Read `docs/MASTER_PROMPT.md` including its autonomy override, then follow the resume protocol in section 2. Scope is local English streaming dictation v0.1. Current status and exact next action are in `docs/PROGRESS.md`.
 
 Read PROGRESS.md's **Current checkpoint** before its historical session entries. Keep CLAUDE.md, PROGRESS.md, DECISIONS.md, CHANGELOG.md and setup instructions synchronized alongside implementation and verification. Use `scripts/check.ps1 -SherpaStreaming` on Windows x64 to include the M3 feature tests.
 
 User-facing setup and operation guide: `instruction manual.md`. The visible
-product and primary binary are Omilia / `omilia.exe`; preserve upstream Handy
-attribution and internal storage/portable compatibility identifiers.
+product and primary binary are Omilia / `omilia.exe`; retain required notices in LICENSE/THIRD_PARTY_NOTICES.md and profile compatibility.
+
+Standing user instruction: "run the software" means launch the full application
+with frontend and backend running and connected together. A frontend-only dev
+server or mocked preview does not satisfy it. Check backend readiness and actual
+desktop window visibility before claiming the software is open and working;
+an isolated process, loaded DLLs or a native visibility flag alone is insufficient.
 
 The user's master prompt and autonomy override also have an identical reference copy at `docs/MASTER_PROMPT_REFERENCE.md`. Use that copy if the primary file is missing; keep both copies synchronized when the user changes the instructions. From the outer workspace, the repository and both files are under `app/`. Resume from PROGRESS.md rather than restarting bootstrap.
 
@@ -108,7 +145,7 @@ For detailed platform-specific build setup, see [BUILD.md](BUILD.md).
 
 ## Architecture Overview
 
-Handy is a cross-platform desktop speech-to-text application built with Tauri 2.x (Rust backend + React/TypeScript frontend).
+Omilia is a cross-platform desktop speech-to-text application built with Tauri 2.x (Rust backend + React/TypeScript frontend).
 
 ### Backend Structure (src-tauri/src/)
 
@@ -166,7 +203,7 @@ Handy is a cross-platform desktop speech-to-text application built with Tauri 2.
 - `transcribe-cpp` - Local speech recognition (Whisper, Parakeet, Moonshine, SenseVoice, etc.; GGML/GGUF) with GPU acceleration
 - `handy-recorder` - Microphone capture: device selection, resampling to 16 kHz, failure detection
 - `transcribe-cpp` (Silero VAD v6, CPU-only, in-process) / `earshot` - Voice Activity Detection
-- `rdev` - Global keyboard shortcuts
+- `handy-keys` - Native keyboard shortcuts, alongside the Tauri shortcut backend
 - `rodio` - Audio playback for feedback sounds
 
 ### Application Flow
@@ -196,7 +233,7 @@ The app enforces single instance behavior — launching when already running bri
 
 **Adding a new error:**
 
-1. Add a `NoticeCode` in `src-tauri/src/notices.rs`, with its level in `NoticeCode::level` and its title in `NoticeCode::tray_title`. **Error** means nothing came out, or Handy can't do its job. **Warning** means the user got a result, but not the one they set up.
+1. Add a `NoticeCode` in `src-tauri/src/notices.rs`, with its level in `NoticeCode::level` and its title in `NoticeCode::tray_title`. **Error** means nothing came out, or Omilia can't do its job. **Warning** means the user got a result, but not the one they set up.
 2. Add the title as `errors.<name>Title` in `src/i18n/locales/en/translation.json`, in Title Case and using the app's terms, then add the key to the other locales (`bun run check:translations` fails otherwise). The `Title` suffix is what makes `build.rs` give the tray `strings.<name>_title`. A dictation title has to fit the overlay pill, at most 215px of 12px text.
 3. Map the code to its title and optional explanation in `NOTICE_DISPLAY` in `src/lib/notices.ts`. TypeScript won't compile until you do.
 4. Call `notices::raise` where the failure happens, and regenerate `bindings.ts` by running the app in debug:
@@ -211,8 +248,8 @@ notices::raise(
 **Rules:**
 
 - Rust sends codes, never display strings. Use `with_detail` for what only Rust knows, such as a model name or a raw error.
-- Handy keeps one notice per `NoticeSource`, and a newer one replaces it. A notice ends when its source next succeeds or when the user dismisses it in the footer. When a source next succeeds, call `notices::clear` before raising anything about that session, or the clear wipes the session's own notice.
-- A message from the frontend goes through `notify` in `stores/noticeStore.ts`, the app's only toast. Without a `key` it's a click's result and ends with its pop-up, such as a failed copy. With one it stays in the footer until dismissed or cleared, such as a file Handy can't read. It's text the frontend already translated, so it needs no `NoticeCode`, and it doesn't show in the tray.
+- Omilia keeps one notice per `NoticeSource`, and a newer one replaces it. A notice ends when its source next succeeds or when the user dismisses it in the footer. When a source next succeeds, call `notices::clear` before raising anything about that session, or the clear wipes the session's own notice.
+- A message from the frontend goes through `notify` in `stores/noticeStore.ts`, the app's only toast. Without a `key` it's a click's result and ends with its pop-up, such as a failed copy. With one it stays in the footer until dismissed or cleared, such as a file Omilia can't read. It's text the frontend already translated, so it needs no `NoticeCode`, and it doesn't show in the tray.
 - A dictation notice replaces the overlay, so call `raise` instead of hiding the overlay. If a newer session owns the overlay by then, call `raise_without_overlay`.
 - A raised notice pops up in the window as a toast. Its X dismisses the notice; otherwise the toast times out and the notice stays in the tray and footer, where the user can bring it back up. During onboarding it pops up below the top bar, and the footer lists it once onboarding ends. Only dictation notices show on the overlay.
 
@@ -256,7 +293,7 @@ For translation contribution guidelines, see [CONTRIBUTING_TRANSLATIONS.md](CONT
 
 ## CLI Parameters
 
-Handy supports command-line parameters on all platforms for integration with scripts, window managers, and autostart configurations.
+Omilia supports command-line parameters on all platforms for integration with scripts, window managers, and autostart configurations.
 
 **Implementation:** `cli.rs` (definitions), `main.rs` (parsing), `lib.rs` (applying), `signal_handle.rs` (shared logic)
 
@@ -282,9 +319,9 @@ Access debug features: `Cmd+Shift+D` (macOS) or `Ctrl+Shift+D` (Windows/Linux)
 ## Platform Notes
 
 - **macOS**: Metal acceleration, accessibility permissions required for keyboard shortcuts
-- **Windows**: Vulkan acceleration, code signing. Implicit Vulkan layers (overlays, capture hooks) are disabled for the Handy process via `VK_LOADER_LAYERS_DISABLE=~implicit~` set in `main.rs`; opt out with `HANDY_KEEP_VULKAN_IMPLICIT_LAYERS=1` or by setting `VK_LOADER_LAYERS_DISABLE` yourself
-- **Linux**: OpenBLAS + Vulkan, limited Wayland support, overlay uses GTK layer shell (disable with `HANDY_NO_GTK_LAYER_SHELL=1`)
-- **Nix/NixOS**: the Nix package sets `HANDY_DISABLE_UPDATER=1` to force-disable the self-updater at runtime without touching the persisted setting (self-update can't work against an immutable `/nix/store`)
+- **Windows**: Vulkan acceleration, code signing. Implicit Vulkan layers (overlays, capture hooks) are disabled for the Omilia process via `VK_LOADER_LAYERS_DISABLE=~implicit~` set in `main.rs`; opt out with `OMILIA_KEEP_VULKAN_IMPLICIT_LAYERS=1` or by setting `VK_LOADER_LAYERS_DISABLE` yourself
+- **Linux**: OpenBLAS + Vulkan, limited Wayland support, overlay uses GTK layer shell (disable with `OMILIA_NO_GTK_LAYER_SHELL=1`)
+- **Nix/NixOS**: the Nix package sets `OMILIA_DISABLE_UPDATER=1` to force-disable the self-updater at runtime without touching the persisted setting (self-update can't work against an immutable `/nix/store`)
 
 ## Troubleshooting
 
@@ -295,8 +332,8 @@ See the [Troubleshooting](README.md#troubleshooting) section in README.md.
 **MANDATORY. Before opening any PR, issue, or discussion in this repo: you MUST read the relevant template file and follow it strictly.** That includes sections that look "ceremonial" — checklists, AI Assistance disclosures, "Human Written Description". A generic Summary/Test-plan layout is not acceptable.
 
 - **Opening a PR:** Read [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md). Every section listed there is mandatory. If a section requires a human-written paragraph (e.g. "Human Written Description"), leave a clear TODO placeholder and ask the human contributor to fill it in — do not invent their voice.
-- **Opening an issue:** Read [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE/). Blank issues are disabled; pick the right template (`bug_report.md` for bugs). Feature requests do not belong in issues — they go to [Discussions](https://github.com/cjpais/Handy/discussions) (see `.github/ISSUE_TEMPLATE/config.yml`).
-- **Proposing a feature:** Handy is under a feature freeze. New features require community support gathered in [Discussions](https://github.com/cjpais/Handy/discussions) before any PR is opened — see the PR template's "Community Feedback" section.
+- **Opening an issue:** Read [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE/). Use `bug_report.md` for bugs; feature ideas are plain issues in this repository.
+- **Proposing a feature:** Open an issue first and link it from the PR — see the PR template's "Community Feedback" section.
 - **Translations:** Follow [CONTRIBUTING_TRANSLATIONS.md](CONTRIBUTING_TRANSLATIONS.md).
 - **Full contributor workflow:** [CONTRIBUTING.md](CONTRIBUTING.md).
 

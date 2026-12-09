@@ -178,7 +178,7 @@
 
             meta = {
               description = "A free, open source, and extensible speech-to-text application that works completely offline";
-              homepage = "https://github.com/cjpais/Handy";
+              homepage = "https://github.com/asfandkhan8585-cpu/omilia";
               license = lib.licenses.mit;
               mainProgram = "omilia";
               platforms = supportedSystems;
@@ -186,8 +186,6 @@
           };
 
           default = self.packages.${system}.omilia;
-          # Compatibility for existing flake consumers; the package is Omilia.
-          handy = self.packages.${system}.omilia;
         }
       );
 

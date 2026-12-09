@@ -71,7 +71,7 @@ export function requirePortableBinary(path) {
   // Read an existing marker; never change the user's application profile.
   const marker = resolve(dirname(binary), "portable");
   if (
-    !["Omilia Portable Mode", "Handy Portable Mode"].includes(
+    !["Omilia Portable Mode"].includes(
       readFileSync(marker, "utf8").trim(),
     )
   ) {

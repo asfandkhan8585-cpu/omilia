@@ -5,7 +5,6 @@ use clap::Parser;
 use omilia_app_lib::CliArgs;
 
 fn main() {
-    omilia_app_lib::import_legacy_environment();
     omilia_app_lib::webkit_renderer::apply();
 
     #[cfg(target_os = "windows")]

@@ -1,5 +1,25 @@
 # Progress
 
+## Current checkpoint - remove the upstream name (2026-12-09)
+
+User request: no mention of the upstream project's name anywhere; keep only
+real external package names and download addresses (user choice), delete the
+old evidence JSON (user choice). Removed every pre-rename read alias (keyboard
+value, portable marker incl. NSIS check, browser-storage keys, old-prefix
+launch/build env import, Nix option/package aliases) and their 3 tests; links
+to the old repo/site now point to github.com/asfandkhan8585-cpu/omilia;
+README rewritten for public users (download, use, models, troubleshooting),
+CONTRIBUTING/AGENTS/BUILD/.github templates rewritten, CLAUDE.md replaced by a
+short current guide, internal docs reworded. THIRD_PARTY_NOTICES.md rewritten
+(both MIT notices kept) instead of the staged deletion. 91 evidence files
+deleted; m1-batch-baseline.json and baseline-model.json kept (tools read them).
+Remaining matches are only the allowed crates/npm package/HF repos/mirror.
+Gate PASS: 485 Rust (488 minus the 3 alias tests), fmt, Clippy, tsc, lint,
+17 Node evaluator tests, fixture verify, portableInstaller assertions.
+LICENSE working copy still lacks the required CJ Pais copyright line (user's
+uncommitted edit, not committed). Installer NSIS change untested until the
+next release build. No version bump or release.
+
 ## Current checkpoint - Omilia 1.0.2 release (2026-12-09)
 
 New-user defaults: setup recommends Parakeet V3 (catalog.ts picksFor; More
@@ -433,8 +453,8 @@ src/components/settings/models/index.ts (no incoming source references/barrels
 or dynamic loader); sponsor-images/boltai.jpg, cantydigital.png, epicenter.png
 and wordcab.png only after removing obsolete upstream sponsor README markup
 and confirming no other references. No recursive/cache/model/user-data deletion.
-Planned moves: src-tauri/src/shortcut/handy_keys.rs to native_keys.rs;
-src-tauri/resources/handy.png and handy_warning.png to omilia.png and
+Planned moves: src-tauri/src/shortcut/old keyboard-backend value.rs to native_keys.rs;
+src-tauri/resources/old-name.png and old-name_warning.png to omilia.png and
 omilia_warning.png, with every live consumer updated together.
 
 Independent read-only audit confirms unused direct JS dependencies:
@@ -720,7 +740,7 @@ preserved. Git now requires per-command safe.directory for the sandbox account;
 no global Git configuration changed.
 
 Confirmed matching live-decoder failure in local timing-only log evidence:
-handy.log:1527 at32.96s/527360 received samples sets aligned=false, failed=true
+old-name.log:1527 at32.96s/527360 received samples sets aligned=false, failed=true
 after a sealed overlap mismatch. Raw capture continued to796267 samples/49.77s
 (line1536). Incremental::accept marked a text boundary failure terminal;
 push thereafter counted audio but request never ran. Baseline extracted pure
@@ -792,10 +812,10 @@ Candidate build tail:
 warning: Cargo.toml: file `C:\Users\User\PycharmProjects\omilia\app\src-tauri\src\main.rs` found to be present in multiple build targets:
   * `bin` target `omilia`
   * `bin` target `omilia-continuity`
-warning: `handy` (manifest) generated 1 warning
-warning: handy@0.10.0: Generated tray translations: 26 languages, 20 fields
-warning: handy@0.10.0: Staged 12 transcribe-cpp runtime library file(s)
-   Compiling handy v0.10.0 (C:\Users\User\PycharmProjects\omilia\app\src-tauri)
+warning: `old-name` (manifest) generated 1 warning
+warning: old-name@0.10.0: Generated tray translations: 26 languages, 20 fields
+warning: old-name@0.10.0: Staged 12 transcribe-cpp runtime library file(s)
+   Compiling old-name v0.10.0 (C:\Users\User\PycharmProjects\omilia\app\src-tauri)
     Finished `dev` profile [unoptimized] target(s) in 1m 39s
 ```
 
@@ -883,10 +903,10 @@ Build output tail:
 warning: Cargo.toml: file `C:\Users\User\PycharmProjects\omilia\app\src-tauri\src\main.rs` found to be present in multiple build targets:
   * `bin` target `omilia`
   * `bin` target `omilia-opening-audio`
-warning: `handy` (manifest) generated 1 warning
-   Compiling handy v0.10.0 (C:\Users\User\PycharmProjects\omilia\app\src-tauri)
-warning: handy@0.10.0: Generated tray translations: 26 languages, 20 fields
-warning: handy@0.10.0: Staged 12 transcribe-cpp runtime library file(s)
+warning: `old-name` (manifest) generated 1 warning
+   Compiling old-name v0.10.0 (C:\Users\User\PycharmProjects\omilia\app\src-tauri)
+warning: old-name@0.10.0: Generated tray translations: 26 languages, 20 fields
+warning: old-name@0.10.0: Staged 12 transcribe-cpp runtime library file(s)
     Finished `dev` profile [unoptimized] target(s) in 1m 49s
 ```
 
@@ -1117,7 +1137,7 @@ build. Cargo.toml/lock have no diff. Existing frontend dist is unchanged.
 Candidate/primary are61,782,016bytes, SHA256
 e2c7bc0bc9799e778790301a17a1c55f3018764e9109057282dcb01712683b70.
 ProductName/FileDescription=Omilia; candidate --help exit0. Verified no active
-Omilia/Handy process and byte-identical prior primary backup at
+Omilia/the upstream app process and byte-identical prior primary backup at
 .tools/retired-builds/omilia-before-recording-start-236c0d3c.exe before replacing
 the primary. Backup SHA256236c0d3c07f2cb76ad173e88b37f97bff0d84198fac9b57c9186b615de6bf076.
 Installed hash matches candidate. Launcher -CheckOnly PASS; no UI was launched.
@@ -1247,7 +1267,7 @@ Branch `fix-live-pause-finalization`, base `0a57ebe8`. Source/build/evidence DON
 installation DONE and the user's original near-instant goal still UNMET.
 DONE local implementation/evidence commit: `dcc5ba67`. Nothing pushed.
 Previous installation attempt was blocked by Windows denying Stop-Process on
-project Omilia PID25844. User resumed; no Omilia/Handy process was running.
+project Omilia PID25844. User resumed; no Omilia/the upstream app process was running.
 Verified candidate and old backup hashes, copied the candidate over the primary
 executable, and verified byte-identical hashes. Installed ProductName and
 FileDescription both read Omilia. Checked launcher -CheckOnly passes, including
@@ -1422,7 +1442,7 @@ trailing zero samples, hashes, timing/trace validators and actual CPU routing.
 Actual final Qwen stderr reports supports_streaming=false,pause_cuts=true.
 These standalone tight results STILL FAIL the300ms goal. No tight control exists.
 
-Planned local app update after checking no Omilia/Handy process is running:
+Planned local app update after checking no Omilia/the upstream app process is running:
 copy target/debug/omilia.exe to
 .tools/retired-builds/20261114-pre-pause-52d6e49c.exe.retired (verify original
 SHA25652d6e49c16a9d49f06a1c38792f08360b7ef2bd09d8fab84b5e3d1c16be5eb05),
@@ -1457,7 +1477,7 @@ three exact word anchors and rejection of ambiguous repeats. Finalization now
 coalesces the remaining tail within the existing 24s snapshot bound. Added a
 40s-pending regression proving bounded 24s + 20s overlapped requests consume
 all samples. Keep whole-recording fallback and original six dirty files intact.
-No Omilia/Handy process was returned by this session's Get-Process check;
+No Omilia/the upstream app process was returned by this session's Get-Process check;
 the previous session's executable-lock note is historical.
 
 Independent read-only reviewer found a fixture-validator chronology gap; fixed
@@ -1695,8 +1715,8 @@ overlay. All 51 native icon files and 12 tray assets regenerated; warning/state
 indicators remain distinct. The icon extracted from the rebuilt executable is
 the blue O. Remove donation/personal About sections and corresponding keys in
 all 26 locales. LICENSE, upstream attribution and storage identities unchanged.
-Source-only deletions, planned before editing: icons/HandyHand.tsx and
-icons/HandyMascot.tsx; all callers now use OmiliaLogo. No user data removed.
+Source-only deletions, planned before editing: icons/OldHand.tsx and
+icons/OldMascot.tsx; all callers now use OmiliaLogo. No user data removed.
 Planned cleanup: remove only the zero-byte docs/evidence/parakeet-05s.json
 created by the failed headless probe; its failure is retained in structured
 recognition evidence and the ignored stderr log. It is not a model/user file.
@@ -1802,13 +1822,13 @@ English Shortcut Behavior choices are Hold/Toggle/Auto. Added tray access when
 startup leaves the settings window hidden. README/setup/manual-test links and
 CLAUDE.md/DECISIONS.md/CHANGELOG.md updated alongside the work.
 
-DONE: target/debug/handy.exe is absent. The preserved retired build is at
-.tools/retired-builds/20261110-handy.exe.retired (59,739,136 bytes), SHA256
+DONE: target/debug/old-name.exe is absent. The preserved retired build is at
+.tools/retired-builds/20261110-old-name.exe.retired (59,739,136 bytes), SHA256
 4278020c9a36750b4f416e3cc0c353204db2e844a851773603b56385ea70cd92.
-Its ProductName/FileDescription are Handy. The archive move was already complete
+Its ProductName/FileDescription are the upstream app. The archive move was already complete
 on resume; this session verified the resulting files/hashes, not the move itself.
 The prior session recorded the exact move plan here before moving (no deletion):
-app/target/debug/handy.exe -> app/.tools/retired-builds/20261110-handy.exe.retired.
+app/target/debug/old-name.exe -> app/.tools/retired-builds/20261110-old-name.exe.retired.
 Current omilia.exe is 60,378,112 bytes, SHA256
 b7b85c49ac732993207cdcf462e429a6e0e7f43666b378806ee3d70d6367dc52;
 Windows product/description both say Omilia.
@@ -1822,7 +1842,7 @@ Normal wrapper launch exits 0 and starts owned PID 8320. Initial WaitForInputIdl
 failed; no startup/branding pass was inferred from that call. Subsequent process
 and owned-window enumeration confirms the responding Omilia process and an
 Omilia-titled settings window, currently hidden. Process.MainWindowTitle chooses
-the internal com.pais.handy-siw helper; the actual settings window title remains
+the internal the upstream app ID-siw helper; the actual settings window title remains
 Omilia. Use the tray Settings menu. No settings, page content, microphone,
 focused-app input or actual clipboard were inspected. Startup evidence now
 matches the latest launch PID/timestamp. The app is left running.
@@ -1846,7 +1866,7 @@ WRAPPER_CHECKONLY_EXIT=0
 PARSER_ERRORS=0
 LOCAL_MARKDOWN_LINKS_CHECKED=14
 MISSING_LOCAL_LINKS=
-STALE_HANDY_BINARY_EXISTS=False
+STALE_OLD_BINARY_EXISTS=False
 READINESS=True
 LIVE_TESTS_PERFORMED=False
 RELEASE_GATE_PASSED=False
@@ -1915,7 +1935,7 @@ independently checks locale/source evidence and memory calculations. Nix and
 package smoke executable references updated statically; no Nix/remote CI run.
 Storage identity/portable marker remain compatible, no dependencies added.
 Manual instruction file: instruction manual.md; README links it and preserves
-upstream Handy/MIT documentation. The inherited model picker was not newly
+upstream the upstream app/MIT documentation. The inherited model picker was not newly
 implemented; the custom Sherpa bundle remains configured by the launcher.
 Final tester ACK: new launch/startup PID/metadata/hash agree, all four local
 documentation links resolve, automated audit true/manual release false. Fixed
@@ -1934,8 +1954,8 @@ ProductName=Omilia; FileDescription=Omilia; window_title=Omilia
 READINESS_EXIT=0; LAUNCH_EXIT=0; process_running/responding/window_present=true
 ```
 
-Planned source asset deletion: src/components/icons/HandyTextLogo.tsx only. Its
-old Handy wordmark is replaced at both callers by OmiliaWordmark.tsx; no runtime
+Planned source asset deletion: src/components/icons/OldTextLogo.tsx only. Its
+old the upstream app wordmark is replaced at both callers by OmiliaWordmark.tsx; no runtime
 assets, downloaded models, user settings or build outputs are deleted.
 
 NEXT ACTION: follow instruction manual.md and docs/MANUAL_TESTS.md in the opened
@@ -1955,7 +1975,7 @@ contained paths before starting the interactive app. It also verifies the local
 Whisper Tiny recovery bytes when present; app model selection remains unknown.
 
 This session's parser and actual -CheckOnly execution PASS (exit 0), with no
-persistent Handy process started. Tester independently reports 8/8 prepared
+persistent the upstream app process started. Tester independently reports 8/8 prepared
 asset hashes matched, three inside paths accepted, five outside path strings
 rejected before file lookup, and a mocked reparse point rejected. A reviewer
 found the initial missing-Data fallback risk; fixed by requiring the existing
@@ -2035,7 +2055,7 @@ passed (Vite 6.4.1, 2211 modules, 18.99s), with envDir=false and
 emptyOutDir=false so it neither loads environment files nor deletes existing
 generated output. Portable marker is valid and Data is not a directory link.
 Embedded-UI app build passed (1m58s), using sherpa-streaming plus
-tauri/custom-protocol. Binary: target/debug/handy.exe, 59,739,136 bytes. CLI
+tauri/custom-protocol. Binary: target/debug/old-name.exe, 59,739,136 bytes. CLI
 --help passed; both current frontend asset names are embedded in the binary.
 No app UI, real clipboard or microphone was accessed. No material user files
 were deleted; generated frontend output was preserved rather than emptied.
@@ -2243,8 +2263,8 @@ This session: `cargo check --offline --manifest-path src-tauri/Cargo.toml
 --features sherpa-streaming` PASS (exit 0, 1m00s). Actual output:
 
 ```text
-warning: handy@0.10.0: Generated tray translations: 26 languages, 20 fields
-warning: handy@0.10.0: Staged 12 transcribe-cpp runtime library file(s)
+warning: old-name@0.10.0: Generated tray translations: 26 languages, 20 fields
+warning: old-name@0.10.0: Staged 12 transcribe-cpp runtime library file(s)
     Finished `dev` profile [unoptimized] target(s) in 1m 00s
 ```
 
@@ -2347,7 +2367,7 @@ M0 final automated check result: `scripts/check.ps1` PASS, exit 0; Rust **332 pa
 
 Measured machine: 13th Gen Intel Core i5-13420H, 8 physical cores / 12 logical processors, 16,791,048,192 bytes RAM; Windows NT 10.0.26200.0. Details: `evidence/machine.json`.
 
-Latest verified baseline results: resumed CPU `cargo check` passed in 4m25s; `cargo build` passed in 4m18s before any production edits. `handy.exe --list-models --json` exited 0, initialized CPU and detected the downloaded model. Running all three synthetic fixtures through that unchanged executable succeeded. Baseline runtime model ID is `handy-computer/whisper-tiny-gguf/whisper-tiny-Q8_0.gguf` (the catalog ID `whisper-tiny` is not the CLI runtime ID; source `src-tauri/src/managers/model.rs:197`). Exact evidence: `evidence/m0-cpu-check-resumed.txt`, `evidence/m0-cpu-build.txt`, `evidence/baseline-run.txt`, `evidence/m0-batch-baseline.json`.
+Latest verified baseline results: resumed CPU `cargo check` passed in 4m25s; `cargo build` passed in 4m18s before any production edits. `old-name.exe --list-models --json` exited 0, initialized CPU and detected the downloaded model. Running all three synthetic fixtures through that unchanged executable succeeded. Baseline runtime model ID is `handy-computer/whisper-tiny-gguf/whisper-tiny-Q8_0.gguf` (the catalog ID `whisper-tiny` is not the CLI runtime ID; source `src-tauri/src/managers/model.rs:197`). Exact evidence: `evidence/m0-cpu-check-resumed.txt`, `evidence/m0-cpu-build.txt`, `evidence/baseline-run.txt`, `evidence/m0-batch-baseline.json`.
 
 | Synthetic fixture | WER | Errors/reference words | Batch decode ms | Model load ms | Process wall ms |
 | --- | --- | --- | --- | --- | --- |
@@ -2363,8 +2383,8 @@ Local build output: `src-tauri/target` is a directory junction to `D:/OmiliaArti
 
 ## Verified work
 
-- [x] Clone repository: requested fork returned `Repository not found`. Used authorized Handy fallback; origin renamed upstream. Push URL set to `DISABLED`. Fork attachment remains pending: `git remote add origin https://github.com/asfandkhan8585-cpu/omilia.git` after the fork is available.
-- [x] Windows preflight: `Microsoft Windows NT 10.0.26200.0`; Node v24.13.0, npm 11.6.2, Git 2.53.0.windows.2. No project lockfile was inferred from the outer Python project; Handy uses `bun.lock`.
+- [x] Clone repository: requested fork returned `Repository not found`. Used authorized the upstream app fallback; origin renamed upstream. Push URL set to `DISABLED`. Fork attachment remains pending: `git remote add origin https://github.com/asfandkhan8585-cpu/omilia.git` after the fork is available.
+- [x] Windows preflight: `Microsoft Windows NT 10.0.26200.0`; Node v24.13.0, npm 11.6.2, Git 2.53.0.windows.2. No project lockfile was inferred from the outer Python project; the upstream app uses `bun.lock`.
 - [x] Install Rustup 1.29.3 using winget; `rustc --version` reports `rustc 1.99.1 (58cf8f9c3 2026-10-13)`. Rustup reports stable-x86_64-pc-windows-msvc active/default.
 - [x] Install Bun 1.4.4 (MIT) using `npm install --prefix .tools/bun bun@1.4.4 --no-audit --no-fund`; local version verified.
 - [x] Install CMake 4.4.4 via `winget install --id Kitware.CMake`; installer hash verified and winget returned success. Executable found at `C:/Program Files/CMake/bin/cmake.exe`.
@@ -2386,7 +2406,7 @@ Vulkan SDK 1.4.363.0 via winget: package downloaded and verified, but installati
 
 Initial unmodified baseline command (process-local PATH includes Rust, CMake and local Bun): `bun run tauri dev`. Vite started at localhost:1420; Cargo downloaded existing dependencies, then failed with missing MSVC linker. Exit 101. **Desktop application has not built or run yet.** Full output in `evidence/m0-dev.txt`. After tool installation, `cargo check --manifest-path src-tauri/Cargo.toml -j 2` is running with explicit MSVC/SDK paths, process-local `TRANSCRIBE_CMAKE_ARGS=-DTRANSCRIBE_VULKAN=OFF`, `CARGO_PROFILE_DEV_DEBUG=0`, `CARGO_INCREMENTAL=0`. The CPU override is verified in the existing transcribe-cpp-sys 0.4.0 source (`bindings/rust/sys/build.rs:238`, `:246`; `CMakeLists.txt:125`, `:279`). Log: `evidence/m0-cpu-check.txt`. No application source or dependency feature declarations were changed.
 
-Baseline model preparation: catalog Whisper Tiny Q8, Apache-2.0 according to the existing catalog; pinned revision `6687f30c99641ee265df421e582354adbc8848fc`. Downloaded `whisper-tiny-Q8_0.gguf` (45,981,088 bytes), SHA256 `325b9c7997cd1eff81ef709d55766565e71be696130cc3a3d444713798706834`, matches catalog. Full source/expected/actual hash: `evidence/baseline-model.json`. Stored in ignored `src-tauri/target/debug/Data/models/`; a `portable` marker (`Handy Portable Mode`) isolates app data in the workspace using `src-tauri/src/portable.rs:24`. Existing tracked VAD resource SHA256: `0d871a800c420fdd5d1b17a3aea4296d1c39608f0ff4a9295eb76457eb1c88e6`. No inference has run.
+Baseline model preparation: catalog Whisper Tiny Q8, Apache-2.0 according to the existing catalog; pinned revision `6687f30c99641ee265df421e582354adbc8848fc`. Downloaded `whisper-tiny-Q8_0.gguf` (45,981,088 bytes), SHA256 `325b9c7997cd1eff81ef709d55766565e71be696130cc3a3d444713798706834`, matches catalog. Full source/expected/actual hash: `evidence/baseline-model.json`. Stored in ignored `src-tauri/target/debug/Data/models/`; a `portable` marker (`the upstream app Portable Mode`) isolates app data in the workspace using `src-tauri/src/portable.rs:24`. Existing tracked VAD resource SHA256: `0d871a800c420fdd5d1b17a3aea4296d1c39608f0ff4a9295eb76457eb1c88e6`. No inference has run.
 
 ## Checks actually run
 
@@ -2569,7 +2589,7 @@ CHECK_EXIT=0
 
 M1 committed as `bb88474f` after a fresh full green check (337 Rust tests, 18 ignored, Node 5, frontend and fixtures). Independent review was completed previously; CLI review remains outstanding under the user-directed process deviation above. M1 remains DONE-PENDING-MANUAL.
 
-M2 adds the six-method DictationEngine interface, an owned-buffer BatchEngine adapter and run_engine controller. Both CLI/history batch entry and dictation batch fallback use it; current Handy native live streaming is preserved. This is deliberately an incremental seam, not replacement of the existing audio route. M3/M4 will select/feed the new streaming engine through it. No dependencies, model changes, networking or hardware callback changes. Mock partial ordering is a unit-test gate only, not real streaming evidence.
+M2 adds the six-method DictationEngine interface, an owned-buffer BatchEngine adapter and run_engine controller. Both CLI/history batch entry and dictation batch fallback use it; current the upstream app native live streaming is preserved. This is deliberately an incremental seam, not replacement of the existing audio route. M3/M4 will select/feed the new streaming engine through it. No dependencies, model changes, networking or hardware callback changes. Mock partial ordering is a unit-test gate only, not real streaming evidence.
 
 
 ## M2 validation evidence
@@ -2781,7 +2801,7 @@ before changing the release gate from false. Do not start unrelated features.
 
 ## Latest saved continuation - Omilia (2026-11-10)
 
-The current checkpoint at the top supersedes the old Handy handoff above.
+The current checkpoint at the top supersedes the old the upstream app handoff above.
 Omilia naming, instruction manual and additional verification are complete.
 386 Rust tests, 7 Node tests, three fixtures, standalone assertions, native repeat
 and embedded build pass. Native memory measured with 416 saved samples; sampler

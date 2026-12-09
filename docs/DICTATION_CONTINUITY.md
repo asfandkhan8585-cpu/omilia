@@ -1,7 +1,7 @@
 # Long dictation continuity
 
 The local log reproduces the reported symptom during a roughly50-second take.
-At handy.log:1527, an incremental snapshot has received527360 samples, then sets
+At old-name.log:1527, an incremental snapshot has received527360 samples, then sets
 `aligned=false, failed=true` after a sealed window cannot match the previous
 text overlap. No later live decode is requested. The microphone nevertheless
 continues until Alt release, returning796267 samples at line1536. Counters are

@@ -1,108 +1,96 @@
 # Omilia
 
-Omilia is a local desktop dictation application built with Tauri, Rust and React.
-Press your recording shortcut, speak, and release to insert the final text into
-the focused application. Speech recognition runs locally with an installed model.
+Omilia is free, private voice dictation for Windows. Hold a shortcut, speak, let
+go, and your words are typed into whatever app you're using. Speech recognition
+runs entirely on your computer: no account, no cloud, no audio leaves your PC.
 
-## Start this Windows copy
+## Download
 
-Double-click **Start Omilia.cmd**. It checks and opens the complete desktop app at
-`target/debug/omilia.exe`, using your saved model and preferences. A public Omilia
-installer/update channel has not been published in this workspace. Downloading
-an upstream product does not install this Omilia build.
+Get the latest installer from the
+[Releases page](https://github.com/asfandkhan8585-cpu/omilia/releases/latest)
+(`Omilia_x.y.z_x64-setup.exe`) and run it. Omilia updates itself when a new
+version is released.
 
-See the [instruction manual](instruction%20manual.md) for installation, model
-selection, microphone setup, shortcuts and everyday operation. Existing portable
-settings, history, recordings and model caches stay under `target/debug/Data`.
+The installer isn't signed with a paid certificate yet, so Windows may show
+"Windows protected your PC". Click **More info → Run anyway** to continue.
 
-## Dictation behavior
+Omilia currently supports **Windows 10/11 (64-bit)** only. Mac and Linux are
+planned.
 
-- The saved shortcut controls recording. This installation uses Alt and keeps
-  its existing Always-On Microphone preference enabled for a warm start.
-- Qwen3-ASR records while the shortcut is held and starts normal batch
-  transcription after release. It intentionally has no live partial text.
-- Other models retain their existing live path. Native streaming models keep a
-  persistent stream; other supported models use overlapping preview windows.
-  Release finalizes and pastes once. Previews are never pasted into your app.
-- Complete captured audio supports recovery after a preview failure. Live
-  recovery retains the existing five-minute cap; it is not unlimited recovery.
-- Optional offline final-text cleanup removes fillers and clear spoken
-  corrections. Uncertain or slow cleanup keeps the original text.
+## Using Omilia
 
-The overlay uses a themed translucent glass material with accessible solid and
-reduced-motion fallbacks. Minimize the main window to keep dictating. **Close**
-and tray **Quit** exit the app, including its microphone and model worker.
+- **Hold to talk:** hold the shortcut (Ctrl + Space by default), speak, and
+  release. The text is pasted where your cursor is.
+- **Hands-free:** tap the shortcut once, or double-tap it, to keep recording
+  without holding the key; press it again to finish.
+- **Live preview:** while you speak, a small overlay at the top of the screen
+  shows your words as they're recognized. Only the final text is pasted.
+- **Cancel:** press Escape to stop without pasting anything.
+- If your microphone goes silent partway through a recording, Omilia still
+  pastes what it heard and warns you that words may be missing.
 
-## Models and data
+Change the shortcut, microphone, overlay position, theme and more in
+**Settings**. Minimizing the window keeps dictation running; **Close** or the
+tray's **Quit** exits Omilia completely.
 
-Choose an installed model under **Models**; you do not need every available
-model. Canonical provider/repository IDs are preserved so existing downloads,
-checksums and selections keep working. Model catalogs and third-party package
-names are external identifiers, not Omilia product branding.
+## Speech models
 
-This rename preserves the existing OS application identity and reads older
-portable markers, keyboard preferences, appearance/onboarding keys and launch
-overrides. It does not reset your profile or redownload models. New application
-logs use `omilia.log`; historical log files remain available.
+On first launch, setup helps you download a speech model. The recommended
+model is **Parakeet V3**, which is fast and understands 25 European languages.
+More models (Whisper, Qwen3-ASR, Canary and others) are available under
+**Models**, each rated for accuracy and speed in your languages. You only need
+one.
 
-API keys are for optional text post-processing, not a configured cloud speech
-provider. Local dictation does not require an API key.
+Optional AI text clean-up can use an API key from a provider you choose; plain
+dictation never needs one.
 
-## Build and check
+## Build from source
 
-See [BUILD.md](BUILD.md) for prerequisites and platform notes. With Rust, Bun,
-CMake, a C++ toolchain and the platform libraries installed:
+See [BUILD.md](BUILD.md) for prerequisites. With Rust, Bun, CMake and a C++
+toolchain installed:
 
 ```sh
 bun install --frozen-lockfile
 bun run tauri dev
 ```
 
-Build an installer with `bun run tauri build` after configuring your own signing
-and release settings. The current local launcher uses an embedded-UI development
-executable. Frontend-only `bun run dev` is a preview, not the complete app.
-
-Run the existing full checks:
+Run the full checks before sending a change:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1 -SherpaStreaming
 ```
 
-On Unix use `bash scripts/check.sh`. Include the Sherpa feature on supported
-Windows x64 builds. Checks cover formatting, Clippy, Rust tests, lint,
-TypeScript, evaluator tests and fixture integrity. Catalog/translation checks:
+Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Command line
 
 ```sh
-bun run check:translations
-bun run check:catalog
-bun run check:model-languages
-```
-
-The [current checkpoint](docs/PROGRESS.md) contains actual test/build evidence
-and remaining manual checks. Synthetic fixtures and browser previews do not
-prove real microphone accuracy, physical shortcut timing, native desktop blur
-or successful paste into a focused external application.
-
-## Command line and troubleshooting
-
-```sh
-omilia --help
 omilia --toggle-transcription
 omilia --cancel
 omilia --start-hidden
 omilia --no-tray
+omilia --help
 ```
 
-Use **Settings > Debug** for diagnostic options and **About** to locate app data
-and logs. `OMILIA_DISABLE_UPDATER=1` disables update checks without changing your
-saved preference; this build also disables checks when no Omilia feed exists.
-Legacy launch-variable names remain accepted, with explicit Omilia values taking
-precedence. See the manual and [build guide](BUILD.md) for platform limitations.
+Set `OMILIA_DISABLE_UPDATER=1` to turn off update checks without changing your
+saved settings.
 
-## Attribution and license
+## Troubleshooting
 
-Omilia derives from [Handy](https://github.com/cjpais/Handy), copyright CJ Pais,
-under the MIT license. Required upstream and dependency notices are retained in
-[LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). External
-dependency/model names, compatibility identifiers and historical evidence retain
-their real spelling; they are not silently relabeled as original Omilia work.
+- **Nothing happens when I press the shortcut:** another app may already use
+  that key combination. Pick a different shortcut in **Settings**.
+- **Text doesn't appear in the app:** click into the text field first, then
+  dictate. Some apps block pasting; try **Settings → Advanced → Paste Method**.
+- **Words go missing in long recordings:** if Omilia warns that the microphone
+  went silent, turn off Windows audio enhancements for your microphone
+  (**Sound settings → your microphone → Audio enhancements: Off**).
+- **Something else:** [open an issue](https://github.com/asfandkhan8585-cpu/omilia/issues)
+  and attach `omilia.log` from
+  `%LOCALAPPDATA%\io.github.asfandkhan8585-cpu.omilia\logs`.
+
+## License
+
+Omilia is open source under the [MIT license](LICENSE). It is built on an
+MIT-licensed open-source dictation app by [CJ Pais](https://github.com/cjpais);
+the required copyright notices are kept in [LICENSE](LICENSE) and
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

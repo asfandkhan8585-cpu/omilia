@@ -189,7 +189,7 @@ installed executable changed; Developer Dictation is not implemented.
 
 ## Blue Omilia identity - 2026-11-10
 
-- Replace the remaining Handy hand/mascot with a centered blue O on white.
+- Replace the remaining the upstream app hand/mascot with a centered blue O on white.
 - Regenerate the native app icon family and all 12 tray assets.
 - Use blue accents and cool surfaces in light/dark settings, onboarding and overlay.
 - Remove donation controls and visible personal acknowledgments in all locales.
@@ -200,7 +200,7 @@ installed executable changed; Developer Dictation is not implemented.
 ## Clear launch target and detailed user instructions - 2026-11-10
 
 - Add Start Omilia.cmd as the checked entry point to omilia.exe.
-- Preserve the obsolete Handy build in the ignored retired-builds directory.
+- Preserve the obsolete the upstream app build in the ignored retired-builds directory.
 - Expand the manual into step-by-step setup, dictation, settings, models,
   History, clipboard, API limitations and troubleshooting instructions.
 - Correct shortcut options to Hold/Toggle/Auto; document tray access for hidden startup.
@@ -209,8 +209,8 @@ installed executable changed; Developer Dictation is not implemented.
 
 ## Omilia branding and additional verification - 2026-11-10
 
-- Replace the Handy wordmark and visible product labels with Omilia; build omilia.exe.
-- Retain Handy/MIT attribution and existing storage compatibility.
+- Replace the the upstream app wordmark and visible product labels with Omilia; build omilia.exe.
+- Retain the upstream app/MIT attribution and existing storage compatibility.
 - Explain that setup requires one local speech model rather than every model.
 - Add the instruction manual covering obtaining the current build, setup, operation and troubleshooting.
 - Full checks pass: 386 Rust tests, 7 evaluator tests, frontend checks and three fixtures; standalone keyboard/portable-installer assertions pass.
@@ -280,7 +280,7 @@ installed executable changed; Developer Dictation is not implemented.
 ## M2 - engine interface (DONE; CLI review outstanding)
 
 - Added start/push_audio/poll_partial/finish/cancel/is_streaming interface and owned-buffer adapter for current batch engines.
-- Routed CLI/history batch transcription and dictation batch fallback through the controller; preserved existing native Handy live decoding.
+- Routed CLI/history batch transcription and dictation batch fallback through the controller; preserved existing native the upstream app live decoding.
 - Added a test-only streaming mock plus six regressions for early partials, cancellation, buffering, reset, ownership and nonstreaming preview suppression.
 - No dependencies, model changes, new audio buffering copies or hardware callback edits. Actual streaming selection/live wiring remains for M3/M4.
 - Automated gate passed: 343 Rust tests / 18 ignored, frontend lint/typecheck, five evaluator tests and three fixture integrity checks. Same fixture hypotheses and 1/190 word errors as M1; independent review has no functional findings.
@@ -297,7 +297,7 @@ installed executable changed; Developer Dictation is not implemented.
 
 Commit: `1cdb8e3abfd1578757dd424cdb1dc6e7b2be9d6e`.
 
-- Cloned Handy into `app/` after the requested fork returned not found; protected upstream pushes.
+- Cloned the upstream app into `app/` after the requested fork returned not found; protected upstream pushes.
 - Added master prompt, contract, source map, reference inventory, agent roles and fail-fast check scripts.
 - Recorded build prerequisite recovery and inherited streaming gaps; hardware microphone/hotkey/paste checks remain pending.
 - Built and ran the unmodified CPU baseline headlessly; saved synthetic batch WER/decode measurements and a dependency-free evaluator with five passing tests.

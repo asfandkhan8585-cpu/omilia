@@ -44,7 +44,7 @@ pub use managers::transcription::sherpa::service::evaluate_paced_fixture as eval
 #[cfg(debug_assertions)]
 use specta_typescript::{BigIntExportBehavior, Typescript};
 use tauri_specta::{collect_commands, collect_events, Builder};
-pub use utils::{env_flag_enabled, import_legacy_environment};
+pub use utils::env_flag_enabled;
 
 use env_filter::Builder as EnvFilterBuilder;
 use managers::audio::AudioRecordingManager;
@@ -1092,7 +1092,7 @@ pub fn run(cli_args: CliArgs) {
             // Disable WebView2 browser accelerators (F5, F6, Ctrl+F, F12, ...).
             // A settings window has no use for them, and pressing F6 while
             // recording a shortcut was reported to turn the whole window white
-            // (cjpais/Handy#1940), likely by triggering WebView2 focus cycling.
+            // (upstream issue #1940), likely by triggering WebView2 focus cycling.
             // DevTools stays enabled; only the F12 accelerator is lost.
             #[cfg(target_os = "windows")]
             {

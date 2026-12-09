@@ -2,16 +2,16 @@
 
 ## Upstream application and runtime components
 
-Omilia derives from [Handy](https://github.com/cjpais/Handy), copyright (c) 2025
-CJ Pais, under the MIT license retained verbatim in LICENSE. The product rename
-does not remove that attribution or claim authorship of upstream work.
+Omilia is built on an MIT-licensed open-source dictation application by
+[CJ Pais](https://github.com/cjpais), copyright (c) 2025 CJ Pais. That
+copyright notice and the MIT permission notice are kept in LICENSE.
 
-The application still uses the real external `handy-recorder` and `handy-keys`
-Rust crates and the `@handy-computer/models` package. Canonical package names,
-model repository IDs, download URLs and upstream source references are retained
-so dependency resolution, model integrity and existing downloads keep working.
-Those identifiers are not Omilia product branding. Transitive components retain
-their own licenses in their source/distributions.
+Omilia uses that project's published libraries and model catalog unchanged
+(a microphone capture crate, a keyboard shortcut crate and an npm model
+catalog package), and downloads speech models from its public model
+repositories. Their package names and download addresses keep their original
+spelling so installation, updates and model checksums keep working. Each
+dependency keeps its own license in its source and distribution.
 
 ## Cleanup attribution
 

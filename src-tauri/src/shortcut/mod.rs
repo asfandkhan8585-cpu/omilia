@@ -455,7 +455,7 @@ fn validate_shortcut_for_implementation(
 fn parse_keyboard_implementation(s: &str) -> KeyboardImplementation {
     match s {
         "tauri" => KeyboardImplementation::Tauri,
-        "native_keys" | "handy_keys" => KeyboardImplementation::NativeKeys,
+        "native_keys" => KeyboardImplementation::NativeKeys,
         "none" => KeyboardImplementation::None,
         other => {
             warn!(

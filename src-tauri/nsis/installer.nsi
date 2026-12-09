@@ -599,9 +599,7 @@ Function .onInit
     FileClose $1
     ${If} $2 == "Omilia Portable Mode"
       StrCpy $PortableMode 1
-    ${OrIf} $2 == "Handy Portable Mode"
-      StrCpy $PortableMode 1
-    ${OrIf} $2 == ""
+    ${ElseIf} $2 == ""
     ${AndIf} ${FileExists} "$INSTDIR\Data"
       StrCpy $PortableMode 1
     ${EndIf}

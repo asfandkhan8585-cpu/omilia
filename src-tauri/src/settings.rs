@@ -243,7 +243,6 @@ pub enum RecordingRetentionPeriod {
 #[serde(rename_all = "snake_case")]
 pub enum KeyboardImplementation {
     Tauri,
-    #[serde(alias = "handy_keys")]
     NativeKeys,
     None,
 }
@@ -1484,13 +1483,6 @@ mod tests {
 
     fn default_settings_json() -> serde_json::Value {
         serde_json::to_value(get_default_settings()).unwrap()
-    }
-
-    #[test]
-    fn keyboard_backend_reads_legacy_name_and_writes_current_name() {
-        let backend: KeyboardImplementation = serde_json::from_str("\"handy_keys\"").unwrap();
-        assert_eq!(backend, KeyboardImplementation::NativeKeys);
-        assert_eq!(serde_json::to_string(&backend).unwrap(), "\"native_keys\"");
     }
 
     #[test]

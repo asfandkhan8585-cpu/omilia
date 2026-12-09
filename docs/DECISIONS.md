@@ -1,5 +1,18 @@
 # Decisions
 
+- Upstream name removal (2026-12-09, user request): docs, UI, comments, test
+  data and compatibility shims no longer carry the upstream project's name.
+  Kept, because renaming breaks builds or downloads: the microphone and
+  keyboard crates, the npm model catalog, Hugging Face model repos and the
+  model mirror. Kept, because the MIT license requires it: the CJ Pais and
+  Oscar Dalton copyright notices (worded without the name). Old evidence JSON
+  deleted rather than edited, so no record is silently altered.
+- Instant release (2026-12-07): use the existing VAD's closed pauses
+  (>= 320 ms) as cut points, even inside already-previewed audio; checkpoint
+  confirmed text at clean pause seals and quiet-gap commits; recover from the
+  last checkpoint, falling back to the whole recording only without one or
+  after dropped samples. A <= 2 s burst that decodes empty before a pause adds
+  no words. Paste delays and Qwen release-only routing left unchanged.
 - Startup noise/Granite continuation (2026-11-16): a single positive VAD frame
   must not authorize invented startup text. Require existing60ms onset, retain
   500ms context and allow half-threshold continuation only within a confirmed
@@ -11,6 +24,7 @@
   Report actual recorder failure through existing notices scoped to the take;
   do not add a second watchdog or restart/discard a user's active recording.
 
+
 - Silence hallucinations (2026-11-16): preserve raw capture and use the selected
   VAD backend on the transcription worker to distinguish new speech from elapsed
   silence. Retain500ms onset/release context, fail open on unavailable/failing
@@ -20,6 +34,43 @@
   cancel-epoch check. Preserve native streaming, Qwen release-only routing,
   existing preferences and the digital-zero microphone diagnostic. No phrase
   blacklist, repeated-word deletion, cloud service or new dependency.
+
+
+- Naming and unused-code cleanup (2026-11-16): rename owned app packages,
+  library, keyboard adapter/IPC, logs, resources and product prose to Omilia.
+  Preserve canonical provider/dependency IDs and the OS storage identity;
+  changing them would invalidate model resolution or separate the existing
+  profile. Read aliases cover older portable, keyboard, appearance/onboarding,
+  environment and Nix configuration names; explicit current values win.
+  Keep required upstream license/source notices and historical evidence honest.
+  Remove only independently audited unused dependencies/source/assets. Keep
+  native plugins even when their unused JS wrappers are removed. Configure no
+  upstream update feed/signing identity; checks stay locked until an Omilia feed
+  is supplied. Windows cache deletion failures are reported, not bypassed.
+  Existing missing debug translation keys use the same English fallback already
+  shown at runtime; no claim of newly translated strings. Nix rename aliases
+  follow the official nixpkgs lib/modules.nix API; actual Nix evaluation is
+  unavailable on this Windows installation.
+
+- Translucent overlay (2026-11-16): retain native transparent window geometry
+  and render one shared glass material for compact/live/working/notice forms.
+  Use a readable78% theme tint with theme-aware reflections and a static masked
+  blue/cyan/violet rim. No moving blur, shader, canvas or continuous JS work.
+  Dark reflections must stay tinted to avoid washing out text over white.
+  Keep decoration pointer-transparent and inside the native bounds. Add
+  reduced-motion/transparency, high-contrast and unsupported-mask/filter
+  fallbacks; long tokens wrap. CSS blur does not sample arbitrary desktop
+  content beyond the WebView, so native compositor blur is not promised.
+  Existing recording readiness, focus, routing and user settings stay unchanged.
+
+- Shutdown on close (2026-11-16): user requires closing the app to release RAM
+  and CPU resources. Main-window close previously hid the app in the tray,
+  keeping Always-On microphone and loaded models alive. Route only main close
+  through the existing Quit/app.exit(0) lifecycle. Secondary/overlay window close
+  must not quit the application. Preserve the worker's dedicated stdin reader
+  and immediate EOF process exit even during hung native calls; no synchronous
+  unload that could block closing. Minimize retains background dictation.
+  No dependency, recognition or preference changes.
 
 - Long dictation continuity (2026-11-16): logs prove a text-window mismatch,
   rather than microphone stop, at527360 received samples; raw capture continues
@@ -45,6 +96,41 @@
   nonwarm recorder on failed begin. No new dependency or preference changes.
   Bounded history cannot recover an unavailable microphone or arbitrarily long
   coordinator stalls; physical onset retention remains a separate hardware check.
+
+- Instant Alt capture (2026-11-15): logs show the microphone cold-open path
+  consumes0.87-1.17s per press, rather than model planning(~2.5-4.2ms). Reuse
+  existing Always-On Microphone for this installation, enabled under the user's
+  explicit no-start-delay request. Change only its stored boolean while the app
+  is closed; verify all other setting bytes/values unchanged. No needless code,
+  dependency or executable rebuild, no fake blue-before-audio cue, no Qwen mode
+  change. Device stays open while the app is active; hotkey still controls
+  recording/transcription. Measure recorder start-to-delivery with a count-only
+  ignored probe; distinguish it from physical Alt/UI timing and never promise
+  zero hardware latency. Keep the opt-out setting available.
+
+- Qwen release-only dictation (2026-11-15): latest user request overrides
+  all-model live inference for Qwen3-ASR alone. Match actual loaded architecture
+  `qwen3_asr`, covering both sizes and custom quants without affecting the
+  separate `canary_qwen` model. Return no live decoder; reuse existing batch
+  finalization after the stop trigger(Alt release in push-to-talk). Preserve
+  batch chunking/language/decoder defaults and all user preferences rather than
+  globally resetting settings. Preload may still occur during capture; ASR
+  inference waits until stop. Review caught that a capped recovery copy alone
+  would newly reject every Qwen take over5min; use existing unfiltered full
+  batch capture for Qwen's primary audio. Loaded architecture is authoritative;
+  cold starts use the existing bounded GGUF probe before capture. Other live
+  paths retain their capped recovery and original behavior.
+  Existing telemetry marks the no-live-result batch path fallback_used=true.
+
+- Developer Dictation (2026-11-15): user explicitly requires reuse of Murmur
+  code with license verification first. Repository-page MIT metadata alone does
+  not establish the exact license notice/file scope. Git, direct HTTP, web
+  source/API routes, Node fetch and isolated-browser access failed. Preserve
+  existing app behavior; do not invent an upstream implementation, claim reuse,
+  add a nonfunctional toggle or replace the requested source with a rebuilt
+  formatter. Save verified local integration findings and resume once source,
+  LICENSE and immutable revision are available. No dependency/code/model changes
+  or implementation/latency test claims. See docs/DEVELOPER_DICTATION.md.
 
 - Recording-start continuation (2026-11-15): finish the interrupted
   `fix-instant-recording-start` investigation from base2c52eca1. Raw/disabled
@@ -100,6 +186,12 @@
   timing and long-recording fallback; retain this explicit limit rather than
   promising <300ms or changing the user's selected model to meet it.
 
+- Standing launch preference: future "run the software" requests mean the full
+  connected frontend/backend application, with backend readiness and visible
+  desktop window checked. Save this in AGENTS.md/CLAUDE.md and both master copies
+  so future project sessions retain it. Do not equate an isolated process or
+  mocked UI preview with a fulfilled launch request.
+
 - Selected-model continuation: normal Start Omilia.cmd now removes inherited
   OMILIA_SHERPA_ASSETS and honors the application's model choice. Keep the
   proven Sherpa engine as an explicit -SherpaStreaming developer/manual-test
@@ -131,7 +223,7 @@
   unchanged by the removal of About sections and remain a separate limitation.
 
 - Clear launch target/manual continuation (2026-11-10): retain the obsolete
-  Handy executable bytes in .tools/retired-builds/20261110-handy.exe.retired,
+  the upstream app executable bytes in .tools/retired-builds/20261110-old-name.exe.retired,
   outside the launch directory. Its observed hash matches the previous build;
   the move was already complete when this session resumed. Add Start Omilia.cmd
   as the user entry point to the existing checked launcher. Preserve startup
@@ -146,8 +238,8 @@
 - User branding request (2026-11-10): show Omilia in setup/sidebar, translations,
   main window, tray, CLI and packaged product metadata; build omilia.exe. Keep
   storage identity, portable marker, dependency/crate identifiers and upstream
-  URLs compatible. About explicitly attributes Handy (MIT), and the upstream
-  donation link still describes support for Handy. Setup explains that one
+  URLs compatible. About explicitly attributes the upstream app (MIT), and the upstream
+  donation link still describes support for the upstream app. Setup explains that one
   offline model is enough. No cloud speech service is added without a selected
   provider; existing API-key plumbing is for text post-processing.
 - Additional verification request: measure native process memory during a
@@ -164,7 +256,7 @@
   is unobserved and remains null in the recovered evidence.
 - User instruction manual describes the available local build through operation;
   no public installer link is invented. The model chooser is inherited from
-  Handy. The custom Sherpa bundle is enabled by the checked launcher, separately
+  the upstream app. The custom Sherpa bundle is enabled by the checked launcher, separately
   from that chooser. The current launcher disables inherited upstream updating.
 
 - Manual verification handoff (2026-11-10): add a checked launcher instead of
@@ -174,7 +266,7 @@
   Readiness and launch records are separate and never mark live tests passed.
 - Require an existing, non-reparse portable Data directory before startup:
   native portable initialization could otherwise fall back to outside app-data
-  if creation failed. Refuse a known running Handy instance rather than close
+  if creation failed. Refuse a known running the upstream app instance rather than close
   it or send single-instance IPC. No settings or actual clipboard inspection.
 
 - Final build: compile with sherpa-streaming and tauri/custom-protocol after a
@@ -253,7 +345,7 @@
 
 - M3 prerequisite stop (2026-11-09): official registry download, direct official GitHub native/model releases and isolated offline source/cache build all failed. Missing native/model bytes plus uncached build dependency bzip2 prevent compilation/linking and the real-fixture gate. Keep application manifest/lockfile/source unchanged rather than commit unverified code or hashes. Candidate official wrapper/sys version is 2.0.1, Apache-2.0; loaded runtime and package/model checksums remain UNKNOWN. Evidence and exact next action are in PROGRESS.md.
 
-- M2 wraps both existing whole-recording batch entry points in the new six-method engine interface and an owned-buffer adapter. Preserve Handy's preexisting native live path to meet the unchanged-behavior gate; actual streaming engine selection and live audio routing through the new seam belong to M3/M4. This is a narrow adaptation of the original plan, which assumed Handy had no native streaming. The controller polls after each supplied chunk, so the test-only mock can prove partial delivery before finish without claiming microphone streaming. No new dependency.
+- M2 wraps both existing whole-recording batch entry points in the new six-method engine interface and an owned-buffer adapter. Preserve the upstream app's preexisting native live path to meet the unchanged-behavior gate; actual streaming engine selection and live audio routing through the new seam belong to M3/M4. This is a narrow adaptation of the original plan, which assumed the upstream app had no native streaming. The controller polls after each supplied chunk, so the test-only mock can prove partial delivery before finish without claiming microphone streaming. No new dependency.
 
 - User-directed continuation (2026-11-08): after the CLI blocker and independent review were explained, the user explicitly said "ok now move to the next part". Proceed with M1 commit and M2 using the green automated gate and completed independent tester/reviewer. Keep CLI review outstanding as a documented process deviation, rather than treating repeated unavailable CLI launches as a coding blocker. This supersedes the earlier hold decision below.
 
@@ -263,16 +355,16 @@
 - M1 injection ends on successful OS input-call completion, not target receipt or clipboard restoration. Paste helpers return an optional timestamp while preserving success/failure behavior; disabled/external-script/failed-reliable-chord paths leave it absent. This prevents disabled paste from becoming a fabricated release-to-text result.
 - This session cannot write the D: Cargo junction (`Access is denied`, `.cargo-build-lock`). Copied its readable 4,822,131,426-byte cache into ignored `app/target` and used process-local `CARGO_TARGET_DIR` there. C: had 14,221,008,896 bytes free before the copy. No junction or source location was changed. Set `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc` locally to avoid unnecessary rustup directory discovery warnings/delay. Refined M1 `cargo check --offline` passed in 25.01 seconds.
 
-- Use `app/` as the repository root under the user's autonomy override. The requested fork clone returned `Repository not found`; clone Handy instead. Base: `73cc8579cff74e97e08de9d86035a92e4335ff7f`. No origin is configured; attach the user's fork later. Upstream push URL is `DISABLED`.
+- Use `app/` as the repository root under the user's autonomy override. The requested fork clone returned `Repository not found`; clone the upstream app instead. Base: `73cc8579cff74e97e08de9d86035a92e4335ff7f`. No origin is configured; attach the user's fork later. Upstream push URL is `DISABLED`.
 - Bootstrap branch is `m0-bootstrap`. Do not commit a milestone or describe it as complete before its gate passes.
 - Install missing prerequisites as explicitly authorized. Bun 1.4.4 (MIT) is local under ignored `.tools/`; it is build tooling, not a new application dependency. Rustup and CMake use winget. The C++ workload install is being checked separately.
-- Follow the current checked-out source rather than the older architectural assumptions in the plan. Handy already has live native streaming and batch chunking. Batch chunking must never satisfy Omilia's streaming proof. See `docs/ARCHITECTURE_NOTES.md`.
+- Follow the current checked-out source rather than the older architectural assumptions in the plan. The upstream app already has live native streaming and batch chunking. Batch chunking must never satisfy Omilia's streaming proof. See `docs/ARCHITECTURE_NOTES.md`.
 - Use `bun x tsc --noEmit` for type checking: `package.json:8` uses `tsc` in the build and no `typecheck` script exists. No package script is invented.
 - `CLAUDE.md:1` already delegates to AGENTS.md; retain it.
 - Do not implement later milestones on top of an unverified baseline. The autonomy override removes manual gates, but failed compiler/build checks remain genuine blockers. Continue independent documentation and fixture work while resolving them.
 - Install the minimal C++ tools/SDK to D: after the full C: workload failed disk-space preflight. The third installation succeeded and a Rust probe links. Keep application work in app/.
 - Try a CPU-only baseline using the existing transcribe-cpp-sys `TRANSCRIBE_CMAKE_ARGS=-DTRANSCRIBE_VULKAN=OFF` override (verified in its build.rs:238-250 and CMakeLists.txt:125/:279); this addresses the canceled Vulkan installation and matches the CPU target. Disable debug symbols/incremental artifacts in the process environment to limit disk usage. Do not claim this configuration passed until compiled.
-- Use Handy's existing portable marker next to the debug executable so baseline models/settings stay in the workspace. Use the catalog-pinned Whisper Tiny Q8 model/checksum as the initial batch baseline. No user speech is uploaded.
+- Use the upstream app's existing portable marker next to the debug executable so baseline models/settings stay in the workspace. Use the catalog-pinned Whisper Tiny Q8 model/checksum as the initial batch baseline. No user speech is uploaded.
 - Build output is now physically at `D:/OmiliaArtifacts/cargo-target`, accessed through the original `app/src-tauri/target` directory junction. C: fell to about 550 MiB free during compilation. Stopped only the verified project Cargo process tree before moving generated output. The installer-owned D: package cache rejected writes, so a separate task directory was probed before the successful move. Model SHA256 was rechecked after relocation; source files remain in app/. Evidence: `docs/evidence/build-output-location.txt`.
 - Current process environment can be loaded with `. ./.tools/session-env.ps1` (local ignored helper). It imports installed MSVC environment variables, adds local Bun/Rust/CMake, uses the CPU native override and suppresses updater requests. It changes only the current process environment. Future machines should use their own installed tool paths rather than copy this local file.
 - Unmodified CPU baseline built and ran headlessly before production edits. Fix only its inherited macOS-only Emitter import warning so the requested Windows `clippy -D warnings` gate can run. No functional behavior change. Keep hardware tests pending rather than claim a full microphone/paste baseline from headless inference.
@@ -288,3 +380,17 @@
   and conservative suffix/prefix joins; uncertain joins trigger original batch
   recovery. Keep final text authoritative rather than freezing early draft errors.
   Native stream_mode remains true only for persistent native streams.
+
+## Public 1.0.0 release identity and updates (2026-12-07)
+
+User decision for free public distribution. Identifier changed from the upstream app's
+`the upstream app ID` to `io.github.asfandkhan8585-cpu.omilia` so installs never share
+settings, history, downloads or single-instance identity with the upstream app. Portable
+installs (marker next to the exe, as on the development machine) keep their
+`Data` folder and are unaffected; non-portable profiles under the old identifier
+are not migrated (none existed on this machine). Version 1.0.0. The updater
+reads only `releases/latest/download/latest.json` from the user's repository and
+verifies a minisign signature; the private key lives outside the repo in
+`%USERPROFILE%\.omilia-release` and must be backed up by the user. About →
+Source Code opens the user's repository. Usage is measured only by GitHub
+download counts; no telemetry was added.

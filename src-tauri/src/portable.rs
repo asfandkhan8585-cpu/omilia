@@ -121,7 +121,7 @@ fn is_valid_portable_marker(path: &std::path::Path) -> bool {
     std::fs::read_to_string(path)
         .map(|s| {
             let marker = s.trim();
-            marker.starts_with("Omilia Portable Mode") || marker.starts_with("Handy Portable Mode")
+            marker.starts_with("Omilia Portable Mode")
         })
         .unwrap_or(false)
 }
@@ -130,14 +130,6 @@ fn is_valid_portable_marker(path: &std::path::Path) -> bool {
 mod tests {
     use super::*;
     use std::io::Write;
-
-    #[test]
-    fn legacy_portable_marker_keeps_existing_profile_enabled() {
-        let dir = tempfile::tempdir().unwrap();
-        let marker = dir.path().join("portable");
-        std::fs::write(&marker, "Handy Portable Mode\n").unwrap();
-        assert!(is_valid_portable_marker(&marker));
-    }
 
     #[test]
     fn test_valid_magic_string_enables_portable() {

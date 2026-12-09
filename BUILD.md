@@ -144,8 +144,8 @@ After installing the final bundle at `/Applications/Omilia.app`, quit Omilia, cl
 stale Accessibility record, then reopen it:
 
 ```bash
-osascript -e 'tell application id "com.pais.handy" to quit' || true
-tccutil reset Accessibility com.pais.handy
+osascript -e 'tell application id "io.github.asfandkhan8585-cpu.omilia" to quit' || true
+tccutil reset Accessibility io.github.asfandkhan8585-cpu.omilia
 open /Applications/Omilia.app
 ```
 
@@ -162,9 +162,6 @@ codesign -dr - /Applications/Omilia.app 2>&1
 
 An ad-hoc requirement contains a `cdhash`; a changed requirement confirms the rebuild is
 not covered by the old grant. The reset procedure does not require this check.
-
-See [issue #1618](https://github.com/cjpais/Handy/issues/1618) for the related onboarding
-and stale-permission report.
 
 ### AppImage build fails on Arch / rolling-release distros
 
