@@ -1,5 +1,20 @@
 # Progress
 
+## Current checkpoint - Omilia 1.0.2 release (2026-12-09)
+
+New-user defaults: setup recommends Parakeet V3 (catalog.ts picksFor; More
+accurate kept only if it beats V3; V3 also rank 1 in OMILIA_RANKING), setup
+demo pill uses the real SiriWave, fresh settings default to overlay Top and
+theme Light (stored user choices unchanged). Gate PASS 488 Rust, Clippy, fmt,
+tsc, lint, prettier. Setup screens screenshotted from an isolated portable
+copy via WebView2 CDP (.tools/tmp/setup-check.mjs, pill-check.mjs; shots in
+.tools/tmp/setup-check/shots): Recommended = Parakeet TDT 0.6B v3, demo wave
+painted. Top/Light defaults were not screenshotted (built after the capture).
+Release: snapshot 51b5e300 on origin/main, tag v1.0.2, installer 13,520,238 B
+SHA256 94b3d569..., .sig, latest.json (feed serves 1.0.2). v1.0.1 release and
+tag deleted. Installed silently over %LOCALAPPDATA%\Omilia (1.0.2), relaunched,
+main window visible, no ERROR/WARN in the log.
+
 ## Current checkpoint - Omilia 1.0.1 release (2026-12-09)
 
 Double-tap bug: installed 1.0.0 log showed a quick Alt double-tap's four edges
