@@ -1,5 +1,38 @@
 # Omilia changelog
 
+## Omilia 1.0.1 - 2026-12-09
+
+- Double-tapping the hotkey now really keeps recording hands-free. In 1.0.0
+  the mic start (300-800 ms) delayed the key events, so a quick double-tap
+  looked like a long hold and stopped the recording straight away.
+- Includes the fast continuous speech cut and the silent microphone warning.
+
+## Silent microphone warning - 2026-12-09
+
+- If the microphone sends pure digital silence for a second or more mid-take,
+  the text is still pasted and a "Microphone Went Silent" warning explains
+  that words may be missing.
+
+## Fast continuous speech - 2026-12-08
+
+- Long dictation without pauses now finishes about as fast as paused speech:
+  after 8 s without a cut, a short gap between words also ends a window.
+
+## Hands-free double-tap and overlay appearance - 2026-12-07
+
+- Double-tap the dictation hotkey to keep recording hands-free; press once
+  more to stop. Holds and single taps behave as before.
+- Settings > Overlay Appearance: Glass (default) or Transparent.
+
+## Instant release for live batch models - 2026-12-07
+
+- Cut live preview windows at pauses the speech detector finds, so real
+  microphone noise no longer prevents clean phrase boundaries.
+- If live text can't be trusted, re-decode only the audio after the last
+  confirmed pause instead of the whole recording.
+- A breath or click before speaking no longer forces full re-transcription.
+- Details and measurements: docs/INSTANT_RELEASE.md.
+
 ## Startup noise and Granite preview continuity - 2026-11-16
 
 - Confirm sustained speech before starting preview ASR; retain softer words
@@ -10,6 +43,7 @@
   keep raw capture, readiness, Qwen routing and stored preferences intact.
 - Current validation/install/manual limits: PROGRESS.md and GRANITE_CONTINUITY.md.
 
+
 ## Silence hallucination guard - 2026-11-16
 
 - Observe new speech before scheduling incremental previews; quiet intervals
@@ -18,6 +52,38 @@
   recording/recovery audio. Reuse the selected local VAD backend; fail open on
   detector errors. Keep Qwen release-only and native streaming routes.
 - Verification and physical-check limits: docs/PROGRESS.md, SILENCE_GUARD.md.
+
+
+## Omilia naming and unused-code cleanup - 2026-11-16
+
+- Rename owned package/library, keyboard adapter/IPC, resource/log/recording
+  names and remaining product text; update README, build and instruction guides.
+- Keep old-profile, portable and launch compatibility; preserve real third-party
+  model/dependency identifiers and license notices. Disable the upstream update
+  channel and remove its signing identity from this build's configuration.
+- Remove8unused direct JS dependencies and unused Rust rdev,2unreferenced source
+  files,4obsolete sponsor assets and upstream funding metadata. Lockfiles/Nix
+  fetch metadata are pruned without introducing package versions.
+- Repair existing debug translation key parity using unchanged English fallback.
+  Exact checks, installation and Windows cache limits are in PROGRESS.md.
+
+## Translucent transcription overlay - 2026-11-16
+
+- Add themed glass surfaces, soft reflections and a restrained blue/cyan/violet
+  rim across live and compact transcription states.
+- Keep text upright/readable; wrap long tokens. Respect reduced motion,
+  reduced transparency and high-contrast settings, with filter/mask fallbacks.
+- Preserve native overlay placement/focus, actual recording readiness and
+  recognition behavior. Verification/install status: PROGRESS.md.
+
+## Release resources when closing - 2026-11-16
+
+- Closing the main window now quits Omilia through the existing Quit lifecycle,
+  releasing its microphone, models and background work. Previously it hid in
+  the tray. Minimize to keep dictation available.
+- Preserve existing worker EOF termination, including hung native inference.
+  No model, recognition, dependency or stored preference changes. Verification
+  and desktop-runtime limits are recorded in PROGRESS.md.
 
 ## Keep long dictation previews running - 2026-11-16
 
@@ -39,6 +105,30 @@
 - Preserve macOS/headset lifecycle and recover cleanly from replay errors.
 - Verify443 Rust/17 Node/full feature gate; install checked primary789009e3... .
 - Settings bytes unchanged; physical Alt/mic/paste remain pending. PROGRESS.md.
+
+## Immediate Alt capture configuration - 2026-11-15
+
+- Enable existing warm microphone mode for this portable installation to move
+  device opening from Alt press to app startup; preserve all other settings.
+- Keep true first-audio readiness, Qwen release-only ASR and other live paths.
+- No application source/binary change or rebuild; verification: PROGRESS.md.
+
+## Qwen transcription after release - 2026-11-15
+
+- Qwen3-ASR records while the hotkey is held and uses normal batch decoding
+  after release; keep all other models' live behavior.
+- Match loaded architecture, including both Qwen sizes/custom quantizations;
+  preserve Canary-Qwen, decoder defaults and user settings.
+- Keep complete Qwen primary batch audio; retain capped recovery for live models.
+- Automated verification/build and physical-test status: PROGRESS.md.
+- Installed checked build49d7a991...;435Rust/17Node checks pass. Commit9186e121;
+  physical Alt/mic/paste validation remains pending. Nothing pushed.
+
+## Developer Dictation investigation - 2026-11-15
+
+Source/license access blocked before implementation. Saved integration findings
+and resume requirements in DEVELOPER_DICTATION.md. No application behavior or
+installed executable changed; Developer Dictation is not implemented.
 
 ## Reduce recording-start work - 2026-11-15
 

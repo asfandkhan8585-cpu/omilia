@@ -1,11 +1,150 @@
 # Progress
 
+## Current checkpoint - Omilia 1.0.1 release (2026-12-09)
+
+Double-tap bug: installed 1.0.0 log showed a quick Alt double-tap's four edges
+all dequeued after start() (300-800 ms, coordinator thread blocked), timed with
+Instant::now(), so the tap read as a ~340 ms hold (> 300 ms) and stopped.
+Fix 7038763f (coordinator
+loop judges inputs by observed_at; expire_grace_before resolves a lapsed
+release first) + regression test. cargo fmt/Clippy -D warnings/test PASS (488).
+Frontend checks not rerun (no frontend change). Version 1.0.1 commit; public
+snapshot 87a78c9f pushed to origin/main, tag v1.0.1, release with installer
+(13,522,131 B, SHA256 543c9996...), .sig, latest.json. Release v1.0.0 and its
+tag deleted; latest.json URL serves 1.0.1 and the installed app's updater
+reads it. Installed silently over %LOCALAPPDATA%\Omilia (now 1.0.1), launched,
+window visible. Old 1.0.0 installers removed from target/release/bundle/nsis.
+Physical double-tap on installed 1.0.1 confirmed working by the user (2026-12-09).
+
+## Current checkpoint - silent microphone warning (2026-12-09)
+
+Physical 49 s take (history 223, omilia-1796756992.wav) lost its last ~13 s:
+the WAV is exact digital zero from 36 s (patches from 28 s), 58 xruns; VAD saw
+no speech so release pasted partial text silently. Device/driver cause
+(suspected Intel SST / Windows audio enhancements), same as the Nov Granite
+zero tail. Commit (see git log, "warn when the microphone goes digitally
+silent"): actions.rs signal_lost() = >= 1 s of exact zeros after first nonzero
+sample; raises new Warning NoticeCode::MicSignalLost after a successful paste
+(takes priority over PostProcessFailed). en + 25 locales carry English text.
+Full gate PASS 487 Rust / 17 Node / 3 fixtures, fmt, Clippy, lint, TS,
+translations. Frontend dist rebuilt; bindings.ts regenerated at launch and
+identical to the hand edit. Installed primary 6d24c46e...; previous ea7866ec...
+at .tools/retired-builds/omilia-before-micsilent-ea7866ec.exe; settings hash
+unchanged. Relaunched, window visible.
+UNVERIFIED: live f32 zeros assumed exact (the WAV is int16); warning not yet
+seen on a real dropout. NEXT ACTION: user disables audio enhancements/Voice
+Clarity, retests long takes plugged in; read latency log + check WAVs for zeros.
+
+## Current checkpoint - release-speed investigation, no code change (2026-12-08)
+
+User asked for step 1 only (no duplicate decode at release) with zero quality
+cost. Physical take 3 (14.7 s): release arrived while a 6.7 s unsealed preview
+was decoding (1.47 s), then the final re-decoded the same window (1.35 s) = 2.3 s.
+Findings: (a) cancel kills the worker (supervisor.rs cancel) so aborting the
+preview costs a model reload; (b) decoding only the tail after the preview means
+splicing at a non-pause point = quality risk, rejected; (c) reusing the preview
+when it already covers the final end already happens (request_voiced returns
+None). Thread sweep 4/6/8/12 (temporary override, reverted): identical text, no
+reliable gain over the default 8 (min(hw,8)); 12 is 2-3x slower. Laptop was on
+battery at 21% (Balanced plan); 7 s decodes 0.8-1.5 s, 30 s 3.9-6.0 s, so
+throttling dominates. Installed build unchanged (ea7866ec...).
+NEXT ACTION: user re-tests plugged in. Optional near-lossless idea, not done
+(user declined any quality risk): finalize from the in-flight preview when it
+already covers all VAD speech, skipping only part of the 0.5 s non-speech tail.
+
+## Current checkpoint - fast continuous speech cut (2026-12-08)
+
+Branch `perf-instant-release`. activity.rs: after 8 s of speech without a cut, a
+>= 96 ms detector gap is a cut (was only >= 320 ms). Full gate
+`scripts/check.ps1 -SherpaStreaming` PASS: 486 Rust / 17 Node / 3 fixtures, fmt,
+Clippy, lint, TS. Paced Parakeet on a pause-free 46 s clip: 5204/1812 -> 651/749 ms,
+exact text. Trade-off: the trailing "Mm-hmm" filler in real-joined is now dropped
+(4/4 runs vs 1/3 before). Numbers and limits: docs/INSTANT_RELEASE.md.
+Code commit 5f080679. Installed with user approval: primary target/debug/omilia.exe
+SHA256 ea7866ec...; previous 61e28058... at
+.tools/retired-builds/omilia-before-shortgap-61e28058.exe. Launcher CheckOnly
+PASS; settings_store.json hash unchanged (d5c2095d...). This build also carries
+the 1.0.0 identity commit 7d789b97 (first install of it as the dev primary).
+NEXT ACTION: user dictates long, fast takes and judges release delay (physical, unverified).
+
+## Current checkpoint - public 1.0.0 release (2026-12-07)
+
+Identifier io.github.asfandkhan8585-cpu.omilia, version 1.0.0 (tauri.conf,
+Cargo.toml/lock, package.json), updater endpoint = user's GitHub latest.json with
+a new minisign key (%USERPROFILE%\.omilia-release, outside git), About links to
+the user's repo. tsc/lint/prettier PASS. Release NSIS built locally with
+.tools/tmp/wispr/release-build.ps1 (VC++ CRT/OpenMP staged, sherpa-streaming
+as tested). Repo made public by the user. 7d789b97 (local) = About source button removed
+(26 locales), main-build/nix-check workflows removed (need Apple cert/Cachix),
+.prettierignore covers docs/fixtures. Pushed as snapshot fe1efd60 on origin/main
+(public-main). Release v1.0.0 published: Omilia_1.0.0_x64-setup.exe (13,530,305 B),
+.sig and latest.json; both public URLs return 200. Signing was done with
+`tauri signer sign -p ""` from bash because PowerShell drops empty env vars.
+Installer not yet run on a clean machine; CI for fe1efd60 had not started.
+
+## Current checkpoint - Siri-style recording animation (2026-12-07)
+
+b867c7b0: SiriWave.tsx canvas ribbons replace the bar meter (grey line while
+arming, reduced-motion freezes phase, additive glow on dark cards / multiply
+on light); Transparent appearance is now a dark smoked HUD (64%) with light
+text after the user found it unreadable. Edge render of the actual component
+(.tools/tmp/verify-siri.mjs): 16 cases fit, no row overflow, no page errors,
+reduced-transparency solid; screenshots reviewed. tsc/lint/prettier PASS on
+changed files; no Rust change. Installed primary 61e28058... by moving the
+running 0a9415c4... to .tools/retired-builds/omilia-before-siri-0a9415c4.exe;
+the running session keeps the old build until restarted. Settings unchanged.
+NEXT ACTION: user restarts Omilia and judges the animation/readability.
+
+## Current checkpoint - hands-free double-tap and overlay appearance (2026-12-07)
+
+Branch `perf-instant-release`: 5ec83358 (double-tap, transcription_coordinator.rs)
+and 3d8961a5 (OverlayAppearance glass|clear setting, command, overlay CSS,
+Settings dropdown; 25 non-English locales carry English strings). No push.
+Full gate PASS 485 Rust / 17 Node / 3 fixtures, fmt, Clippy, lint, TS,
+translations. Frontend dist rebuilt; bindings regenerated by the debug exe and
+byte-identical to the committed file. Installed primary 0a9415c4...; previous
+b55ce3cb... at .tools/retired-builds/omilia-before-handsfree-b55ce3cb.exe.
+Launcher CheckOnly PASS; settings hash unchanged.
+Build note: the build script copies DLLs into target/debug, so any build
+fails with os error 32 while Omilia is running; ask the user to close it.
+NEXT ACTION: user tries double-tap and Transparent overlay (physical, unverified).
+
+## Current checkpoint - instant release (2026-12-07)
+
+Branch `perf-instant-release` from 8d0d86b6. Code commit d0dde505; 54a85017
+restores THIRD_PARTY_NOTICES.md that d0dde505 swept in from the user's
+pre-existing staged deletion (that staged deletion and the LICENSE edit are
+the user's own uncommitted changes and are left as found; the upstream MIT
+copyright line should be kept). No push.
+
+Problem: a real 53 s noisy take waited 8.6 s after release (full
+re-transcription). Fix and evidence: docs/INSTANT_RELEASE.md.
+Full gate `scripts/check.ps1 -SherpaStreaming` PASS: 483 Rust / 17 Node /
+3 fixtures, fmt, Clippy, lint, TS. Explicit Silero test PASS.
+Paced Parakeet: noisy 60 s 8600 -> 481-497 ms, noisy 30 s 794 -> ~490 ms,
+no full re-transcription on any clip; standard fixtures unchanged.
+Installed: target/debug/omilia.exe SHA256 b55ce3cb...; previous 53eb070f...
+backed up as .tools/retired-builds/omilia-before-instant-release-53eb070f.exe.
+This build also contains the previously validated Granite fix (69d70496).
+Launcher CheckOnly PASS; settings_store.json hash unchanged.
+Bench scripts/clips (local only, include user's recordings): .tools/tmp/wispr/.
+
+Physical use 2026-12-07 (user: "things are looking good"), from latency log:
+short 1.4-2.8 s takes 0.49-0.81 s release-to-paste; 24 s take 0.33 s; three
+speech-free takes skipped in ~0.13 s; 67 s take 1.82 s with no recovery: its
+last 16.3 s had no >=320 ms pause, so release decoded that whole stretch.
+
+NEXT ACTION: optional, if user wants: when a window passes ~8 s with no
+320 ms pause, cut at its longest shorter gap (>=160 ms) to bound fast
+continuous speech; re-run .tools/tmp/wispr bench + accuracy before install.
+
 ## Current checkpoint - startup noise and Granite continuity (2026-11-16)
 
 Source/checks/candidate validation DONE; installation awaits app close on
 `fix-startup-noise-granite-continuity`, base8ed7df73; resume
 branch/log/installed53eb070f... match prior checkpoint. Preserve inherited dirty
-context/evidence. User reports startup "Thank you" and occasional Granite stops,
+context/evidence. Implementation/evidence commit69d70496; no push.
+User reports startup "Thank you" and occasional Granite stops,
 requests microphone remain live throughout recording.
 
 Confirmed runtime session6:6.14s raw captured to release, only1preview at~1.2s,
@@ -148,10 +287,13 @@ NEXT ACTION: once the user closes Omilia, run .tools/tmp/install-granite.ps1,
 verify primary1a9a0057.../settings unchanged/backup53eb070f..., launcherCheckOnly,
 record installation and commit scopedtask changes. No user-recording interruption.
 
+
 ## Current checkpoint - silence hallucination guard (2026-11-16)
 
 Source/checks/build/install DONE-PENDING-PHYSICAL-MANUAL on `fix-silence-hallucinations`, base fc25d37f. Resume branch/log
 matched prior naming checkpoint. Inherited dirty context/evidence preserved.
+Implementation/evidence commit8ed7df73; no push. Only this task's context
+additions were staged; inherited dirty hunks remain intact.
 User requests root-cause identification, planning, focused fix and regression
 verification without breaking existing behavior.
 
@@ -259,6 +401,298 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 NEXT ACTION: open Start Omilia.cmd normally and verify physical Alt/silence,
 soft speech,15s pause/resume, release and paste using docs/SILENCE_GUARD.md.
 No physical/visible-launch claim is inferred from headless fixture checks.
+
+
+## Current checkpoint - Omilia naming and unused-code audit (2026-11-16)
+
+Source/checks/clean build/install DONE-PENDING-PHYSICAL-MANUAL on
+`refactor-omilia-naming-cleanup`, base71f4ef07. Resume status
+matches; inherited dirty context/evidence preserved. Implementation/docs/audit
+commitfc25d37f; nothing pushed. Current context updates
+remain alongside inherited dirty documents without committing their prior hunks.
+User authorizes replacing product naming throughout the software and deleting only proven-unused items,
+without breaking existing functionality, plus documentation updates.
+
+Planned deletions, all inside app/: src/components/ui/Badge.tsx and
+src/components/settings/models/index.ts (no incoming source references/barrels
+or dynamic loader); sponsor-images/boltai.jpg, cantydigital.png, epicenter.png
+and wordcab.png only after removing obsolete upstream sponsor README markup
+and confirming no other references. No recursive/cache/model/user-data deletion.
+Planned moves: src-tauri/src/shortcut/handy_keys.rs to native_keys.rs;
+src-tauri/resources/handy.png and handy_warning.png to omilia.png and
+omilia_warning.png, with every live consumer updated together.
+
+Independent read-only audit confirms unused direct JS dependencies:
+@tauri-apps/plugin-autostart, plugin-clipboard-manager, plugin-global-shortcut,
+plugin-sql, plugin-store, zod; dev @types/react-select (stub) and
+@typescript-eslint/eslint-plugin (unused by config). Native plugins remain.
+Rust rdev is unused, including platform/build sources. Remove only these.
+Keep actual keyboard/audio engines, model/catalog dependencies, release-note
+images, active Omilia logo wrappers and all legal attribution.
+
+Required exceptions: canonical third-party package/model/source identifiers;
+the persisted application ID and legacy read aliases must remain compatible.
+No mass replacement of model download URLs, user data or historical evidence.
+Also delete app/.github/FUNDING.yml: it contains only upstream personal donation
+accounts and is not required attribution, application code or build metadata.
+Generated asset cleanup: build fresh output under app/.tools/tmp/naming-dist-clean
+and delete only stale generated files under app/dist that are absent from that
+fresh complete output. Resolve both paths inside app; reject symlinks. Required
+public assets are regenerated/copied from source. No Data/, model, recording,
+source, .git or reference path is a deletion target. Save an exact stale-file
+manifest in docs/evidence/naming-stale-assets.json before deletion. Embed the
+fresh output directly so permission-blocked cached files cannot enter the binary.
+Generated dependency-directory cleanup may remove only these paths under
+app/node_modules if their packages are absent from the new lockfile:
+@tauri-apps/plugin-autostart, @tauri-apps/plugin-clipboard-manager,
+@tauri-apps/plugin-global-shortcut, @tauri-apps/plugin-sql,
+@tauri-apps/plugin-store, @types/react-select, @typescript-eslint/type-utils
+and @typescript-eslint/utils. Resolve/verify every target inside app first.
+These are package-cache directories, never model/profile data. Bun's first
+offline prune reported EPERM for them while still writing the updated lock.
+DONE: owned product/package/library, native keyboard adapter/IPC, system-language
+injection, recording/log/resource names, UI/release-note prose and build/Nix names
+updated. Actual bindings regenerated with matching native_keys commands/types.
+Legacy serde/marker/localStorage/environment/Nix aliases preserve existing data;
+stable OS application ID and canonical external dependency/model/source IDs remain.
+Upstream update endpoint/key/signing identity removed; checks lock with no feed.
+README rewritten for actual Omilia distribution; manual, build/contribution and
+agent/context/notice documents updated. LICENSE byte/text unchanged.
+
+Independent audit removed8direct JS deps,1unused Rust rdev dependency,2unreferenced
+source files,4sponsor assets and upstream funding metadata. JS graph431->420,
+Cargo852->825; no external dependency versions added. Nix fetch entries/hash
+synced from the unchanged remaining lock metadata.8stale package-cache directory
+deletions denied by Windows; no ACL changes/escalation attempted. Exact failures:
+docs/evidence/naming-package-directory-cleanup.json. No model/user-data deletion.
+
+Review corrections: legacy executable detection restored; actual external
+Cachix/repository names preserved; Nix old option/package aliases added; renamed
+synthetic cache folder restored to match canonical provider expectations. Initial
+full gate failed that one test (452pass/1fail), retained naming-suite-initial.txt.
+Final independent full gate PASS453Rust/0failed/18ignored,17Node,3fixtures,fmt,
+Clippy-Dwarnings,lint,TypeScript. Independent reviewer: No remaining functional
+findings. Generated comment/type whitespace corrected by moving enum docs,
+followed by final cargo check16.15s and regenerated bindings/TypeScript PASS.
+
+Translation check initially exposed inherited16debug-latency keys missing in
+each25locale; filled only missing keys with unchanged runtime English fallback.
+All25locale key-parity, catalog and model-language checks now PASS. No claim of
+new translations.21actual-component browser/layout +5legacy-storage checks PASS;
+5isolated launcher routing checks PASS (native launch mocked there).
+Selected Parakeet synthetic5s before/candidate/installed text identical51chars,
+all exit0; settings unchanged. Hung renamed worker exits0 in21.0386ms after EOF.
+No microphone/hotkey/native UI/paste or cross-platform hardware result inferred.
+
+Clean production frontend build PASS13.66s. Deleted17stale generated files after
+writing exact inventory; copied13fresh complete output files back to dist.
+Embedded this identical clean output via process-local TAURI_CONFIG.frontendDist
+override (no permanent config path change). Final native build PASS55.86s.
+Installed target/debug/omilia.exe59,905,024bytes, Omilia product metadata;
+SHA256911458b038fb5f6635f48b7b3bb74d8c1c06ceb2089f9825a35a9c6d442bf3a4.
+Before61,817,856bytes;1,912,832bytes smaller. Verified prior28a88abf... executable
+backup retained. Portable marker normalized to Omilia Portable Mode with old
+bytes backed up; Data/ location unchanged. Launcher CheckOnly/help/native
+headless initialization/final fixture PASS; original manual-readiness bytes
+restored. Final app/worker count0. Settings SHA256 remains:
+f39122e332c93e964e1a920217f0ea0ee43eba4897e1afe8d6f5eb1e9bde6d6e.
+
+Tooling limits: first native smoke omitted launcher's HF_HOME; hf-hub could not
+find the managed account's global cache. Retained failure log and reran with the
+normal launcher environment; all final native checks passed. Bundled Playwright
+Chromium missing; isolated installed Edge used without download. CLI review
+attempted but codex unavailable; no CLI-review pass claimed. Actual Nix evaluation
+not available on Windows; alias API verified from official nixpkgs source.
+Broad formatter's unrelated changes to initially clean files were reverted;
+only intended source edits remain. No push; inherited dirty context preserved.
+
+Final full gate tail:
+```text
+tests 17
+suites 0
+pass 17
+fail 0
+cancelled 0
+skipped 0
+todo 0
+duration_ms 176.9861
+PASS synthetic-05s: PCM16 mono 16000 Hz, 80000 samples, 5000 ms, signal present, padding and SHA256 verified
+PASS synthetic-30s: PCM16 mono 16000 Hz, 480000 samples, 30000 ms, signal present, padding and SHA256 verified
+PASS synthetic-60s: PCM16 mono 16000 Hz, 960000 samples, 60000 ms, signal present, padding and SHA256 verified
+PASS: Omilia checks
+```
+
+Final worker tail:
+```text
+running 1 test
+test engine_supervisor::supervisor::tests::hung_worker_exits_when_stdin_closes ... hung worker exited 21.0386ms after stdin closed: exit code: 0
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 470 filtered out; finished in 3.99s
+```
+
+Five-line diff: owned names Omilia; compatible old reads; audited dead code/deps
+removed; clean asset graph embedded; current docs/evidence updated.
+Evidence and exact exceptions: docs/NAMING_CLEANUP.md and
+docs/evidence/naming-installation.json plus naming-* local logs/JSON.
+NEXT ACTION: open Start Omilia.cmd normally and perform existing physical
+microphone/Alt/paste/close/overlay checks. Runtime/non-Windows manual gates remain
+explicit. No user action is required for the harmless permission-blocked caches.
+
+## Current checkpoint - translucent transcription overlay (2026-11-16)
+
+Source/checks/build/install DONE-PENDING-NATIVE-VISUAL on
+`feat-glass-transcription-overlay`, base1f6021b3. Resume status
+matched; inherited dirty context/evidence preserved. Implementation/manual/
+preview/evidence commit71f4ef07; nothing pushed. User asks for clean/robust
+translucent transcription UI inspired by Cluely, Apple's liquid glass and Siri.
+Existing native window is transparent, but the CSS fill was98% opaque. Change
+only RecordingOverlay.css and two data-activity attributes in the component:
+78% theme tint, static reflected light, masked cyan/blue/violet rim, inset
+highlights, rounded live panel, upright text/long-token wrapping. Native window
+geometry, focus, model routing, actual recording readiness and settings unchanged.
+No new dependency, timer, canvas, GPU shader or continuous decoration animation.
+
+Reduced-motion removes CSS animations/transitions; reduced-transparency uses a
+solid themed surface and no blur; forced colors remove decoration. Unsupported
+CSS masks hide the decorative rim; unsupported backdrop filter uses stronger
+tint. CSS backdrop blur cannot be claimed to blur outside a native WebView.
+Theme-tinted sheen replaces initial fixed-white sheen after review identified
+potential dark-on-white contrast risk. White now only supplies edge highlights.
+
+Visual QA actual component with official Tauri event/IPC mocks in local Edge:
+PASS21 cases, no page errors or horizontal/row/native-bounds overflow. Includes
+light/dark/opposite/pure white/black backgrounds, compact/arming/working/loading/
+notice/live states, long unbroken text, top/bottom,150/200% zoom,RTL, reduced
+motion/transparency, forced colors and transparent document. Cancel invokes
+cancel_operation; hide unmounts the card. Screenshots inspected. This is browser
+rendering evidence, not a live microphone/native compositor or CPU benchmark.
+Evidence: docs/evidence/glass-overlay-visual.json and .txt; ignored QA harness
+and screenshots under .tools/tmp/glass-*. Native app/worker count initially0;
+settings SHA256f39122e332c93e964e1a920217f0ea0ee43eba4897e1afe8d6f5eb1e9bde6d6e.
+Final independent full offline gate PASS449 Rust/0failed/18ignored,17 Node,
+3 fixture checks,fmt/Clippy-Dwarnings/lint/TypeScript. Test phase1m05s; Rust
+runtime1.66s. Full output: docs/evidence/glass-overlay-suite.txt.
+Independent read-only reviewer: No remaining findings after tint correction.
+
+QA tooling deviations: bundled Playwright Chromium is absent; used installed
+Edge without download. Vite dev dependency discovery hit restricted ancestor
+paths; built only the QA entry with envDir:false and served that static output.
+No .env read, dependency download, app-data or user preference change.
+
+Production frontend build PASS18.32s using existing .tools/tmp/build-blue-ui.mjs
+(configFile:false,envDir:false, same React/Tailwind/aliases/main+overlay entries).
+The standard no-env helper failed loading vite.config.ts due restricted ancestor
+traversal, before that successful equivalent build. Existing large-chunk warning
+remains; no unrelated bundling refactor. Native embedded-UI build PASS2m18s;
+installed61,817,856bytes, Omilia metadata/help and launcher CheckOnly PASS.
+Primary SHA25628a88abfa1563bef11e6ecd1a3f112b54f49fad787b9c9407eedb3821382329d.
+Prior648aceb6... build backed up/verified in .tools/retired-builds. Original
+manual-readiness.json bytes restored; settings hash identical; app/worker count0.
+No dependencies, models,preferences or native Rust source changed.
+CLI review attempted but codex command unavailable; no CLI review pass claimed.
+Installation evidence: docs/evidence/glass-overlay-installation.json. Previews:
+glass-overlay-{light,dark}.png. Details: docs/GLASS_OVERLAY.md.
+
+Full gate tail:
+```text
+tests 17
+suites 0
+pass 17
+fail 0
+cancelled 0
+skipped 0
+todo 0
+duration_ms 183.1412
+PASS synthetic-05s: PCM16 mono 16000 Hz, 80000 samples, 5000 ms, signal present, padding and SHA256 verified
+PASS synthetic-30s: PCM16 mono 16000 Hz, 480000 samples, 30000 ms, signal present, padding and SHA256 verified
+PASS synthetic-60s: PCM16 mono 16000 Hz, 960000 samples, 60000 ms, signal present, padding and SHA256 verified
+PASS: Omilia checks
+```
+
+Five-line diff: themed translucent material; static reflected rim/highlights;
+upright wrapping text; accessibility/filter fallbacks; activity styling only.
+Inherited dirty context stays separate from implementation/evidence commit.
+
+NEXT ACTION: open normal Start Omilia.cmd and visually inspect real dictation
+overlay over light/dark desktop applications, including cancel and top/bottom
+placement. Live microphone/native compositor/CPU performance remains unverified;
+no native blur guarantee or hardware pass is inferred from browser QA. No push.
+
+## Current checkpoint - release resources on close (2026-11-16)
+
+Source/checks/build/install DONE-PENDING-DESKTOP-CLOSE on
+`fix-exit-on-window-close`, base62fae12b. Prior continuity
+checkpoint/history matches. Preserved all inherited dirty context/evidence.
+Implementation/manual/evidence commit1f6021b3; nothing pushed. Context updates
+remain alongside the inherited dirty documents without committing their hunks.
+User asks to verify no model/background work consumes CPU/RAM after closing,
+and make changes only if necessary. Confirmed CloseRequested previously called
+prevent_close + hide, leaving the whole app running. Main-window close now calls
+the existing tray Quit/app.exit(0) path; secondary windows do not quit the app.
+Minimize remains the way to keep dictation active. No inference, microphone
+preference, model selection or dependency change. Manual updated.
+
+Existing worker stdin EOF invokes libc::_exit from its dedicated reader thread,
+including when native inference is hung. Keep this cleanup rather than adding a
+blocking model unload on exit. Independent read-only reviewer: No findings.
+Cargo check --offline --features sherpa-streaming PASS24.58s; evidence:
+docs/evidence/shutdown-cargo-check.txt. First shell invocation misclassified
+Cargo warning stderr as a PowerShell exception; corrected using cmd redirection.
+
+Desktop verification pending: sky.launch_app did not expose a targetable window;
+explicit managed launch started only the single-instance message window, no
+usable main UI. Stopped only our process25756 after checking its exact path.
+No real close-button/runtime-UI pass claimed. Initial app process count0.
+Settings initial/current SHA256f39122e332c93e964e1a920217f0ea0ee43eba4897e1afe8d6f5eb1e9bde6d6e.
+Installed baseline SHA256328396608f9f0d877386448a296f894256c4b3e2b2e8472be6d54c5c3bc49961.
+
+Independent tester full offline gate PASS:449 Rust/0failed/18ignored,17 Node,
+3 fixtures, fmt, Clippy-Dwarnings, lint and TypeScript. Existing ignored hung
+worker EOF test PASS against baseline: exit0 in21.0413ms. Embedded-UI primary
+build PASS1m00s with sherpa-streaming,tauri/custom-protocol. Installed binary
+61,813,760 bytes, Omilia product/description, SHA256:
+648aceb6d9e7043ff9ee13bfcf91d08857590ba7a0604fb059574dedf8eb4ef5.
+Previous32839660... bytes verified/backed up inside .tools/retired-builds.
+Same ignored test rerun against installed worker PASS: exit0 in21.1313ms.
+Launcher CheckOnly/help PASS; original manual-readiness.json bytes restored.
+Final app/worker process count0; settings SHA256 identical to initial.
+CLI review attempted; command unavailable (not recognized), no CLI pass claimed.
+Independent read-only reviewer No findings; details in docs/SHUTDOWN.md and
+docs/evidence/shutdown-verification.json. Existing raw logs retained locally.
+
+Five-line diff: main CloseRequested exits; remove hide/prevent behavior;
+secondary windows unaffected; manual explains minimize/close; save evidence.
+Inherited dirty context/evidence is preserved separately from the source commit.
+No dependency, model file or preference changed; no push.
+
+Final full gate tail:
+```text
+tests 17
+suites 0
+pass 17
+fail 0
+cancelled 0
+skipped 0
+todo 0
+duration_ms 125.2228
+PASS synthetic-05s: PCM16 mono 16000 Hz, 80000 samples, 5000 ms, signal present, padding and SHA256 verified
+PASS synthetic-30s: PCM16 mono 16000 Hz, 480000 samples, 30000 ms, signal present, padding and SHA256 verified
+PASS synthetic-60s: PCM16 mono 16000 Hz, 960000 samples, 60000 ms, signal present, padding and SHA256 verified
+PASS: Omilia checks
+```
+
+Installed worker shutdown tail:
+```text
+running 1 test
+test engine_supervisor::supervisor::tests::hung_worker_exits_when_stdin_closes ... hung worker exited 21.1313ms after stdin closed: exit code: 0
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 466 filtered out; finished in 3.43s
+```
+
+NEXT ACTION: open normal Start Omilia.cmd on the user desktop, click the main
+window Close button and verify the app/model worker disappears from Task Manager.
+This physical desktop step remains UNVERIFIED because no usable main UI was
+exposed in the managed session. Minimize to retain dictation while running.
 
 ## Current checkpoint - long dictation continuity (2026-11-16)
 
@@ -441,7 +875,189 @@ warning: handy@0.10.0: Staged 12 transcribe-cpp runtime library file(s)
     Finished `dev` profile [unoptimized] target(s) in 1m 49s
 ```
 
-## Current checkpoint - recording start delay (2026-11-15)
+## Prior checkpoint - instant Alt capture configuration (2026-11-15)
+
+Configuration fix DONE; physical timing verification BLOCKED/PENDING on
+`fix-instant-alt-capture`, base9186e121. Local configuration/evidence commit:
+695d572f; nothing pushed. Actual one-key portable setting is local/ignored,
+not a new application-code default. New user wants the gray startup interval
+removed by beginning capture promptly on Alt press. Keep Qwen release-only ASR
+and every other model's live behavior. Preserve inherited dirty context files.
+
+Verified cause from existing technical logs: always_on=false, microphone opens
+on each press in0.870-1.168s, while settings/stream planning takes2.5-4.2ms.
+Read existing audio manager warm path rather than altering the readiness color.
+With Omilia closed, enabled existing always_on_microphone=false->true in the
+portable settings store. Strict JSON equality and single-token replacement
+assert every other byte/value unchanged. No source/executable/dependency change;
+installed Qwen build remains49d7a991... . Device now opens at app startup and
+stays open between takes. Recording/transcription remain hotkey controlled;
+blue/start chime still require real delivered audio. This current explicit user
+request authorizes warm mode, superseding prior leave-mode-unchanged guidance.
+
+Independent reviewer: No findings. Independent tester: no must-fix probe issues;
+capture mode/state semantics, exact recorder version/checksum and positive-sample/
+zero-drop requirements reviewed. Standalone ignored timing probe uses the app's
+existing handy-recorder0.1.0, default mic/mixed input matching current selection,
+512sample chunks. It counts samples/timing only; no audio retention/transcription.
+Cargo check PASS1m37s; build PASS48.12s. Probe run exited1 before capture:
+WASAPI microphone access denied in this execution session(OS -2147024891).
+No audio captured/retained/transcribed; no timing numbers claimed. No OS privacy
+settings changed/bypassed. No full app suite rerun for this
+one-boolean setting fix; previous Qwen source checks below remain historical.
+No physical Alt/overlay/paste result or zero-delay guarantee is claimed.
+Evidence: docs/INSTANT_ALT.md, docs/evidence/instant-alt-{setting,verification}.json,
+instant-alt-probe-check.txt and instant-alt-microphone-probe.txt. CLI review
+attempt exit1(codex unavailable); no CLI pass claimed. No app was launched.
+
+NEXT ACTION: reopen normal Start Omilia.cmd on the user desktop and verify
+Alt capture/blue cue while the device is warm. No source/binary rebuild needed.
+Physical Alt/UI timing remains pending; do not claim instant/zero latency from
+the blocked probe. Preserve Qwen release-only ASR and other live paths; no push.
+
+Probe output tail:
+```text
+   Compiling rustfft v6.4.1
+   Compiling windows-collections v0.3.2
+   Compiling windows-numerics v0.3.1
+   Compiling windows-future v0.3.2
+   Compiling windows v0.62.2
+   Compiling realfft v3.5.0
+   Compiling rubato v5.0.0
+   Compiling handy-cpal v0.18.2
+   Compiling handy-recorder v0.1.0
+   Compiling omilia-microphone-timing-probe v0.1.0 (C:\Users\User\PycharmProjects\omilia\app\.tools\instant-capture-probe)
+    Finished `dev` profile [unoptimized] target(s) in 48.12s
+     Running `target\debug\omilia-microphone-timing-probe.exe`
+probe failed: Microphone Array (Intel® Smart Sound Technology for Digital Microphones) (WASAPI) access was denied: microphone access is denied for desktop apps (Settings > Privacy & security > Microphone: "Microphone access", "Let apps access your microphone", and "Let desktop apps access your microphone" must all be on): Failed to build input stream: Failed to initialize audio client: Access is denied. (os error -2147024891)
+error: process didn't exit successfully: `target\debug\omilia-microphone-timing-probe.exe` (exit code: 1)
+```
+
+## Prior checkpoint - Qwen transcription after release (2026-11-15)
+
+Source/tests/candidate/real-model fixtures/local installation DONE on
+`fix-qwen-release-transcription`, base88801c73. Physical validation PENDING.
+Implementation/evidence commit:9186e121. Nothing pushed. Inherited dirty context/
+evidence files and Developer Dictation investigation remain outside the commit.
+New user instruction supersedes Developer Dictation work: Qwen alone should
+record while Alt is held and use normal batch decoding after release. Other
+models keep current live behavior. No persistent preference resets requested.
+Resume status/history match the prior checkpoint; preserve all inherited dirty
+context/evidence files and the untracked Developer Dictation investigation.
+
+Implemented small policy exception keyed by loaded `qwen3_asr` architecture,
+covering Qwen3-ASR0.6B/1.7B/custom quants. Do not match display names or the
+distinct Canary-Qwen family. LiveSession returns no live decoder for Qwen;
+existing release-time batch path handles the recorded audio. All other live
+branches and the normal batch settings/decoder defaults remain unchanged.
+Selected model, Alt binding, cleanup and paste/cancel remain unchanged.
+Reviewer caught a >5min regression with using only the live recovery buffer;
+Qwen now uses existing unfiltered full primary batch capture(Disabled VAD policy).
+Cold starts use the bounded existing GGUF metadata probe to choose capture
+without waiting for model initialization. Other live capture/recovery stays capped.
+Intentional batch routing
+uses the existing batch fallback contract(stream_mode=false,fallback_used=true).
+No new dependency or model. Final cargo check PASS(2m01s including build-lock
+wait). Independent reviewer: No remaining must-fix findings after complete
+Qwen primary capture and stable-loading-snapshot corrections. Existing arbitrary
+simultaneous model-switch/start is not claimed transactional. Tester corrected
+a missing-field schema in the new LoadedInfo fixture(no production failure);
+focused rerun PASS7policy/15sink. Full feature gate PASS435Rust/0failed/18ignored,
+17Node/0failed,3fixture integrity checks, fmt, Clippy-Dwarnings and frontend
+lint/TypeScript. Initial default-copy gate failed because running user's Omilia
+locks a DLL; retry bypassed only redundant bundle resource copying with process-
+local TAURI_CONFIG={"bundle":{"resources":[]}}. All12runtime/18resource files
+match installed copies by SHA256(qwen-release-runtime-integrity.json).
+Read-only reviewer accepted this local-build workaround; no installer/default-
+packaging pass claimed. Candidate build PASS2m28s,61,786,624bytes,
+SHA25649d7a991b3ec83f1aaa23bc47f33cc236c17799a396754d7147fe6185cff2e45.
+Omilia product metadata/help PASS. Temporary alias removed; manifest/lock no diff.
+Real paced synthetic Qwen1.7B Q8_0 CPU5/30s: zero partials,0/69word errors,
+exact normal-batch text; tails3648.69/17890.36ms. Whisper Tiny5s:3partials,
+first1672.75ms before release,0/8errors,517.69ms tail. No speedup claim.
+Assertions PASS; docs/evidence/qwen-release-verification.json and QWEN_RELEASE.md.
+No actual0.6B/GPU/physical hotkey/mic/paste test. User's running PID20804 remained
+untouched during validation; user continued after it exited. Verified no app
+process before installation. Backed up/verified old primary e2c7bc0b... under
+.tools/retired-builds/omilia-before-qwen-release-e2c7bc0b.exe, then installed the
+tested candidate. Primary hash matches49d7a991...; Omilia metadata/bytes and
+launcher -CheckOnly PASS. Preserved original manual-readiness.json bytes;
+new qwen-release-{installation,readiness}.json records this installation.
+No UI launched or hardware/paste/physical timing pass claimed. Optional final
+tester audit follow-up failed on tool usage limit; lead verified installation.
+Independent focused tester/code-review results above remain valid; no final
+independent installation-audit pass claimed.
+CLI review attempted: exit1,
+`codex` not recognized; qwen-release-cli-review.txt. No CLI-review pass claimed.
+
+NEXT ACTION: reopen normal Start Omilia.cmd and perform Qwen-specific and
+non-Qwen live checks in MANUAL_TESTS.md. Physical Alt/mic/focus/paste remain
+pending; do not repeat completed automated/build/install gates or infer a
+visible app launch. Preserve inherited dirty context/evidence. No push.
+
+Saved source-gate tail(qwen-release-suite.txt):
+```text
+test result: ok. 435 passed; 0 failed; 18 ignored; 0 measured; 0 filtered out; finished in 3.49s
+tests 17
+suites 0
+pass 17
+fail 0
+cancelled 0
+skipped 0
+todo 0
+duration_ms 219.4923
+PASS synthetic-05s: PCM16 mono 16000 Hz, 80000 samples, 5000 ms, signal present, padding and SHA256 verified
+PASS synthetic-30s: PCM16 mono 16000 Hz, 480000 samples, 30000 ms, signal present, padding and SHA256 verified
+PASS synthetic-60s: PCM16 mono 16000 Hz, 960000 samples, 60000 ms, signal present, padding and SHA256 verified
+PASS: Omilia checks
+```
+
+## Prior checkpoint - Developer Dictation source access (2026-11-15)
+
+User-requested launch attempt,2026-11-15: installed executable hash still matches
+e2c7bc0b... . Checked launcher exited0 and started process17660, but desktop
+Computer Use found no Omilia window. Desktop launch via exact executable also
+failed to expose a targetable window, including after stopping only17660.
+An explicit --no-tray retry(process3916) stalled after system-language startup
+logging, before subsequent manager readiness logs; no window was observed.
+Stopped only that stalled retry as well. Neither UI/backend readiness nor
+dictation success was verified. Preserved inherited manual-launch.json bytes
+using a local backup/restore; separate outcome:
+docs/evidence/user-requested-launch-20261115.json. Raw retry diagnostics:
+docs/evidence/user-start-{stdout,stderr}.txt. No source/preference/model change.
+Launch request remains UNFULFILLED; do not call these isolated processes a
+working application. Need user-desktop startup investigation if retrying.
+
+BLOCKED BEFORE IMPLEMENTATION on `feat-developer-dictation`, base `88801c73`.
+User's new task supersedes the prior physical-test next action. Resume inspection
+confirmed the previous branch/history and six inherited dirty files. They remain
+preserved; additions to CLAUDE.md/DECISIONS.md are contextual only. No push.
+
+Read the project instructions and inspected the shared final-text processing,
+settings/command/store/UI and paste paths. Source-access attempts failed using
+Git/PowerShell, web-reader raw/HTML/API routes, Node fetch and isolated browser
+(host unavailable). The repository landing page labels Murmur MIT; the actual
+LICENSE, source and immutable revision remain UNKNOWN. No code copied, no
+license-verification claim, no replacement implementation or unused toggle.
+The user explicitly requires source reuse and license verification first.
+Exact findings and resume requirements: docs/DEVELOPER_DICTATION.md.
+
+No application code, dependency, model, user preference, executable or installed
+app changed. No build, ASR, formatter or latency tests run for this task. Prior
+recording-start checks below remain historical. No implementation commit or
+completed-feature claim. Git source-access log:
+docs/evidence/developer-dictation-source.txt (exit128, port443 unreachable).
+Documentation validation: `git diff --check` passed after correcting the new
+changelog entry's placement/EOF blank line. `git diff --name-only -- src
+src-tauri` returned no paths. No application tests were run or claimed.
+
+NEXT ACTION: obtain Murmur source plus LICENSE and commit ID under app/.tools/
+or restore official GitHub source access, then verify licensing before adapting
+its compatible deterministic developer text processing. Follow the integration
+and validation requirements in docs/DEVELOPER_DICTATION.md. Keep inherited dirty
+hunks and all work local; no push.
+
+## Prior checkpoint - recording start delay (2026-11-15)
 
 Implementation/source gate/build/local installation DONE on
 `fix-instant-recording-start`, base `2c52eca1`; physical validation PENDING.
