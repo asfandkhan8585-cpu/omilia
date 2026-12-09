@@ -956,6 +956,8 @@
     "pasteFailed": "No se pudo pegar el texto en la aplicación activa.",
     "postProcessFailedTitle": "Pegado sin post proceso",
     "postProcessFailed": "El post proceso no terminó, así que la transcripción se pegó tal cual.",
+    "micSignalLostTitle": "Microphone Went Silent",
+    "micSignalLost": "Your microphone sent no sound for part of this recording, so some words may be missing. Check the microphone mute key and Windows audio enhancements.",
     "filePostProcessFailedTitle": "Transcrito sin post proceso",
     "filePostProcessFailed": "El post proceso no terminó, así que la transcripción se guardó tal cual.",
     "fileTranscriptionFailedTitle": "Error al transcribir el archivo",

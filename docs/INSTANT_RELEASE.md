@@ -58,3 +58,24 @@ re-decode). A single crash is already retried silently by the supervisor.
 - Paste adds its configured 60 ms + 60 ms safety delays after the final text.
 - Qwen3-ASR stays release-only (user's earlier choice), so it still waits for a
   full decode after release (~1x real time on this CPU).
+
+## Fast continuous speech (2026-12-08)
+
+A real 67 s take still waited 1.82 s: its last 16.3 s had no >= 320 ms pause, so
+release decoded that whole stretch. `activity.rs` now also accepts a >= 96 ms
+detector gap once 8 s of speech have passed since the last cut. Silero holds
+speech briefly after it ends, so a 96 ms detector gap is a ~200 ms+ real gap,
+between words. 160 ms was tried first: on the test clip it cut only once in 46 s.
+
+Paced Parakeet, CPU (this run's machine was noisier than 2026-12-07's):
+
+| clip | before | after |
+|---|---|---|
+| noisy 60 s, pauses squeezed to 250 ms (46 s) | 5204 / 1812 ms | 651 / 749 ms |
+| real joined, pauses squeezed (27.8 s) | 505-825 ms | 260-319 ms |
+| real joined 29 s, 3 runs | 604 / 1294 / 717 ms | 958 / 1185 / 696 ms |
+
+The pause-free 46 s clip has identical, exact text. Standard clips have the same
+words, except the mumbled trailing "Mm-hmm" in real-joined: it was dropped in 4 of 4
+runs after the change, versus 1 of 3 before. A filler cut off alone by a pause
+can decode to nothing. Clips and scripts: .tools/tmp/wispr (clips-fast, bench-fast.ps1).

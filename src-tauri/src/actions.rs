@@ -85,6 +85,20 @@ fn emit_transcription_complete(
 }
 
 /// Nothing to type: `Silent` if the microphone sent only zeros, else `Empty`.
+/// A second of exact digital zeros after real audio: the device stopped sending
+/// sound mid-take. A live microphone's noise floor is never exactly zero.
+fn signal_lost(samples: &[f32]) -> bool {
+    const RUN: usize = 16_000;
+    let Some(first) = samples.iter().position(|s| *s != 0.0) else {
+        return false;
+    };
+    let mut run = 0;
+    samples[first..].iter().any(|s| {
+        run = if *s == 0.0 { run + 1 } else { 0 };
+        run >= RUN
+    })
+}
+
 fn empty_outcome(input_silent: bool) -> TranscriptionOutcome {
     if input_silent {
         TranscriptionOutcome::Silent
@@ -754,6 +768,10 @@ impl ShortcutAction for TranscribeAction {
                 } else {
                     // Save WAV concurrently with transcription
                     let sample_count = samples.len();
+                    let mic_signal_lost = signal_lost(&samples);
+                    if mic_signal_lost {
+                        warn!("Microphone sent digital silence for over a second mid-recording; words may be missing");
+                    }
                     let file_name = format!("omilia-{}.wav", chrono::Utc::now().timestamp());
                     let wav_path = hm.recordings_dir().join(&file_name);
                     let wav_path_for_verify = wav_path.clone();
@@ -968,11 +986,15 @@ impl ShortcutAction for TranscribeAction {
                                                         NoticeSource::Dictation,
                                                     );
                                                 }
-                                                let notice = post_process_failed.then(|| {
-                                                    Notice::new(
-                                                        NoticeCode::PostProcessFailed,
-                                                        NoticeSource::Dictation,
-                                                    )
+                                                // Lost words matter more than skipped polishing.
+                                                let code = if mic_signal_lost {
+                                                    Some(NoticeCode::MicSignalLost)
+                                                } else {
+                                                    post_process_failed
+                                                        .then_some(NoticeCode::PostProcessFailed)
+                                                };
+                                                let notice = code.map(|code| {
+                                                    Notice::new(code, NoticeSource::Dictation)
                                                 });
                                                 (outcome, notice)
                                             }
@@ -1168,6 +1190,21 @@ pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::ne
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn signal_lost_needs_a_second_of_exact_zeros_after_real_audio() {
+        use super::signal_lost;
+        let mut take = vec![0.0; 20_000]; // device start before first audio
+        take.extend(vec![0.01; 8_000]);
+        assert!(!signal_lost(&take));
+        take.extend(vec![0.0; 15_999]);
+        take.push(0.0001); // a quiet room is not digital silence
+        take.extend(vec![0.0; 15_999]);
+        assert!(!signal_lost(&take));
+        take.push(0.0);
+        assert!(signal_lost(&take));
+        assert!(!signal_lost(&[0.0; 40_000]));
+    }
+
     use super::{
         complete_unless_cancelled, is_blank_transcription, non_blank_post_processed_text,
         post_process_transcription, should_use_streaming_overlay, strip_invisible_chars,

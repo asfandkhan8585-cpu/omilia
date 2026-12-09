@@ -956,6 +956,8 @@
     "pasteFailed": "Non è stato possibile incollare il testo nell'applicazione attiva.",
     "postProcessFailedTitle": "Incollato senza post-elaborazione",
     "postProcessFailed": "La post-elaborazione non è terminata, quindi la trascrizione è stata incollata così com'è.",
+    "micSignalLostTitle": "Microphone Went Silent",
+    "micSignalLost": "Your microphone sent no sound for part of this recording, so some words may be missing. Check the microphone mute key and Windows audio enhancements.",
     "filePostProcessFailedTitle": "Trascritto senza post-elaborazione",
     "filePostProcessFailed": "La post-elaborazione non è terminata, quindi la trascrizione è stata salvata così com'è.",
     "fileTranscriptionFailedTitle": "Trascrizione del file non riuscita",

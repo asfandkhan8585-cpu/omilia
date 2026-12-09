@@ -956,6 +956,8 @@
     "pasteFailed": "無法將文字貼上至目前作用中的應用程式。",
     "postProcessFailedTitle": "已貼上，未經後處理",
     "postProcessFailed": "後處理未完成，因此按原樣貼上轉錄內容。",
+    "micSignalLostTitle": "Microphone Went Silent",
+    "micSignalLost": "Your microphone sent no sound for part of this recording, so some words may be missing. Check the microphone mute key and Windows audio enhancements.",
     "filePostProcessFailedTitle": "已轉錄，未經後處理",
     "filePostProcessFailed": "後處理未完成，因此按原樣儲存轉錄內容。",
     "fileTranscriptionFailedTitle": "檔案轉錄失敗",

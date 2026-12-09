@@ -1,4 +1,4 @@
-//! Observe speech without filtering the recorder's raw audio or delaying capture.
+﻿//! Observe speech without filtering the recorder's raw audio or delaying capture.
 
 use crate::audio_toolkit::vad::{SpeechScorer, VAD_ONSET_MS};
 
@@ -8,6 +8,10 @@ const ONSET: usize = 16 * VAD_ONSET_MS as usize;
 /// A detected gap this long between two confirmed speech runs is a pause
 /// that a live window can be cut inside, well above word-internal stops.
 const PAUSE: usize = 16 * 320;
+/// After this much speech without a cut, a shorter gap is accepted so fast
+/// continuous speech still seals and release never re-decodes a long stretch.
+const LONG_RUN: usize = 8 * 16_000;
+const SHORT_PAUSE: usize = 16 * 96;
 
 pub(super) struct Activity {
     detector: Option<Box<dyn SpeechScorer>>,
@@ -61,7 +65,14 @@ impl Activity {
                     // A closed gap: speech resumed after a run of quiet frames.
                     if let (Some(before), Some(now)) = (previous, self.speech_end) {
                         let resumed = now.saturating_sub(self.onset_samples);
-                        if now != before && resumed >= before + PAUSE {
+                        // shortcut: first >=96 ms gap after a long run, not the longest one; upgrade if cuts land mid-phrase.
+                        let last = self.pauses.last().copied().unwrap_or(0);
+                        let gap = if before >= last + LONG_RUN {
+                            SHORT_PAUSE
+                        } else {
+                            PAUSE
+                        };
+                        if now != before && resumed >= before + gap {
                             self.pauses.push(before + (resumed - before) / 2);
                         }
                     }
@@ -208,6 +219,24 @@ mod tests {
         a.push(&vec![0.0; 32_000]); // 2 s silence needs a fresh onset
         a.push(&vec![1.0; ONSET]);
         assert_eq!(a.pauses()[1], before + 16_000);
+    }
+
+    #[test]
+    fn long_continuous_speech_accepts_a_shorter_gap() {
+        let mut a = activity();
+        a.push(&vec![1.0; 4 * 16_000]);
+        a.push(&vec![0.0; 3_200]); // 200 ms gap early: too short
+        a.push(&vec![1.0; 5 * 16_000]);
+        assert!(a.pauses().is_empty());
+        let before = a.received;
+        a.push(&vec![0.0; 3_200]); // 200 ms gap after 9 s of speech
+        a.push(&vec![1.0; ONSET]);
+        assert_eq!(a.pauses(), &[before + 1_600]);
+        a.push(&vec![0.0; 960]); // 60 ms is still a word-internal stop
+        a.push(&vec![1.0; 9 * 16_000]);
+        a.push(&vec![0.0; 960]);
+        a.push(&vec![1.0; ONSET]);
+        assert_eq!(a.pauses().len(), 1);
     }
 
     #[test]

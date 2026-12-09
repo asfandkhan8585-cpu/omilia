@@ -486,6 +486,16 @@ impl CoordinatorState {
         }
     }
 
+    /// A queued input observed after the deferred release's grace ended: that
+    /// release was real, so resolve it before the input.
+    fn expire_grace_before(&mut self, at: Instant) -> Option<Effect> {
+        if self.grace_deadline().is_some_and(|d| d <= at) {
+            self.on_grace_expired()
+        } else {
+            None
+        }
+    }
+
     /// A press remembered while the pipeline was busy has been released for
     /// real, still before the drain. A completed hold has nothing left to
     /// start; a tap queues a locked session so the drain starts it — the
@@ -672,7 +682,13 @@ impl TranscriptionCoordinator {
                     let was_locked = state.is_recording_locked();
                     match cmd {
                         Command::Input(input) => {
-                            if let Some(effect) = state.on_input(input, Instant::now()) {
+                            // Inputs queue while start() arms the mic (300-800 ms), so judge
+                            // each by when the key moved, not when it was dequeued.
+                            let at = input.observed_at;
+                            if let Some(effect) = state.expire_grace_before(at) {
+                                run_effect(&app, &mut state, effect);
+                            }
+                            if let Some(effect) = state.on_input(input, at) {
                                 run_effect(&app, &mut state, effect);
                             }
                         }
@@ -1426,6 +1442,36 @@ mod tests {
         assert!(state.on_grace_expired().is_none());
         assert!(state.on_input(input(mode, true), t0 + ms(300)).is_none());
         assert!(state.on_input(input(mode, false), t0 + ms(380)).is_none());
+        assert_eq!(state.stage, Stage::Recording(BINDING.to_string()));
+        assert!(state.is_locked());
+
+        assert!(matches!(
+            state.on_input(input(mode, true), t0 + ms(6000)),
+            Some(Effect::Stop { .. })
+        ));
+    }
+
+    /// The installed 1.0.0 log: start() blocked ~340 ms, so the double-tap's
+    /// four edges were all dequeued after it. Judged by observed time, it
+    /// still locks hands-free instead of reading as a 340 ms hold.
+    #[test]
+    fn double_tap_queued_behind_slow_start_stays_hands_free() {
+        let mode = ShortcutActivation::HoldOrToggle;
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        let mut feed = |pressed: bool, at: Instant| {
+            let mut ev = input(mode, pressed);
+            ev.observed_at = at;
+            let grace = state.expire_grace_before(at);
+            let effect = state.on_input(ev, at);
+            (grace, effect)
+        };
+
+        assert!(matches!(feed(true, t0), (None, Some(Effect::Start { .. }))));
+        assert!(matches!(feed(false, t0 + ms(100)), (None, None)));
+        assert!(matches!(feed(true, t0 + ms(250)), (None, None)));
+        assert!(matches!(feed(false, t0 + ms(330)), (None, None)));
+        assert!(state.on_grace_expired().is_none());
         assert_eq!(state.stage, Stage::Recording(BINDING.to_string()));
         assert!(state.is_locked());
 
