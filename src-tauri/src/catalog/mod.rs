@@ -40,13 +40,13 @@ const MIRRORS: &[&str] = &["https://blob.handy.computer"];
 /// `(id, rank, recommended)`: rank is the editorial sort position (lower =
 /// higher); recommended is the small badged onboarding subset.
 const OMILIA_RANKING: &[(&str, u32, bool)] = &[
-    ("parakeet-unified-en-0.6b", 1, true),
-    ("nemotron-3.5-asr-streaming-0.6b", 2, true),
-    ("canary-180m-flash", 3, true),
-    ("cohere-transcribe-03-2026", 4, true),
-    ("whisper-medium", 5, true),
-    ("Voxtral-Mini-4B-Realtime-2602", 6, false),
-    ("parakeet-tdt-0.6b-v3", 7, false),
+    ("parakeet-tdt-0.6b-v3", 1, true),
+    ("parakeet-unified-en-0.6b", 2, true),
+    ("nemotron-3.5-asr-streaming-0.6b", 3, true),
+    ("canary-180m-flash", 4, true),
+    ("cohere-transcribe-03-2026", 5, true),
+    ("whisper-medium", 6, true),
+    ("Voxtral-Mini-4B-Realtime-2602", 7, false),
     ("parakeet-tdt-0.6b-v2", 8, false),
     ("Qwen3-ASR-0.6B", 9, false),
     ("Fun-ASR-MLT-Nano-2512", 10, false),

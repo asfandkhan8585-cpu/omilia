@@ -1,5 +1,12 @@
 # Omilia changelog
 
+## New-user defaults - 2026-12-09
+
+- Setup recommends Parakeet V3 (multilingual, 25 languages) whenever it speaks
+  the chosen languages; More accurate is shown only if it beats V3.
+- The setup demo shows the real Siri-style recording wave, not the old bars.
+- New installs start in light mode with the overlay at the top of the screen.
+
 ## Omilia 1.0.1 - 2026-12-09
 
 - Double-tapping the hotkey now really keeps recording hands-free. In 1.0.0

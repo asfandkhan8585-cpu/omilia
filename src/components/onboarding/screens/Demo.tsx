@@ -19,6 +19,7 @@ import { WindowBar } from "../WindowBar";
 import { OnboardingShell, ScreenHeader, ScreenMain } from "../OnboardingShell";
 import { useOnboardingStore } from "../onboardingStore";
 import { demoLine } from "../data/samples";
+import { SiriWave } from "@/overlay/SiriWave";
 import "./demo.css";
 
 type Mode = "hold" | "tap";
@@ -71,20 +72,20 @@ const STILL_MS = 5000;
 
 /* ---------------- the recording pill ---------------- */
 
-const BARS = 9;
-const STILL_BARS = [5, 9, 14, 18, 12, 16, 10, 7, 4];
-
+/** The real overlay's wave, fed a simulated voice instead of the mic. */
 const DemoPill: React.FC<{ state: PillState; still: boolean }> = ({
   state,
   still,
 }) => {
   const { t } = useTranslation();
-  const bars = useRef<(HTMLElement | null)[]>([]);
+  // SiriWave reads this array every frame, so it is updated in place.
+  const levels = useRef([0]).current;
   useEffect(() => {
-    const set = (h: (i: number) => number) =>
-      bars.current.forEach((b, i) => b && (b.style.height = `${h(i)}px`));
-    if (state !== "rec") return set(() => 3);
-    if (still) return set((i) => STILL_BARS[i]);
+    if (state !== "rec") return;
+    if (still) {
+      levels[0] = 0.35;
+      return;
+    }
     const t0 = performance.now();
     let raf = 0;
     const loop = (now: number) => {
@@ -95,16 +96,12 @@ const DemoPill: React.FC<{ state: PillState; still: boolean }> = ({
           Math.sin(s * 3.7 + 1) * 0.35 +
           (Math.random() - 0.3) * 0.35,
       );
-      const level = Math.min(1, 0.12 + syllable * 0.95);
-      set((i) => {
-        const shape = 0.35 + 0.65 * Math.sin(((i + 0.5) / BARS) * Math.PI);
-        return Math.max(3, level * shape * (0.65 + Math.random() * 0.35) * 18);
-      });
+      levels[0] = Math.min(1, 0.05 + syllable * 0.45);
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [state, still]);
+  }, [state, still, levels]);
 
   const close = (
     <span className="flex items-center justify-self-end">
@@ -114,22 +111,19 @@ const DemoPill: React.FC<{ state: PillState; still: boolean }> = ({
     </span>
   );
   return (
-    <div className="demo-pill" data-state={state} aria-hidden="true">
+    // "scard" tells SiriWave which background to blend its ribbons against.
+    <div className="demo-pill scard" data-state={state} aria-hidden="true">
       <div className="relative h-[40px] flex-none">
         <span className="demo-pill-layer is-rec">
           <span className="flex ps-[5px]">
             <span className="demo-pill-dot" />
           </span>
-          <span className="flex h-[18px] items-center gap-[3px] pe-[8px]">
-            {Array.from({ length: BARS }, (_, i) => (
-              <i
-                key={i}
-                ref={(el) => {
-                  bars.current[i] = el;
-                }}
-                className="h-[3px] w-[4px] rounded-[2px] bg-logo-primary transition-[height] duration-[80ms] ease-linear"
-              />
-            ))}
+          <span className="flex items-center pe-[4px]">
+            <SiriWave
+              levels={levels}
+              ready={state === "rec"}
+              running={state === "rec"}
+            />
           </span>
           {close}
         </span>

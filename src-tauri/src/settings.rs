@@ -632,7 +632,7 @@ fn default_selected_language() -> String {
 fn default_overlay_position() -> OverlayPosition {
     // Position only matters when the overlay is shown; whether it shows at all is
     // `overlay_style` (Linux defaults that to None). So a single default suffices.
-    OverlayPosition::Bottom
+    OverlayPosition::Top
 }
 
 fn default_overlay_style() -> OverlayStyle {
@@ -710,7 +710,7 @@ fn default_sound_theme() -> SoundTheme {
 }
 
 fn default_theme() -> Theme {
-    Theme::System
+    Theme::Light
 }
 
 fn default_post_process_enabled() -> bool {

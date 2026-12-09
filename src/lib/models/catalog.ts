@@ -93,8 +93,48 @@ const PACKAGE_ROLES = [
   ["accurate", "accurate"],
 ] as const;
 
-/** The package's picks for these languages, one per model, limited to `offered`. */
+/** Omilia's Recommended model: Parakeet V3, multilingual (25 languages). */
+const OMILIA_PICK = "parakeet-tdt-0.6b-v3";
+
+/**
+ * The package's picks for these languages, one per model, limited to
+ * `offered`, with Parakeet V3 as Recommended wherever it speaks them all.
+ */
 export const picksFor = (
+  languages: string[],
+  offered: (model: CatalogModel) => boolean,
+): ModelPick[] => {
+  const picks = packagePicks(languages, offered);
+  const ours = CURATED_ASR.find((m) => m.id === OMILIA_PICK);
+  if (
+    !ours ||
+    !offered(ours) ||
+    !languages.every((l) => modelMatchesLanguage(ours, l))
+  )
+    return picks;
+  // The package's Faster / More accurate compare against its own pick; keep
+  // only a More accurate that really beats Parakeet V3 on these languages.
+  const error = (m: CatalogModel) => {
+    const errors = languages.map((l) => errorFor(m, l));
+    return errors.every((e) => e != null) ? geoMean(errors as number[]) : null;
+  };
+  const ourError = error(ours);
+  return [
+    { model: ours, role: "pick" },
+    ...picks.filter((p) => {
+      const e = error(p.model);
+      return (
+        p.role === "accurate" &&
+        p.model.id !== OMILIA_PICK &&
+        e != null &&
+        ourError != null &&
+        e < ourError
+      );
+    }),
+  ];
+};
+
+const packagePicks = (
   languages: string[],
   offered: (model: CatalogModel) => boolean,
 ): ModelPick[] =>

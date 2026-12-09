@@ -9,6 +9,9 @@
   background: var(--color-background);
   box-shadow: var(--demo-pill-shadow);
   color: var(--color-text);
+  /* The colors SiriWave reads, as in RecordingOverlay.css. */
+  --s-accent: var(--color-logo-primary);
+  --s-muted: color-mix(in srgb, var(--color-text) 84%, transparent);
   font-size: 12px;
   overflow: hidden;
   transition:
