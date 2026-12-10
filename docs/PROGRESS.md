@@ -1,5 +1,55 @@
 # Progress
 
+## Current checkpoint - download website (2026-12-09)
+
+User request: DESIGN.md + a one-page download site for GitHub Pages.
+DESIGN.md (app root) records colors, system fonts, radii, glide easing,
+logo, recording pill and tone from theme.css/App.css/omilia-logo.svg.
+site/ is plain HTML/CSS/vanilla JS (index.html, styles.css, demo.js,
+favicon.svg, favicon-32.png, apple-touch-icon.png, og.png; ~75 KB total,
+~30 KB without og.png). Four sections: hero (logo, promise, Download for
+Windows -> releases/latest, "Free · Offline · Windows 10/11"), looping demo
+(Alt down, pill with the overlay's three-ribbon wave, Alt up, words land,
+pill leaves; ~9.1 s loop, paused off-screen/hidden tab), three points,
+footer (GitHub, MIT, (c) Omilia) with a cropped giant wordmark whose O is
+the logo ring; dotted logo-ring watermarks in the hero. Light default,
+dark via prefers-color-scheme. Checked in headless Chrome (Playwright):
+no console errors, loop state sequence correct over 2+ cycles,
+reduced-motion shows the finished message with no motion, keyboard focus
+visible, 1280 and 390 px layouts. .github/workflows/pages.yml deploys
+site/ on push to main (paths site/**). Not done: nothing pushed, Pages not
+enabled in repo settings (needs Source = GitHub Actions), not tested on a
+real Windows browser, og:image URL assumes
+asfandkhan8585-cpu.github.io/omilia-website (user chose a separate repo,
+asfandkhan8585-cpu/omilia-website; site at its root, workflow path ".").
+Update 2026-12-10: the site lives in its own repo (Desktop\omilia-website,
+origin asfandkhan8585-cpu/omilia-website), pushed (8db70ad); Pages enabled
+(Source = GitHub Actions), deploy run succeeded, live at
+https://asfandkhan8585-cpu.github.io/omilia-website/ (/, /manual/, /blog/
+return 200). Download buttons now link straight to
+releases/latest/download/Omilia-setup.exe (verified: 200,
+Content-Disposition attachment, 13536307 bytes). Each release must also
+upload the installer as the stable-named asset Omilia-setup.exe (done for
+v1.0.3; the local release script does it). app/site/ and
+.github/workflows/pages.yml are the superseded in-repo draft: not committed.
+Usage analytics (PostHog opt-in, daily summary) discussed, deferred by user.
+
+## Current checkpoint - Omilia 1.0.3 release (2026-12-09)
+
+Ships the name-removal commit 59e8baf6 (no functional change; stored settings
+checked: keyboard_implementation is native_keys, field-level repair covers
+bad values). Version commit 9d71cd8f (4 files only). Built with
+.tools/tmp/wispr/release-build-nosign.ps1 (fails only at signing, as known),
+signed from bash; signature verified against the tauri.conf pubkey (Ed25519
+file + global sig, Node). Snapshot 094bd95b on origin/main (tree = HEAD),
+tag v1.0.3, release via .tools/tmp/wispr/gh_release_1.0.3.py: installer
+13,536,307 B SHA256 99d42631..., .sig, latest.json. Public latest.json serves
+1.0.3 and the downloaded installer hash matches. v1.0.2 release and tag
+deleted. Installed silently over %LOCALAPPDATA%\Omilia (1.0.2 -> 1.0.3, exit
+0, so the changed NSIS portable check runs), relaunched, settings loaded, no
+ERROR in the log, updater reads the 1.0.3 feed. Not tested: fresh install on
+a clean machine. NEXT: download website (user request).
+
 ## Current checkpoint - remove the upstream name (2026-12-09)
 
 User request: no mention of the upstream project's name anywhere; keep only

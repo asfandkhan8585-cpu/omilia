@@ -27,7 +27,8 @@ Bump the version in tauri.conf.json, package.json, src-tauri/Cargo.toml and
 Cargo.lock; build the NSIS installer locally; sign it with the updater key kept
 outside the repo; push a history-free snapshot commit (branch `public-main`) to
 origin/main; tag and publish installer, .sig and latest.json as a GitHub
-release; then delete the previous release and tag. Never push the full history
+release, plus a copy of the installer named `Omilia-setup.exe` (the website's
+Download buttons link to releases/latest/download/Omilia-setup.exe); then delete the previous release and tag. Never push the full history
 and never push upstream.
 
 ## Working rules
