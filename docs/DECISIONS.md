@@ -1,5 +1,17 @@
 # Decisions
 
+- No noise suppressor (2026-12-14): an RNNoise A/B on the user's clips gave
+  no consistent WER gain (helped at 5 dB mic hiss, hurt clean speech and
+  10 dB babble), so it is not added. See PROGRESS 2026-12-14.
+- Cleanup gate (2026-12-14, user request): corrections now also run when the
+  language is unknown (ASCII text). The restart rule only deletes a span when
+  the two words after the cue repeat two adjacent words within the 12 before
+  it, so text is never invented. Unknown-language um/ah/eh are removed only as
+  punctuated interjections ("Um,"), protecting Portuguese/German "um". The
+  budget is 50 ms (cold regex compile measured 11-15 ms). New-install
+  defaults: model unload Never, Always-On microphone on (mic open measured
+  627 ms on the user's laptop; open mic keeps the 1 s lead-in). Existing
+  stored settings are not changed.
 - Upstream name removal (2026-12-09, user request): docs, UI, comments, test
   data and compatibility shims no longer carry the upstream project's name.
   Kept, because renaming breaks builds or downloads: the microphone and

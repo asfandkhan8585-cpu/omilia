@@ -1,5 +1,15 @@
 # Omilia changelog
 
+## Cleanup and instant start - 2026-12-14
+
+- "Um", "uh", "ah", "er" are now removed from short dictations too. Before,
+  cleanup ran out of its 5 ms budget on first use and short sentences never
+  got an English verdict, so fillers stayed in.
+- Spoken corrections are applied: "Hamza is good, no, Hamza is bad" pastes
+  "Hamza is bad" (also "sorry", "actually", "wait", "I mean", "no wait").
+- New installs keep the model loaded and the microphone open, so the first
+  words after Alt are no longer cut off.
+
 ## New-user defaults - 2026-12-09
 
 - Setup recommends Parakeet V3 (multilingual, 25 languages) whenever it speaks

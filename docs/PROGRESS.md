@@ -1,5 +1,34 @@
 # Progress
 
+## Current checkpoint - fillers, corrections, first words (2026-12-14)
+
+User report: first words lost when the model is not loaded, fillers kept,
+"Hamza is good, no, Hamza is bad" pasted whole, noisy built-in mic garbles.
+Evidence: installed log 06:12:54 shows the model unloaded after 300 s idle and
+the mic opening 627 ms after Alt (always_on_microphone=false in the user's
+settings, model_unload_timeout=min5). A probe test on the real pipeline showed
+every filler/correction case unchanged: text detection returned None for short
+sentences and cleanup took 11-15 ms cold against a 5 ms budget.
+Fix: BUDGET 50 ms; restart() repair; backtrack also for unknown-language ASCII;
+unknown-language interjection tier; en adds er/erm; defaults Never/always-on.
+Gate PASS: fmt, Clippy -D warnings (sherpa-streaming), 487 Rust, lint, tsc,
+17 Node, fixture verify. Two old expectations (unknown-language backtrack kept
+text) changed on purpose. Commit 60d48984.
+Installed (user request): NSIS build (release-build-nosign.ps1, fails only at
+updater signing), silent install exit 0 over %LOCALAPPDATA%\Omilia, prior exe
+ace02367... at .tools/retired-builds/omilia-before-cleanup-ace02367.exe,
+settings hash unchanged (66948938...), relaunched: window visible, responding,
+no ERROR/WARN. User's settings still Always-On off / 5-minute unload.
+Built-in Intel SST mic opens in 456-1495 ms (log), headset 626 ms.
+Noise A/B (user request): RNNoise (nnnoiseless 0.5.2, 16k->48k->16k) vs raw,
+Parakeet V3 batch, 7 user clips (~102 ref words, ref = clean transcript),
+noise = the Intel mic's own floor (-43 dBFS) or 4-voice babble, SNR 10/5/0:
+WER raw/rnn clean 0.0/1.9, floor10 9.6/11.5, floor5 23.1/13.5, floor0
+22.1/23.1, babble10 25.0/29.8, babble5 101.9/91.3, babble0 110.6/102.9;
+4 real Intel-mic takes identical text. No consistent gain and it hurts clean
+speech: not shipped. Babble >100% = background talkers transcribed (insertions).
+Tool and data: scratchpad (noisebench), not kept in the repo.
+
 ## Current checkpoint - download website (2026-12-09)
 
 User request: DESIGN.md + a one-page download site for GitHub Pages.

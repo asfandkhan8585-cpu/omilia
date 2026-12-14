@@ -8,7 +8,9 @@ use std::sync::mpsc::{self, SyncSender};
 use std::time::{Duration, Instant};
 
 const MAX_BYTES: usize = 32 * 1024;
-const BUDGET: Duration = Duration::from_millis(5);
+// First use compiles the filler regexes (~15 ms measured); 5 ms made the
+// first dictations silently skip cleanup. Still imperceptible at paste time.
+const BUDGET: Duration = Duration::from_millis(50);
 
 // Mend's SWAP_GROUPS (injector.py): only replace comparable, explicitly
 // corrected values. Unlike a generative polisher, output is an input subsequence.
@@ -214,13 +216,16 @@ fn clean_with_budget(
     }
     let start = Instant::now();
     let result = std::panic::catch_unwind(|| {
+        let ascii = text.chars().all(|c| !c.is_alphabetic() || c.is_ascii());
         let english = enabled
             && language
                 .language()
                 .is_some_and(|l| l.split(['-', '_']).next() == Some("en"))
-            && text.chars().all(|c| !c.is_alphabetic() || c.is_ascii());
-        let repaired = if english {
-            backtrack(text, start, budget)
+            && ascii;
+        // Short dictations rarely give text detection enough to name a
+        // language; corrections only delete repeated input, so unknown is fine.
+        let repaired = if english || (enabled && ascii && language.language().is_none()) {
+            backtrack(&restart(text), start, budget)
         } else {
             text.to_string()
         };
@@ -327,6 +332,41 @@ fn backtrack(text: &str, start: Instant, budget: Duration) -> String {
     result
 }
 
+/// Spoken restart: "Hamza is good, no, Hamza is bad" -> "Hamza is bad".
+/// Only fires when the two words after the cue repeat two adjacent words
+/// shortly before it, so the deleted span is a superseded attempt.
+fn restart(text: &str) -> String {
+    let words: Vec<(usize, String)> = text
+        .split_whitespace()
+        .scan(0, |offset, word| {
+            *offset += text[*offset..].find(word)?;
+            let pair = (*offset, key(word));
+            *offset += word.len();
+            Some(pair)
+        })
+        .collect();
+    let mut i = 1;
+    while i + 1 < words.len() {
+        let cue_len = match (words[i].1.as_str(), words.get(i + 1).map(|w| w.1.as_str())) {
+            ("no", Some("wait" | "actually" | "sorry")) | ("i", Some("mean")) => 2,
+            ("no" | "sorry" | "actually" | "wait", _) => 1,
+            _ => 0,
+        };
+        let r = i + cue_len;
+        if cue_len > 0 && r + 1 < words.len() {
+            let found = (i.saturating_sub(12)..i.saturating_sub(1))
+                .rev()
+                .find(|&k| words[k].1 == words[r].1 && words[k + 1].1 == words[r + 1].1);
+            if let Some(k) = found {
+                let repaired = format!("{}{}", &text[..words[k].0], &text[words[r].0..]);
+                return restart(&repaired);
+            }
+        }
+        i += 1;
+    }
+    text.to_string()
+}
+
 fn polish(text: &str) -> String {
     let mut result = String::with_capacity(text.len());
     for c in text.chars() {
@@ -373,6 +413,53 @@ mod tests {
         );
         let large = "um ".repeat(MAX_BYTES);
         assert_eq!(clean_final_text(&large, &en, &None, true), large);
+    }
+
+    #[test]
+    fn short_dictations_drop_fillers_and_restarts_without_language_evidence() {
+        let clean = |raw| {
+            clean_with_budget(
+                raw,
+                &OutputLanguageEvidence::Unknown,
+                &None,
+                true,
+                Duration::from_secs(10),
+            )
+        };
+        assert_eq!(clean("Um, I think we should go."), "I think we should go.");
+        assert_eq!(clean("Uh, hello, ah, how are you?"), "Hello, how are you?");
+        assert_eq!(clean("Hamza is good, no, Hamza is bad."), "Hamza is bad.");
+        assert_eq!(clean("Hamza is good. No, Hamza is bad."), "Hamza is bad.");
+        assert_eq!(clean("hamza is good no hamza is bad"), "hamza is bad");
+        assert_eq!(
+            clean("I said the report is ready, sorry, the report is late."),
+            "I said the report is late."
+        );
+        // No repeated pair after the cue: keep everything.
+        assert_eq!(
+            clean("Is it ready? No, it is not."),
+            "Is it ready? No, it is not."
+        );
+        assert_eq!(
+            clean("There is no time to waste."),
+            "There is no time to waste."
+        );
+        // Portuguese "um" (a/an) is not an interjection.
+        assert_eq!(clean("Eu quero um carro."), "Eu quero um carro.");
+    }
+
+    #[test]
+    fn english_cleanup_handles_restart_and_value_swap() {
+        let en = OutputLanguageEvidence::TextDetected("en".into());
+        let clean = |raw| clean_with_budget(raw, &en, &None, true, Duration::from_secs(10));
+        assert_eq!(
+            clean("Um, er, Hamza is good, no wait, Hamza is bad."),
+            "Hamza is bad."
+        );
+        assert_eq!(
+            clean("Send it on Monday, no actually Tuesday."),
+            "Send it on Tuesday."
+        );
     }
 
     #[test]
@@ -501,7 +588,7 @@ mod tests {
                 true,
                 Duration::from_secs(10),
             ),
-            "Monday no actually Tuesday"
+            "Tuesday"
         );
     }
 

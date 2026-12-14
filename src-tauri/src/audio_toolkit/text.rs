@@ -316,7 +316,7 @@ fn gated_filler_words_for_language(lang: &str) -> &'static [&'static str] {
     let base_lang = lang.split(&['-', '_'][..]).next().unwrap_or(lang);
 
     match base_lang {
-        "en" => &["um", "ah", "eh"],
+        "en" => &["um", "ah", "eh", "er", "erm"],
         "de" => &["äh", "ähm"],
         "fr" => &["euh"],
         _ => &[],
@@ -339,10 +339,21 @@ fn filler_patterns(language: Option<&str>) -> &'static [Regex] {
     static EN: Lazy<Vec<Regex>> = Lazy::new(|| compile("en"));
     static DE: Lazy<Vec<Regex>> = Lazy::new(|| compile("de"));
     static FR: Lazy<Vec<Regex>> = Lazy::new(|| compile("fr"));
+    // Unknown language: also drop um/ah/eh, but only as a punctuated
+    // interjection ("Um, so"), never Portuguese/German "um carro"/"um zu".
+    static UNKNOWN: Lazy<Vec<Regex>> =
+        Lazy::new(|| {
+            let mut patterns = compile("");
+            patterns.extend(["um", "ah", "eh"].iter().filter_map(|word| {
+                Regex::new(&format!(r"(?i)\b{}\b[,.]", regex::escape(word))).ok()
+            }));
+            patterns
+        });
     match language.and_then(|l| l.split(['-', '_']).next()) {
         Some("en") => &EN,
         Some("de") => &DE,
         Some("fr") => &FR,
+        None => &UNKNOWN,
         _ => &UNIVERSAL,
     }
 }

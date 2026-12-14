@@ -61,7 +61,7 @@
   { "id": "language-french", "input": "Nous partons mardi.", "expected": "Nous partons mardi.", "language": "fr", "category": "language" },
   { "id": "language-japanese", "input": "月曜日、いいえ火曜日です。", "expected": "月曜日、いいえ火曜日です。", "language": "ja", "category": "language" },
   { "id": "language-urdu", "input": "ہم منگل کو ملیں گے۔", "expected": "ہم منگل کو ملیں گے۔", "language": "ur", "category": "language" },
-  { "id": "language-unknown-backtrack", "input": "Monday no actually Tuesday", "expected": "Monday no actually Tuesday", "language": null, "category": "language" },
+  { "id": "language-unknown-backtrack", "input": "Monday no actually Tuesday", "expected": "Tuesday", "language": null, "category": "language" },
   { "id": "language-unknown-um", "input": "um carro", "expected": "um carro", "language": null, "category": "language" },
   { "id": "empty", "input": "", "expected": "", "language": "en", "category": "empty" }
 ]

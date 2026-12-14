@@ -158,10 +158,11 @@ pub enum OverlayAppearance {
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum ModelUnloadTimeout {
+    // Reloading costs ~1.3 s at the next Alt; dictation should be instant.
+    #[default]
     Never,
     Immediately,
     Min2,
-    #[default]
     Min5,
     Min10,
     Min15,
@@ -596,8 +597,10 @@ fn default_hold_threshold_ms() -> u64 {
     300
 }
 
+// Opening the mic on Alt took 627 ms on a real laptop and cut the first
+// words; an open mic keeps the one-second lead-in (docs/OPENING_AUDIO.md).
 fn default_always_on_microphone() -> bool {
-    false
+    true
 }
 
 fn default_translate_to_english() -> bool {
@@ -1025,7 +1028,7 @@ pub fn get_default_settings() -> AppSettings {
         whats_new_last_seen_version: default_whats_new_last_seen_version(),
         selected_model: "".to_string(),
         onboarding_completed: false,
-        always_on_microphone: false,
+        always_on_microphone: default_always_on_microphone(),
         spoken_languages: Vec::new(),
         selected_microphone: None,
         selected_channel: None,
