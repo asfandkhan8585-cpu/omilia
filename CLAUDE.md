@@ -1,8 +1,8 @@
 Read @AGENTS.md
 
-## Current state (2026-12-09)
+## Current state (2026-12-14)
 
-Omilia 1.0.2 is public at github.com/asfandkhan8585-cpu/omilia, Windows x64
+Omilia 1.0.4 is public at github.com/asfandkhan8585-cpu/omilia, Windows x64
 only (Mac/Linux deferred by the user). Setup recommends Parakeet V3; new
 installs start in light mode with the overlay at the top. The user wants
 Wispr-Flow-like instant text: never reintroduce whole-recording re-decoding on

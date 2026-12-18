@@ -496,7 +496,7 @@
       },
       "startHidden": {
         "label": "Start Hidden",
-        "description": "Launch to system tray without opening the window."
+        "description": "Launch in the background without opening the window (minimized to the taskbar on Windows)."
       },
       "autostart": {
         "label": "Launch on Startup",
@@ -986,7 +986,8 @@
   "overlay": {
     "transcribing": "Transcribing...",
     "processing": "Processing...",
-    "loadingModel": "Loading model..."
+    "loadingModel": "Keep talking, the model is loading...",
+    "startingMic": "Starting mic, one moment..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} may be blocking 1 shortcut",

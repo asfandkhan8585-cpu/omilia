@@ -84,9 +84,95 @@ pub fn detect_output_language(text: &str, supported_languages: &[String]) -> Opt
     iso639_1_for_whatlang(info.lang()).map(str::to_string)
 }
 
+/// Removes sentences confidently detected as a language outside `allowed`.
+/// Multilingual models (Parakeet V3) turn background noise and distant talkers
+/// into fluent-looking text in some other language; a person who speaks only
+/// `allowed` never meant it. Doubtful sentences stay, and so does the whole
+/// text when `allowed` is empty.
+pub fn drop_foreign_sentences(text: &str, allowed: &[String], supported: &[String]) -> String {
+    let allowed: Vec<Lang> = allowed
+        .iter()
+        .filter_map(|code| whatlang_lang_for_model_code(code))
+        .collect();
+    if allowed.is_empty() {
+        return text.to_string();
+    }
+    let mut dropped = false;
+    let kept: String = text
+        .split_inclusive(['.', '!', '?', '。', '！', '？'])
+        .filter(|sentence| {
+            let foreign = detect_output_language(sentence, supported)
+                .and_then(|code| whatlang_lang_for_model_code(&code))
+                .is_some_and(|lang| !allowed.contains(&lang));
+            dropped |= foreign;
+            !foreign
+        })
+        .collect();
+    if dropped {
+        log::info!("Dropped text detected as a language you don't speak (likely background noise)");
+        kept.trim().to_string()
+    } else {
+        text.to_string()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn drops_only_confidently_foreign_sentences() {
+        let model = langs(&[
+            "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv",
+            "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk",
+        ]);
+        let en = langs(&["en"]);
+        // English, short or ambiguous, stays untouched.
+        for text in [
+            "Hello, how are you doing today?",
+            "OK.",
+            "Yes.",
+            "No, thanks.",
+            "Hamza is good.",
+            "Send the report to the team by Friday afternoon please.",
+            "Can you check if the build passed on the main branch?",
+            "Meeting with Ahmed and Fatima at three pm in Islamabad.",
+            "Run git push origin main and then open the pull request.",
+            "The API returns a JSON object with the user ID and token.",
+            "Let's grab a coffee at the café near the station.",
+            "Asfand, please review the Tauri config before release.",
+            "I think the latency is around two hundred milliseconds.",
+            "Remind me to call mom tomorrow morning.",
+            "Bitte.",
+            "Salaam, kya haal hai?",
+            "Thank you so much, I really appreciate it!",
+            "Delete the old node modules folder and reinstall.",
+            "Write an email to Sara about the invoice from Karachi.",
+            "Hmm, maybe we should postpone it to next week.",
+        ] {
+            assert_eq!(drop_foreign_sentences(text, &en, &model), text);
+        }
+        // Noise decoded as Russian is removed, real English kept.
+        assert_eq!(
+            drop_foreign_sentences(
+                "Это было очень хорошо сделано вчера вечером. Please send the file to me.",
+                &en,
+                &model
+            ),
+            "Please send the file to me."
+        );
+        assert_eq!(
+            drop_foreign_sentences("Это было очень хорошо сделано вчера вечером.", &en, &model),
+            ""
+        );
+        // The person's own languages are never dropped, and no list means no filter.
+        let text = "Это было очень хорошо сделано вчера вечером.";
+        assert_eq!(
+            drop_foreign_sentences(text, &langs(&["en", "ru"]), &model),
+            text
+        );
+        assert_eq!(drop_foreign_sentences(text, &[], &model), text);
+    }
 
     fn langs(codes: &[&str]) -> Vec<String> {
         codes.iter().map(|c| c.to_string()).collect()

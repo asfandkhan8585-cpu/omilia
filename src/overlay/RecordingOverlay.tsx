@@ -63,6 +63,9 @@ const RecordingOverlay: React.FC = () => {
   // Latched per Live session: once the loading notice has opened the panel, keep
   // it open after the load so it doesn't collapse and reopen when text arrives.
   const [loadNoticeShown, setLoadNoticeShown] = useState(false);
+  // Some laptop mics take a second to open; say so, so nobody speaks into a mic
+  // that isn't recording yet. A short delay keeps fast mics from flashing it.
+  const [micSlow, setMicSlow] = useState(false);
   const [levels, setLevels] = useState<number[]>(Array(WAVE_BARS).fill(0));
   const [streamText, setStreamText] = useState<StreamTextEvent>({
     committed: "",
@@ -245,8 +248,16 @@ const RecordingOverlay: React.FC = () => {
   // `session` re-runs this when a new Live session starts mid-load (e.g. a
   // retry during a cold load), since the reset doesn't change the other deps.
   useEffect(() => {
-    if (modelLoadSlow && state === "streaming") setLoadNoticeShown(true);
-  }, [modelLoadSlow, state, session]);
+    if ((modelLoadSlow || micSlow) && state === "streaming")
+      setLoadNoticeShown(true);
+  }, [modelLoadSlow, micSlow, state, session]);
+
+  useEffect(() => {
+    setMicSlow(false);
+    if (captureReady || state !== "streaming") return;
+    const timer = setTimeout(() => setMicSlow(true), 200);
+    return () => clearTimeout(timer);
+  }, [captureReady, state, session]);
 
   // Each fresh streaming session starts pinned to the bottom, fade cleared.
   useEffect(() => {
@@ -362,7 +373,9 @@ const RecordingOverlay: React.FC = () => {
         : null;
     // While listening, a slow model load opens the panel with a notice where the
     // text would be, so speech that isn't transcribing yet doesn't look ignored.
-    const loadingNotice = !liveNotice && modelLoadSlow && !working && !hasText;
+    const startingMic = !liveNotice && micSlow && !captureReady && !working;
+    const loadingNotice =
+      !liveNotice && (modelLoadSlow || startingMic) && !working && !hasText;
     // Keep the panel open whenever there's text — even while finalizing — so the
     // transcript stays put under a working spinner instead of collapsing and
     // squishing the text mid-stream. Only fall back to the small working pill
@@ -406,7 +419,9 @@ const RecordingOverlay: React.FC = () => {
                 <p>
                   {loadingNotice && (
                     <span className="sloading">
-                      {t("overlay.loadingModel")}
+                      {startingMic
+                        ? t("overlay.startingMic")
+                        : t("overlay.loadingModel")}
                     </span>
                   )}
                   {noticeText && <span className="ndetail">{noticeText}</span>}

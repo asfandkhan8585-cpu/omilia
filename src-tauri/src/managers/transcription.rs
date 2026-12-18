@@ -1,6 +1,8 @@
 use crate::audio_toolkit::chunking;
 use crate::audio_toolkit::cleanup::clean_final_text;
-use crate::audio_toolkit::{apply_custom_words, detect_output_language, OutputLanguageEvidence};
+use crate::audio_toolkit::{
+    apply_custom_words, detect_output_language, drop_foreign_sentences, OutputLanguageEvidence,
+};
 use crate::chinese_script::{convert_chinese_script, ChineseVariety};
 use crate::engine_supervisor::{
     CancelMark, DeviceInfo, DeviceSelector, EngineError, EngineSupervisor, LoadSpec, LoadedInfo,
@@ -1495,13 +1497,17 @@ fn finish_text(outcome: RunOutcome, settings: &AppSettings) -> String {
     let output_language = setup.output_language(settings, model_detected_language);
     debug!("Output language evidence: {:?}", output_language);
     // Skip fuzzy correction if the model already got the custom words.
-    post_process_transcription_text(
+    let text = post_process_transcription_text(
         text,
         settings,
         setup.custom_words_prompted(),
         &output_language,
         &setup.languages,
-    )
+    );
+    // Dictation only: file transcription may be in any language.
+    let mut allowed = settings.spoken_languages.clone();
+    allowed.extend(output_language.language().map(str::to_string));
+    drop_foreign_sentences(&text, &allowed, &setup.languages)
 }
 
 /// How every run of one transcription (each chunk, or a whole clip) is

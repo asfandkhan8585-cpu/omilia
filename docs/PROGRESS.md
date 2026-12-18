@@ -1,6 +1,50 @@
 # Progress
 
-## Current checkpoint - fillers, corrections, first words (2026-12-14)
+## Current checkpoint - noise text, taskbar, first words (2026-12-18)
+
+User report: autostart leaves no taskbar icon; noise becomes gibberish in
+other languages; first words lost when the model is not loaded.
+Taskbar: user settings start_hidden=true -> window hidden, tray only. Now
+Windows minimizes the main window instead (lib.rs setup), en text updated.
+Noise: Parakeet V3 runs language=None ("Transcription language: auto
+(Model)" in the log) and picks from 25 languages. finish_text (dictation
+only, not file jobs) now calls lang_id::drop_foreign_sentences: per sentence,
+the existing calibrated whatlang gate (reliable && >=0.9, model languages);
+confident language outside spoken_languages + evidence language is dropped,
+doubt keeps. Test: 22 English dictation phrases kept with the full Parakeet
+list, Russian noise sentence dropped. Partials (overlay) not filtered.
+First words: installed log 2026-12-18 07:51:57 shows the model already loads
+in parallel and audio is buffered (first snapshot start_sample=0 after the
+2.9 s load); the loss is the Intel mic opening in 1034 ms because the user's
+always_on_microphone=false. No code change; enabling Always-On (default for
+new installs since 1.0.4) keeps the 1 s lead-in. Offered to the user.
+Gate PASS: fmt, Clippy -D warnings (sherpa-streaming), 488 Rust, lint, tsc,
+17 Node, fixture verify. Not done: start-minimized not seen on a real login
+(needs the user's running app closed), no release build.
+Update (user): Always-On rejected for privacy; mic opening is driver-bound
+(log: app steps ~70 ms, WASAPI build_stream 750-1440 ms on the Intel SST
+mic, even 30 s after a previous take). Option chosen: make the wait visible.
+The start chime already follows the first real sample (actions.rs readiness
+thread) but the user's audio_feedback=false. Live overlay now shows
+overlay.startingMic after 200 ms without capture, latched open like the
+model notice; en loadingModel says "Keep talking, the model is loading...".
+26 locales; check:translations, lint, tsc, prettier pass. Ships in 1.0.5.
+
+## Current checkpoint - Omilia 1.0.4 release (2026-12-14)
+
+Ships the cleanup/defaults commit 60d48984 (user request). Version commit
+(4 files only, see git log "chore: release Omilia 1.0.4"). Built with
+release-build-nosign.ps1, signed from bash; .sig verified (file + global,
+Node Ed25519 + BLAKE2b prehash) against the tauri.conf pubkey; the verifier
+also rejected a mismatched installer. Snapshot 5f4295e7 on origin/main
+(tree = HEAD), tag v1.0.4, release via .tools/tmp/wispr/gh_release_1.0.4.py:
+installer 13,537,312 B SHA256 6c126881..., Omilia-setup.exe copy, .sig,
+latest.json. Public feed serves 1.0.4; releases/latest/download/
+Omilia-setup.exe hash matches. v1.0.3 release and tag deleted (only v1.0.4
+remains). Not done: the user's running app (same code, labelled 1.0.3) was
+not closed or reinstalled; its updater should offer 1.0.4.
+
+## Checkpoint - fillers, corrections, first words (2026-12-14)
 
 User report: first words lost when the model is not loaded, fillers kept,
 "Hamza is good, no, Hamza is bad" pasted whole, noisy built-in mic garbles.

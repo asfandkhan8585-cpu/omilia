@@ -1,6 +1,17 @@
 # Omilia changelog
 
-## Cleanup and instant start - 2026-12-14
+## Omilia 1.0.5 - 2026-12-18
+
+- Background noise and distant talkers no longer paste as text in another
+  language: dictated sentences confidently detected as a language outside
+  your Spoken Languages (or the selected language) are dropped.
+- "Start hidden" on Windows now starts minimized to the taskbar, so the
+  running app shows a taskbar icon as well as the tray icon.
+- The Live overlay says "Starting mic, one moment..." until the microphone
+  is really recording (some laptop mics take a second to open), then
+  "Keep talking, the model is loading..." if the model is still loading.
+
+## Omilia 1.0.4 - 2026-12-14
 
 - "Um", "uh", "ah", "er" are now removed from short dictations too. Before,
   cleanup ran out of its 5 ms budget on first use and short sentences never

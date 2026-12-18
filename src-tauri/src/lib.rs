@@ -1187,6 +1187,15 @@ pub fn run(cli_args: CliArgs) {
             let tray_available = settings.show_tray_icon && !cli_args.no_tray;
             if should_force_show || !should_hide || !tray_available {
                 show_main_window(&app_handle);
+            } else {
+                // Windows users expect a running app on the taskbar, so
+                // "hidden" starts minimized there instead of tray-only.
+                #[cfg(target_os = "windows")]
+                if let Some(main_window) = app_handle.get_webview_window("main") {
+                    if let Err(e) = main_window.minimize() {
+                        log::error!("Failed to start minimized: {}", e);
+                    }
+                }
             }
 
             Ok(())
