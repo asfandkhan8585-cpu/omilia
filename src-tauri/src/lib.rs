@@ -1190,9 +1190,12 @@ pub fn run(cli_args: CliArgs) {
             } else {
                 // Windows users expect a running app on the taskbar, so
                 // "hidden" starts minimized there instead of tray-only.
+                // Minimize alone leaves the window invisible (no taskbar
+                // button); SW_SHOW on a minimized window keeps it minimized
+                // and does not take focus.
                 #[cfg(target_os = "windows")]
                 if let Some(main_window) = app_handle.get_webview_window("main") {
-                    if let Err(e) = main_window.minimize() {
+                    if let Err(e) = main_window.minimize().and_then(|_| main_window.show()) {
                         log::error!("Failed to start minimized: {}", e);
                     }
                 }
