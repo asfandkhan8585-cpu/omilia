@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "source_commit": "82d65927b8f7e5702891cae47bc36f11ee99de2f",
+  "tinyasr_vendored_source_commit": "82df8aaa266baacd80f54f80459028dd24e55b31",
+  "validated_date": "2027-01-02",
+  "platform": "Windows 11 Pro x64, MSVC, CPU",
+  "toolchain": {
+    "rust": "1.100.0",
+    "cargo": "1.100.0",
+    "msvc_redist": "14.44.35112",
+    "windows_sdk": "10.0.26100.0",
+    "bun": "1.4.5",
+    "node": "24.14.1",
+    "tauri_cli": "2.11.4"
+  },
+  "build": {
+    "commands": [
+      "bun install --frozen-lockfile",
+      "bun run build",
+      "bun run tauri build --bundles nsis --config qa-logs/unsigned-local-config.json --ci --no-sign -- --locked"
+    ],
+    "config_override": {
+      "bundle": {
+        "createUpdaterArtifacts": false
+      }
+    },
+    "release_profile": {
+      "lto": true,
+      "codegen_units": 1,
+      "strip": true,
+      "panic": "unwind"
+    },
+    "cargo_build_jobs": 2,
+    "release_compile_seconds": 1355,
+    "staged_msvc_runtime_dlls": 8,
+    "exit": 0,
+    "note": "Local unsigned release NSIS; updater artifact generation disabled. No installer execution."
+  },
+  "package": {
+    "asset": "Omilia_1.0.5_x64-setup.exe",
+    "bytes": 9043322,
+    "sha256": "73c71278475a3f8cea5408d0f6e9c30b8c445a5dd1cc7be6855c9c3bc2e1bd82",
+    "baseline_published_asset_bytes": 13527717,
+    "baseline_sha256": "6329ff5500d5b6826936834e1d62491bdc7309aa95ce9599e5bc243e23e00f7c",
+    "baseline_release_url": "https://api.github.com/repos/asfandkhan8585-cpu/omilia/releases/tags/v1.0.5",
+    "difference_bytes": -4484395,
+    "change_pct": -33.1497,
+    "archive_integrity_pass": true,
+    "extracted_entry_count": 36,
+    "contains_no_speech_weights_or_legacy_asr_runtime": true,
+    "legal_notices": [
+      "Omilia-LICENSE.txt",
+      "Omilia-THIRD-PARTY-NOTICES.txt",
+      "Silero-MIT.txt",
+      "TinyASR-LICENSE.txt"
+    ],
+    "extracted_executable": {
+      "name": "omilia.exe",
+      "bytes": 31055872,
+      "sha256": "d08e1d32a05f964b44081bdbea8e8663c09ac9d81a429fdcc5db02b12ccd29b3"
+    }
+  },
+  "ci": {
+    "windows_native_tests": {
+      "passed": 318,
+      "ignored": 16
+    },
+    "linux_native_tests": {
+      "passed": 322,
+      "ignored": 16
+    },
+    "playwright": "passed",
+    "code_quality": "passed",
+    "scope": "Independent GitHub CI for exact source commit; not this local package run."
+  },
+  "native_headless": {
+    "profile": "Disposable extracted portable profile, updater disabled for subprocesses",
+    "empty_model_catalog": "passed",
+    "cpu_device_catalog": "passed",
+    "seeded_model_catalog": "passed",
+    "assets_verified_post_extraction": [
+      "en-ru-uk.tzf.gz",
+      "silero_vad.onnx.gz",
+      "tinylid.bin.gz"
+    ],
+    "model": "tinyasr-en-ru-uk",
+    "language": "en",
+    "fixture": "tests/fixtures/synthetic-05s.wav",
+    "fixture_sha256": "cc4ad96d4d90abc169311b9f4aad5483ced41f315348127c2b96265d3f774f85",
+    "fixture_duration_seconds": 5,
+    "expected_transcript": "Please save the document before closing the window.",
+    "reference_word_count": 8,
+    "batch": {
+      "exit": 0,
+      "wall_ms": 1090.18,
+      "peak_sampled_tree_working_set_bytes": 106467328,
+      "peak_sampled_tree_private_bytes": 85180416,
+      "samples": 10,
+      "max_observed_test_processes": 2,
+      "backend": "CPU",
+      "load_ms": 269,
+      "transcribe_ms": [
+        229,
+        221,
+        223
+      ],
+      "best_ms": 221,
+      "text": "Please save the document before closing the window."
+    },
+    "paced_incremental": {
+      "exit": 0,
+      "wall_ms": 5621.36,
+      "peak_sampled_tree_working_set_bytes": 110702592,
+      "peak_sampled_tree_private_bytes": 89014272,
+      "samples": 52,
+      "max_observed_test_processes": 2,
+      "backend": "CPU",
+      "load_ms": 261,
+      "transcribe_ms": [
+        5207
+      ],
+      "best_ms": 5207,
+      "text": "Please save the document before closing the window.",
+      "first_partial_ms": 680.94,
+      "key_up_ms": 5000.55,
+      "final_text_ms": 5207.49,
+      "key_up_to_final_ms": 206.94,
+      "partial_count": 10,
+      "fallback_used": false,
+      "stream_mode": true,
+      "text_injection_measured": false
+    }
+  },
+  "limitations": [
+    "This is an unsigned local installer compared against a published release asset; toolchain/signing can affect size.",
+    "Native inference used a single synthetic English fixture; 0/8 word errors is not population-level WER or multilingual validation.",
+    "Memory sampling covers only headless process tree, not WebView2/full GUI; no paired old release measurement for WER, latency, or RAM.",
+    "Model assets were downloaded and digest-verified into an isolated profile after extraction, not via interactive first-run downloader. No air-gapped run, resume/retry GUI, physical microphone, clipboard/paste, hotkey, or installer install/upgrade test.",
+    "Optional language ID was present but the fixture was decoded in explicit English; auto-detect not validated on this Windows run.",
+    "No Windows end-to-end cleanup timing or model-selection benchmark on this fixture. No interactive GUI, physical microphone, existing user profile or system install touched."
+  ]
+}
