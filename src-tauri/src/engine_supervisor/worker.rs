@@ -1,4 +1,4 @@
-//! The worker process: the only place transcribe.cpp native code runs. Owns
+//! The worker process: the isolated TinyASR recognition engine. Owns
 //! the model, session and stream, and serves [`Request`]s until the parent
 //! closes its stdin.
 //!
@@ -8,19 +8,17 @@
 use super::protocol::{
     read_message, write_message, DeviceInfo, DeviceSelector, LoadedInfo, Request, Response,
 };
-use super::{CPU_ONLY_FLAG, LOG_LEVEL_ENV};
-use log::{debug, error, warn, LevelFilter, Log, Metadata, Record};
+use super::protocol::{Capabilities, RunOptions, StreamText, StreamUpdate, Task, Transcript};
+use super::LOG_LEVEL_ENV;
+use crate::tinyasr_engine::{Engine, Session};
+use log::{error, LevelFilter, Log, Metadata, Record};
 use std::fs::File;
 use std::io::{self, BufReader, Write};
 use std::path::Path;
 use std::sync::mpsc;
 use std::thread;
-use transcribe_cpp::{
-    Backend, BackendMask, DeviceType, Feature, Model, ModelOptions, Session, Stream,
-};
-
 /// Prefix on worker log lines so the parent can tell them apart from raw
-/// native output (e.g. a `GGML_ASSERT` message right before an abort).
+/// native output (e.g. a `native assertion` message right before an abort).
 pub(super) const LOG_LINE_PREFIX: &str = "\u{1}";
 
 /// A request as handed from the stdin reader to the main loop.
@@ -38,7 +36,7 @@ pub fn run() -> i32 {
     #[cfg(target_os = "linux")]
     set_process_name();
     // Take the real stdout for the protocol before any native code runs, and
-    // point fd 1 at stderr: ggml writes to stdout in places, and any stray
+    // point fd 1 at stderr: native runtimes may write to stdout, and any stray
     // byte there would corrupt the protocol stream.
     let protocol_out = match take_stdout_for_protocol() {
         Ok(file) => file,
@@ -58,52 +56,29 @@ pub fn run() -> i32 {
         return 2;
     }
 
-    transcribe_cpp::init_logging();
-    // Registering a GPU backend runs its driver code, so this is where a
-    // broken driver crashes or hangs, before the hello is answered.
-    let cpu_only = std::env::args_os().any(|arg| arg == CPU_ONLY_FLAG);
-    inject_fault("init", !cpu_only);
-    let init = if cpu_only {
-        transcribe_cpp::init_backends_with(None::<&Path>, BackendMask::CPU)
-    } else {
-        transcribe_cpp::init_backends_default()
-    };
-    // Init only fails when no compute device registered at all, which no
-    // other worker could fix either: the hello reports it.
-    let init_error = init
-        .err()
-        .map(|e| format!("Failed to initialize transcribe.cpp backends: {e}"));
-    debug!(
-        "transcribe.cpp allowed backends: {:#x}",
-        transcribe_cpp::allowed_backends().bits()
-    );
+    inject_fault("init", false);
 
     let mut output = protocol_out;
-    let mut session: Option<(Session, LoadedInfo)> = None;
+    let mut session: Option<(Engine, LoadedInfo)> = None;
 
     while let Ok(Incoming { request, pcm }) = requests.recv() {
         let finished_run = matches!(request, Request::Run { .. });
         let response = match request {
-            Request::Hello { list_devices } => match &init_error {
-                Some(message) => Response::Error(message.clone()),
-                None => Response::Hello {
-                    devices: list_devices.then(|| {
-                        inject_fault("list", !cpu_only);
-                        transcribe_cpp::devices()
-                            .iter()
-                            .map(DeviceInfo::from_device)
-                            .collect()
-                    }),
-                },
+            Request::Hello { list_devices } => Response::Hello {
+                devices: list_devices.then(|| {
+                    inject_fault("list", false);
+                    vec![DeviceInfo::cpu()]
+                }),
             },
             Request::Load {
                 path,
-                backend,
+                vad_path,
+                backend: _,
                 device,
             } => {
                 // Free any previous model first to avoid holding two at once.
-                session = None;
-                match load(&path, backend, device) {
+                drop(session.take());
+                match load(&path, &vad_path, device) {
                     Ok(loaded) => {
                         let info = loaded.1.clone();
                         session = Some(loaded);
@@ -115,21 +90,49 @@ pub fn run() -> i32 {
             Request::Run { options } => match session.as_mut() {
                 Some((session, info)) => {
                     inject_fault("run", info.on_gpu);
-                    match session.run(&pcm, &options) {
+                    match language_for(session, &options).and_then(|language| {
+                        session
+                            .transcribe_with_context(
+                                &language,
+                                &pcm,
+                                &options
+                                    .vocabulary
+                                    .iter()
+                                    .map(String::as_str)
+                                    .collect::<Vec<_>>(),
+                            )
+                            .map(|text| Transcript {
+                                text,
+                                language: Some(language),
+                            })
+                            .map_err(|error| error.to_string())
+                    }) {
                         Ok(transcript) => Response::Transcript(transcript),
-                        Err(e) => Response::Error(e.to_string()),
+                        Err(error) => Response::Error(error),
                     }
                 }
                 None => not_loaded(),
             },
-            Request::StreamBegin { run, stream } => match session.as_mut() {
-                Some((session, info)) => match session.stream(&run, &stream) {
-                    Ok(stream) => {
+            Request::StreamBegin { run, stream: _ } => match session.as_mut() {
+                Some((session, _)) => match language_for(session, &run).and_then(|language| {
+                    session
+                        .session(&language)
+                        .map(|mut stream| {
+                            stream.set_context_phrases(
+                                &run.vocabulary
+                                    .iter()
+                                    .map(String::as_str)
+                                    .collect::<Vec<_>>(),
+                            );
+                            (stream, language)
+                        })
+                        .map_err(|e| e.to_string())
+                }) {
+                    Ok((stream, language)) => {
                         if write_message(&mut output, &Response::Ok, None).is_err() {
                             return 1;
                         }
-                        let on_gpu = info.on_gpu;
-                        if let Err(e) = serve_stream(stream, &requests, &mut output, on_gpu) {
+                        if let Err(e) = serve_stream(stream, &requests, &mut output, language) {
                             error!("Protocol write failed during stream: {}", e);
                             return 1;
                         }
@@ -190,51 +193,68 @@ fn exit_now(code: i32) -> ! {
 
 /// Serve requests against an active stream until it is finalized or reset.
 fn serve_stream(
-    mut stream: Stream<'_>,
+    mut stream: Session<'_>,
     requests: &mpsc::Receiver<Incoming>,
     output: &mut impl Write,
-    on_gpu: bool,
+    language: String,
 ) -> io::Result<()> {
+    let mut previous = String::new();
+    let mut revision: i32 = 0;
+    let mut samples: u64 = 0;
     while let Ok(Incoming { request, pcm }) = requests.recv() {
         let (response, done) = match request {
             Request::Feed => {
-                inject_fault("feed", on_gpu);
-                match stream.feed(&pcm) {
-                    Ok(update) => {
-                        let text = (update.committed_changed || update.tentative_changed)
-                            .then(|| stream.text());
-                        (Response::Fed { update, text }, false)
-                    }
-                    Err(e) => (Response::Error(e.to_string()), false),
+                inject_fault("feed", false);
+                samples = samples.saturating_add(pcm.len() as u64);
+                let full = stream.push(&pcm);
+                let changed = full != previous;
+                if changed {
+                    revision = revision.saturating_add(1);
+                    previous = full.clone();
                 }
+                let duration_ms = (samples / 16) as i64;
+                // Adapter exposes a full mutable preview, not stable timestamps.
+                // All preview is tentative; never invent committed audio timings.
+                let update = StreamUpdate {
+                    revision,
+                    input_received_ms: duration_ms,
+                    buffered_ms: duration_ms,
+                    tentative_changed: changed,
+                    ..Default::default()
+                };
+                let text = changed.then(|| StreamText {
+                    full: full.clone(),
+                    tentative: full,
+                    committed: String::new(),
+                });
+                (Response::Fed { update, text }, false)
             }
             Request::Finalize { want_language } => {
-                inject_fault("finalize", on_gpu);
-                match stream.finalize() {
-                    Ok(update) => {
-                        let language = if want_language {
-                            stream.snapshot().language
-                        } else {
-                            None
-                        };
-                        let text = stream.text();
-                        (
-                            Response::Finalized {
-                                update,
-                                text,
-                                language,
-                            },
-                            true,
-                        )
-                    }
-                    // Finalize ends the stream even when it fails.
-                    Err(e) => (Response::Error(e.to_string()), true),
-                }
+                inject_fault("finalize", false);
+                let full = stream.finish();
+                let duration_ms = (samples / 16) as i64;
+                let update = StreamUpdate {
+                    revision: revision.saturating_add(1),
+                    input_received_ms: duration_ms,
+                    audio_committed_ms: duration_ms,
+                    committed_changed: true,
+                    tentative_changed: !previous.is_empty(),
+                    ..Default::default()
+                };
+                (
+                    Response::Finalized {
+                        update,
+                        text: StreamText {
+                            committed: full.clone(),
+                            full,
+                            tentative: String::new(),
+                        },
+                        language: want_language.then(|| language.clone()),
+                    },
+                    true,
+                )
             }
-            Request::StreamReset => {
-                stream.reset();
-                (Response::Ok, true)
-            }
+            Request::StreamReset => (Response::Ok, true),
             _ => (
                 Response::Error("a stream is active; finalize or reset it first".to_string()),
                 false,
@@ -252,76 +272,62 @@ fn not_loaded() -> Response {
     Response::Error("no model loaded".to_string())
 }
 
+fn language_for(engine: &Engine, options: &RunOptions) -> Result<String, String> {
+    if options.task != Task::Transcribe || options.target_language.is_some() {
+        return Err("TinyASR does not translate".into());
+    }
+    let languages = engine.languages();
+    let normalize = |s: &str| s.to_ascii_lowercase().replace('_', "-");
+    match options.language.as_deref() {
+        Some(code) => languages
+            .into_iter()
+            .find(|language| normalize(language) == normalize(code))
+            .ok_or_else(|| format!("Loaded pack does not support {code}")),
+        None => Err("Select one language before starting TinyASR".into()),
+    }
+}
+
 fn load(
     path: &Path,
-    backend: Backend,
+    vad_path: &Path,
     selector: DeviceSelector,
-) -> Result<(Session, LoadedInfo), String> {
-    let device = match selector {
-        DeviceSelector::Auto => None,
-        DeviceSelector::Key(key) => {
-            let found = transcribe_cpp::devices().into_iter().find(|d| {
-                let info = DeviceInfo::from_device(d);
-                info.is_gpu() && info.key == key
-            });
-            if found.is_none() {
-                warn!(
-                    "Stored transcribe GPU device '{}' is no longer available; using automatic device selection",
-                    key
-                );
-            }
-            found
-        }
-        DeviceSelector::Index(index) => {
-            let device = transcribe_cpp::devices()
-                .into_iter()
-                .find(|d| d.index == Some(index))
-                .ok_or_else(|| {
-                    format!("No compute device with index {index} (see --list-devices)")
-                })?;
-            if matches!(device.device_type, DeviceType::Accel | DeviceType::Unknown) {
-                return Err(format!(
-                    "Device index {index} ({}) cannot host a model",
-                    device.kind
-                ));
-            }
-            Some(device)
-        }
-    };
-
-    inject_fault("load", backend != Backend::Cpu);
-    let model = Model::load_with(path, &ModelOptions { backend, device })
-        .map_err(|e| format!("Failed to load model: {e}"))?;
-    let session = model
-        .session()
-        .map_err(|e| format!("Failed to create session: {e}"))?;
-    let bound = model.device().ok().map(|d| DeviceInfo::from_device(&d));
-    let backend_name = model.backend();
+) -> Result<(Engine, LoadedInfo), String> {
+    if matches!(selector, DeviceSelector::Index(index) if index != 0) {
+        return Err("TinyASR has one CPU device (index 0)".into());
+    }
+    inject_fault("load", false);
+    let threads = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(1)
+        .min(4);
+    let engine = Engine::load(path, vad_path, threads)
+        .map_err(|e| format!("Failed to load TinyASR pack: {e}"))?;
     let info = LoadedInfo {
-        arch: model.arch(),
-        variant: model.variant(),
-        on_gpu: match &bound {
-            Some(device) => device.is_gpu(),
-            None => !backend_name.is_empty() && !backend_name.eq_ignore_ascii_case("cpu"),
+        arch: "tinyasr".into(),
+        variant: path
+            .file_stem()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned(),
+        backend: "CPU".into(),
+        device: "TinyASR CPU".into(),
+        on_gpu: false,
+        capabilities: Capabilities {
+            languages: engine.languages(),
+            supports_streaming: true,
+            supports_translate: false,
+            supports_language_detect: false,
         },
-        backend: backend_name,
-        device: bound
-            .as_ref()
-            .map(|d| d.label().to_string())
-            .unwrap_or_else(|| "unknown".to_string()),
-        capabilities: model
-            .capabilities()
-            .map_err(|e| format!("Failed to read model capabilities: {e}"))?,
-        supports_initial_prompt: model.supports(Feature::InitialPrompt),
-        supports_long_form: model.supports(Feature::LongForm),
-        supports_vocabulary: model.supports(Feature::Vocabulary),
+        supports_initial_prompt: false,
+        supports_long_form: true,
+        supports_vocabulary: true,
     };
-    Ok((session, info))
+    Ok((engine, info))
 }
 
 /// Debug-build fault injection for exercising crash/hang recovery:
 /// `OMILIA_WORKER_FAULT=<abort|segv|hang>@<init|list|load|run|feed|finalize>`
-/// (`abort` is what `GGML_ASSERT` ends in, `segv` a real invalid memory write)
+/// (`abort` is what `native assertion` ends in, `segv` a real invalid memory write)
 /// (`init` is backend registration, before the hello). With `OMILIA_WORKER_FAULT_ONCE=<marker
 /// path>` it fires only in the first worker to reach that stage (the marker
 /// file records that it fired). With `OMILIA_WORKER_FAULT_GPU_ONLY=1` it fires

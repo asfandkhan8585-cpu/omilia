@@ -1,0 +1,8 @@
+[package]
+name = "omilia-tinyasr-bench"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+anyhow = "1.0.95"
+tinyasr = { path = "../../src-tauri/vendor/tinyasr" }

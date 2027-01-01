@@ -1,18 +1,73 @@
-//! Wire protocol between Omilia and its transcribe.cpp worker process.
+//! Wire protocol between Omilia and its native TinyASR worker process.
 //!
 //! Strict request/response: every [`Request`] gets exactly one [`Response`].
 //! Each message is one frame: `[u32 json_len][json][u32 pcm_len][pcm bytes]`
 //! (lengths little-endian, PCM as little-endian f32). JSON (not bincode) is
-//! deliberate: transcribe-cpp's serde impls round-trip NaN confidences through
-//! `null`, which only works with a self-describing format.
+//! deliberately self-describing. Audio remains a separate binary PCM section.
 
 use serde::{Deserialize, Serialize};
 use std::io::{self, Read, Write};
 use std::path::PathBuf;
-use transcribe_cpp::{
-    Backend, Capabilities, DeviceType, RunOptions, StreamOptions, StreamText, StreamUpdate,
-    Transcript,
-};
+// Owned protocol types: the parent has no dependency on native ASR handles.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Backend {
+    Auto,
+    Cpu,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DeviceType {
+    Cpu,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct Capabilities {
+    pub supports_streaming: bool,
+    pub supports_translate: bool,
+    pub supports_language_detect: bool,
+    pub languages: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum Task {
+    #[default]
+    Transcribe,
+    Translate,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct RunOptions {
+    pub language: Option<String>,
+    pub task: Task,
+    pub target_language: Option<String>,
+    pub vocabulary: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct StreamOptions {}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct Transcript {
+    pub text: String,
+    pub language: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct StreamText {
+    pub committed: String,
+    pub tentative: String,
+    pub full: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct StreamUpdate {
+    pub revision: i32,
+    pub input_received_ms: i64,
+    pub audio_committed_ms: i64,
+    pub buffered_ms: i64,
+    pub committed_changed: bool,
+    pub tentative_changed: bool,
+}
 
 /// Refuse frames larger than this: a garbage length must not turn into a
 /// multi-gigabyte allocation. One hour of 16 kHz f32 PCM is ~230 MB.
@@ -31,6 +86,7 @@ pub enum Request {
     },
     Load {
         path: PathBuf,
+        vad_path: PathBuf,
         backend: Backend,
         device: DeviceSelector,
     },
@@ -87,8 +143,7 @@ pub enum Response {
     Error(String),
 }
 
-/// Serializable mirror of `transcribe_cpp::Device` (which holds a
-/// process-local handle and so has no serde impl).
+/// Serializable compute-device descriptor. TinyASR registers one CPU device.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DeviceInfo {
     pub name: String,
@@ -103,16 +158,16 @@ pub struct DeviceInfo {
 }
 
 impl DeviceInfo {
-    pub fn from_device(device: &transcribe_cpp::Device) -> Self {
+    pub fn cpu() -> Self {
         Self {
-            name: device.name.clone(),
-            description: device.description.clone(),
-            kind: device.kind.clone(),
-            device_type: device.device_type,
-            device_id: device.device_id.clone(),
-            memory_total: device.memory_total,
-            index: device.index,
-            key: device_key(&device.kind, device.device_id.as_deref(), &device.name),
+            name: "CPU".into(),
+            description: "TinyASR CPU".into(),
+            kind: "cpu".into(),
+            device_type: DeviceType::Cpu,
+            device_id: None,
+            memory_total: 0,
+            index: Some(0),
+            key: device_key("cpu", None, "CPU"),
         }
     }
 
@@ -125,7 +180,7 @@ impl DeviceInfo {
     }
 
     pub fn is_gpu(&self) -> bool {
-        matches!(self.device_type, DeviceType::Gpu | DeviceType::Igpu)
+        false
     }
 }
 

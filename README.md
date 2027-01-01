@@ -33,21 +33,33 @@ Change the shortcut, microphone, overlay position, theme and more in
 **Settings**. Minimizing the window keeps dictation running; **Close** or the
 tray's **Quit** exits Omilia completely.
 
-## Speech models
+## Languages and speech models
 
-On first launch, setup helps you download a speech model. The recommended
-model is **Parakeet V3**, which is fast and understands 25 European languages.
-More models (Whisper, Qwen3-ASR, Canary and others) are available under
-**Models**, each rated for accuracy and speed in your languages. You only need
-one.
+Omilia uses [Telegram TinyASR](https://huggingface.co/TelegramMessenger/TinyASR)
+for local CPU speech recognition. The installer contains no speech model
+weights. On first launch, choose the languages you want to dictate in and
+install their packs. Several languages can share a single download. Silero
+VAD is shared by all packs; optional tinylid enables language detection among
+installed, selected languages. Once installed, dictation works without a
+network connection. Manage the packs from Settings.
 
-Optional AI text clean-up can use an API key from a provider you choose; plain
-dictation never needs one.
+Choose a language before dictation. Auto detection selects one language per
+recording; it is not a guarantee of accurate language mixing. The live preview
+is provisional; only the final text is inserted. Auto may need to wait until
+release to identify the language.
+
+**Raw** inserts the recognition result without transcript cleanup. **Clean**
+uses conservative local editing for disfluencies, explicit self-corrections
+and formatting. It does not translate, answer or rewrite your intent; when
+cleanup fails or is unavailable, Omilia keeps the original result.
+
+Upgrading requires downloading a compatible TinyASR pack. Old model files in
+shared caches and custom directories are not deleted automatically. Some older
+languages are no longer offered; see [migration notes](docs/TINYASR_MIGRATION.md).
 
 ## Build from source
 
-See [BUILD.md](BUILD.md) for prerequisites. With Rust, Bun, CMake and a C++
-toolchain installed:
+See [BUILD.md](BUILD.md) for prerequisites. With Rust, Bun and the Tauri platform prerequisites installed:
 
 ```sh
 bun install --frozen-lockfile
@@ -57,7 +69,7 @@ bun run tauri dev
 Run the full checks before sending a change:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1 -SherpaStreaming
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1
 ```
 
 Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).

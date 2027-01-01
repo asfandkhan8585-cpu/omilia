@@ -9,7 +9,7 @@ use isolang::Language;
 const OVERRIDES: &[(&str, &str)] = &[
     ("el", "Greek"),
     ("ht", "Haitian Creole"),
-    ("nb", "Norwegian"),
+    ("no", "Norwegian"),
     ("pa", "Punjabi"),
     ("ps", "Pashto"),
     ("yue", "Cantonese"),
@@ -19,17 +19,24 @@ const OVERRIDES: &[(&str, &str)] = &[
 /// (`en-US`, `jw`). Falls back to the code itself.
 pub fn language_name(code: &str) -> String {
     let identity = crate::catalog::language_identity(code);
-    if let Some((_, name)) = OVERRIDES.iter().find(|(c, _)| *c == identity) {
-        return (*name).to_string();
-    }
-    let language = match identity.len() {
-        2 => Language::from_639_1(&identity),
-        3 => Language::from_639_3(&identity),
-        _ => None,
+    let base = identity.split('-').next().unwrap_or(&identity);
+    let name = if let Some((_, name)) = OVERRIDES.iter().find(|(c, _)| *c == base) {
+        (*name).to_string()
+    } else {
+        let language = match base.len() {
+            2 => Language::from_639_1(base),
+            3 => Language::from_639_3(base),
+            _ => None,
+        };
+        language
+            .map(|l| l.to_name().to_string())
+            .unwrap_or_else(|| base.to_string())
     };
-    language
-        .map(|l| l.to_name().to_string())
-        .unwrap_or(identity)
+    if let Some((_, variant)) = identity.split_once('-') {
+        format!("{name} ({variant})")
+    } else {
+        name
+    }
 }
 
 #[cfg(test)]
@@ -39,8 +46,8 @@ mod tests {
     #[test]
     fn names_codes_however_spelled() {
         assert_eq!(language_name("en-US"), "English");
-        assert_eq!(language_name("zh"), "Chinese");
-        assert_eq!(language_name("no"), "Norwegian");
+        assert_eq!(language_name("zh"), "Chinese (Hans)");
+        assert_eq!(language_name("no"), "Norwegian (Bokmål)");
         assert_eq!(language_name("yue"), "Cantonese");
         assert_eq!(language_name("jw"), "Javanese");
         assert_eq!(language_name("xx"), "xx");

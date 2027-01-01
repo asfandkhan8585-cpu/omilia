@@ -124,13 +124,13 @@ mod tests {
     #[test]
     fn suggests_offered_languages_in_order_with_english() {
         for (tags, languages) in [
-            (vec!["en-US", "zh-Hant-US"], vec!["en", "zh"]),
-            (vec!["zh-Hans-CN", "en-GB"], vec!["zh", "en"]),
+            (vec!["en-US", "zh-Hant-US"], vec!["en", "zh-Hant"]),
+            (vec!["zh-Hans-CN", "en-GB"], vec!["zh-Hans", "en"]),
             (vec!["yue-Hant-HK"], vec!["yue", "en"]),
             (vec!["en-US", "en-GB"], vec!["en"]),
             (
                 vec!["de-DE", "nb-NO", "no", "fr-FR", "es-ES"],
-                vec!["de", "nb", "fr", "en"],
+                vec!["de", "no-Bokmål", "fr", "en"],
             ),
             (vec!["xx-YY"], vec!["en"]),
             (vec![], vec!["en"]),

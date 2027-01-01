@@ -747,6 +747,30 @@ Section Install
     File /a "/oname={{this}}" "{{no-escape @key}}"
   {{/each}}
 
+  ; /UPDATE skips the old uninstaller. Remove only exact, app-owned retired
+  ; runtime/fixture/model paths listed in the verified v1.0.5 installer.
+  ; Never delete the portable Data directory, downloads, recordings or settings.
+  ; Do this after the new executable and resources have been copied.
+  Delete "$INSTDIR\resources\models\silero-vad-v6.2-F32.gguf"
+  Delete "$INSTDIR\ggml-base.dll"
+  Delete "$INSTDIR\ggml-cpu-alderlake.dll"
+  Delete "$INSTDIR\ggml-cpu-cannonlake.dll"
+  Delete "$INSTDIR\ggml-cpu-cascadelake.dll"
+  Delete "$INSTDIR\ggml-cpu-haswell.dll"
+  Delete "$INSTDIR\ggml-cpu-icelake.dll"
+  Delete "$INSTDIR\ggml-cpu-sandybridge.dll"
+  Delete "$INSTDIR\ggml-cpu-skylakex.dll"
+  Delete "$INSTDIR\ggml-cpu-sse42.dll"
+  Delete "$INSTDIR\ggml-cpu-x64.dll"
+  Delete "$INSTDIR\ggml.dll"
+  Delete "$INSTDIR\transcribe.dll"
+  Delete "$INSTDIR\vcomp140.dll"
+  Delete "$INSTDIR\omilia-streaming-fixture.exe"
+  RMDir "$INSTDIR\resources\models"
+  ; Missing legacy files are expected on a fresh install. Do not carry their
+  ; error state into registration/portable install logic.
+  ClearErrors
+
   ; --- PORTABLE MODE --- Skip file associations and deep links for portable installs
   ${If} $PortableMode <> 1
     ; Create file associations

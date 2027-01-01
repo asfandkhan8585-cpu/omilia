@@ -130,9 +130,7 @@ export const TrayPanel: React.FC<TrayPanelProps> = ({
         })}
         onClick={onChangeModel}
       >
-        <span className="try-panel-label">
-          {t("onboarding.done.panel.model")}
-        </span>
+        <span className="try-panel-label">{t("tinyasr.packs")}</span>
         <span className="try-panel-value" title={modelName}>
           {modelName}
         </span>

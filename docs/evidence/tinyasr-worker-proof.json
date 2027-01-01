@@ -1,0 +1,80 @@
+{
+  "measurement_date": "2027-01-02 (PKT)",
+  "platform": "Linux x86_64, Intel Xeon Platinum 8573C shared cloud CPU",
+  "rustc": "1.99.1",
+  "runtime_revision": "82df8aaa266baacd80f54f80459028dd24e55b31",
+  "model_manifest_revision": "688bb321efd4609a4ff1378647faba0a6ce4e48e",
+  "proof_scope": "Actual EngineSupervisor, worker, protocol, allocator and native adapter in a spawned subprocess. Accelerated one-second chunks; not Tauri, Windows microphone, paste, installer or realtime latency.",
+  "timings": "load_ms and batch_ms from Instant on the supervising process; shared CPU; one run per fixture; no matched baseline.",
+  "fixture_provenance": {
+    "en": {
+      "source": "tests/fixtures/synthetic-05s.wav",
+      "reference": "tests/fixtures/synthetic-05s.txt"
+    },
+    "ur": {
+      "source": "https://huggingface.co/datasets/google/fleurs",
+      "license": "CC-BY-4.0",
+      "dataset_revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+      "config": "ur_pk",
+      "split": "test",
+      "row": 0,
+      "id": 1806,
+      "original_sha256": "5e5bd3f594a86ab334f10c4878e748227c9ba344f058de8efce69eac7d7a0d20",
+      "conversion": "ffmpeg 16 kHz mono PCM16; measured converted WAV hash recorded in result"
+    }
+  },
+  "cases": [
+    {
+      "audio_seconds": 5.0,
+      "backend": "CPU",
+      "batch_live_equal": true,
+      "batch_ms": 399,
+      "cancelled_without_final": true,
+      "compute_devices": 1,
+      "fixture": "synthetic-05s.wav",
+      "input_sha256": "cc4ad96d4d90abc169311b9f4aad5483ced41f315348127c2b96265d3f774f85",
+      "language": "en",
+      "load_ms": 546,
+      "model_sha256": "78ab8bfdf294829dcc804ec9403283bb9ce4e69483ea59812c49ea5934b7ee69",
+      "next_batch_equal": true,
+      "preview_updates": 4,
+      "reported_languages": [
+        "en",
+        "ru",
+        "uk"
+      ],
+      "silero_sha256": "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31",
+      "transcript_chars": 51,
+      "transcript_sha256": "7b8297cddd225d18f63c1f94755bab16646dc8fe077ddc72d82032127f4f61b8",
+      "translation_rejected": true,
+      "unknown_or_missing_language_rejected": true
+    },
+    {
+      "audio_seconds": 12.24,
+      "backend": "CPU",
+      "batch_live_equal": true,
+      "batch_ms": 1000,
+      "cancelled_without_final": true,
+      "compute_devices": 1,
+      "fixture": "fleurs-ur-pk-test-0-pcm16.wav",
+      "input_sha256": "4d4cda8f39570c563ab3901d7953e0981e9996a57741bc9534dae41d7f425bf4",
+      "language": "ur",
+      "load_ms": 1041,
+      "model_sha256": "8b936c34c4aa1857425c016e5e304db87419129d3509835fd539ade5ddd4a133",
+      "next_batch_equal": true,
+      "preview_updates": 12,
+      "reported_languages": [
+        "hi",
+        "hi-Deva",
+        "mr",
+        "mr-Deva",
+        "ur"
+      ],
+      "silero_sha256": "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31",
+      "transcript_chars": 188,
+      "transcript_sha256": "2d0332527a9c8b4eed7f5667c8bf1a5ed688f7298ee15073224432a901651cf8",
+      "translation_rejected": true,
+      "unknown_or_missing_language_rejected": true
+    }
+  ]
+}

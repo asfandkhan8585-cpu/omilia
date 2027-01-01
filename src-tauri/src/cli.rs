@@ -16,7 +16,7 @@ pub struct CliArgs {
     #[arg(long)]
     pub toggle_transcription: bool,
 
-    /// Toggle transcription with post-processing on/off (sent to running instance)
+    /// Toggle transcription with the current Raw/Clean setting (legacy alias)
     #[arg(long)]
     pub toggle_post_process: bool,
 
@@ -29,7 +29,7 @@ pub struct CliArgs {
     pub debug: bool,
 
     /// Transcribe this WAV (16 kHz mono) headlessly and exit. Runs the same
-    /// batch transcription path as the app — no mic, no silence removal, no
+    /// batch transcription path as the app — no microphone and no
     /// download (the model must already be installed). Long audio is still
     /// chunked at pauses, as in the app.
     #[arg(short = 'f', long, value_name = "WAV")]
@@ -45,17 +45,19 @@ pub struct CliArgs {
     #[arg(long, requires_all = ["incremental", "json"])]
     pub partial_trace: bool,
 
-    /// Model id to load for --transcribe-file (default: the selected model).
+    /// Installed TinyASR pack id for --transcribe-file.
     #[arg(long)]
     pub model: Option<String>,
 
-    /// Hard-select the compute device for --transcribe-file by its registry
-    /// index (see --list-devices). Omit to use the persisted accelerator
-    /// setting. transcribe-cpp (whisper-family) models only.
+    /// Explicit recognition language for a headless run; does not change settings.
+    #[arg(long, requires = "transcribe_file", value_name = "CODE")]
+    pub language: Option<String>,
+
+    /// Compatibility flag: TinyASR exposes only its CPU device (index 0).
     #[arg(long, value_name = "N")]
     pub device_index: Option<usize>,
 
-    /// List the transcribe-cpp compute devices (with indices) and exit.
+    /// List TinyASR CPU compute devices (with indices) and exit.
     #[arg(long)]
     pub list_devices: bool,
 

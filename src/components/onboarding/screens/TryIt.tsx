@@ -20,7 +20,6 @@ import { useOnboardingStore } from "../onboardingStore";
 import { useTryEngine } from "../useTryEngine";
 import { MicrophoneDropdown } from "../../settings/MicrophoneSelector";
 import { useSettings } from "@/hooks/useSettings";
-import type { CatalogModel } from "@/lib/models/catalog";
 import "./tryit.css";
 
 type Mood = "point" | "listen" | "cheer" | "oops" | "ready" | "windup";
@@ -153,13 +152,11 @@ interface TryItProps {
   os: OSType;
   /** Open directly on All set. */
   finished: boolean;
-  model: CatalogModel | undefined;
+  model: { name: string } | undefined;
   /** The model is on disk. */
   ready: boolean;
   /** Download status, shown in All set's panel while in progress. */
   download: React.ReactNode;
-  /** A take was too slow: go pick a faster model. */
-  onChangeModel: () => void;
   /** Edit from All set's panel, then return here. */
   onEdit: (to: "welcome" | "model") => void;
   onBack: () => void;
@@ -176,7 +173,6 @@ export const TryIt: React.FC<TryItProps> = ({
   model,
   ready,
   download,
-  onChangeModel,
   onEdit,
   onBack,
   onArrive,
@@ -195,14 +191,6 @@ export const TryIt: React.FC<TryItProps> = ({
     if (silent) refreshAudioDevices();
   }, [silent, refreshAudioDevices]);
   const name = model?.name ?? "";
-
-  const seconds = (s: number) =>
-    t("onboarding.try.seconds", {
-      value: new Intl.NumberFormat(i18n.language, {
-        minimumFractionDigits: s < 10 ? 1 : 0,
-        maximumFractionDigits: s < 10 ? 1 : 0,
-      }).format(s),
-    });
 
   /* ---------- the move into All set ---------- */
 
@@ -713,24 +701,7 @@ export const TryIt: React.FC<TryItProps> = ({
           )}
         </div>
         {/* Always reserves its height so the screen doesn't jump. */}
-        <div className="try-after">
-          {e.slowWait != null && (
-            <span>
-              <Trans
-                i18nKey="onboarding.try.slowLine"
-                values={{ name, wait: seconds(e.slowWait) }}
-                // Not <link>: it's a void element in HTML.
-                components={{
-                  faster: (
-                    <TextLink
-                      onClick={after ? () => onEdit("model") : onChangeModel}
-                    />
-                  ),
-                }}
-              />
-            </span>
-          )}
-        </div>
+        <div className="try-after"></div>
       </div>
     </OnboardingShell>
   );

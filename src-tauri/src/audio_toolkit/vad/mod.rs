@@ -90,11 +90,9 @@ pub struct VadTailReport {
     pub hangover_counter: usize,
 }
 
-mod earshot;
 mod silero;
 mod smoothed;
 
-pub use earshot::EarshotVad;
 pub use silero::SileroVad;
 pub use smoothed::SmoothedVad;
 

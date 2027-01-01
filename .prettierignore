@@ -25,3 +25,7 @@ docs
 instruction manual.md
 tests/fixtures
 *.inc
+
+# Unmodified pinned upstream source and legal files
+src-tauri/vendor
+src-tauri/resources/licenses

@@ -29,12 +29,48 @@ pub fn get_language_status(
     model_manager: State<Arc<ModelManager>>,
     model_id: String,
 ) -> LanguageStatus {
+    let _ = model_id;
+    use crate::catalog::language_identity;
+    use crate::language_detection::policy::AutoUnavailableReason;
     let settings = get_settings(&app);
-    crate::language_detection::status_for(
-        &settings,
-        model_manager.get_model_info(&model_id).as_ref(),
-        model_manager.language_detector_path().is_some(),
-    )
+    let installed: Vec<String> = model_manager
+        .installed_languages()
+        .into_iter()
+        .map(|code| language_identity(&code))
+        .collect();
+    let mut enabled = Vec::new();
+    for code in settings
+        .spoken_languages
+        .iter()
+        .map(|code| language_identity(code))
+    {
+        if installed.contains(&code) && !enabled.contains(&code) {
+            enabled.push(code);
+        }
+    }
+    let requested = language_identity(&settings.selected_language);
+    if requested != "auto" && enabled.contains(&requested) {
+        return LanguageStatus::Selected {
+            language: requested,
+        };
+    }
+    let Some(fallback) = enabled.first().cloned() else {
+        return LanguageStatus::AutoUnavailable {
+            language: String::new(),
+            reason: AutoUnavailableReason::NoMatch,
+        };
+    };
+    let distinct = crate::catalog::distinct_lid_language_count(enabled.iter().map(String::as_str));
+    if distinct < 2 {
+        return LanguageStatus::AutoUnavailable {
+            language: fallback,
+            reason: AutoUnavailableReason::OneLanguage,
+        };
+    }
+    if model_manager.language_detector_path().is_none() {
+        return LanguageStatus::DetectorMissing { fallback };
+    }
+    LanguageStatus::Auto
 }
 
 #[tauri::command]

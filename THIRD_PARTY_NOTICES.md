@@ -6,12 +6,25 @@ Omilia is built on an MIT-licensed open-source dictation application by
 [CJ Pais](https://github.com/cjpais), copyright (c) 2025 CJ Pais. That
 copyright notice and the MIT permission notice are kept in LICENSE.
 
-Omilia uses that project's published libraries and model catalog unchanged
-(a microphone capture crate, a keyboard shortcut crate and an npm model
-catalog package), and downloads speech models from its public model
-repositories. Their package names and download addresses keep their original
-spelling so installation, updates and model checksums keep working. Each
-dependency keeps its own license in its source and distribution.
+Omilia retains its published microphone capture and native keyboard libraries.
+Their original package names and notices are preserved.
+
+## TinyASR recognition runtime and models
+
+The source-only TinyASR runtime is pinned to
+[82df8aaa266baacd80f54f80459028dd24e55b31](https://github.com/dkaraush/tinyasr/tree/82df8aaa266baacd80f54f80459028dd24e55b31).
+The runtime and quantized TinyASR weights are distributed under the Apache
+License, Version 2.0; see `src-tauri/resources/licenses/TinyASR-LICENSE.txt`.
+The model sources and attribution are documented in the pinned
+[TelegramMessenger/TinyASR model card](https://huggingface.co/TelegramMessenger/TinyASR/blob/688bb321efd4609a4ff1378647faba0a6ce4e48e/README.md).
+The card attributes training primarily to YODAS v3 (ESPnet, CC BY 3.0) and
+Uzbek model collaboration to kotib.ai. Silero VAD is MIT-licensed, copyright
+(c) 2020-present Silero Team. The original MIT terms are included in
+`src-tauri/resources/licenses/Silero-MIT.txt`.
+
+The installer includes the runtime and applicable notices, not model weights.
+Language pack downloads are separate from the application bundle. Omilia's
+own application source remains MIT-licensed.
 
 ## Cleanup attribution
 

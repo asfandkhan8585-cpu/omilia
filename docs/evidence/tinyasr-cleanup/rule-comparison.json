@@ -1,0 +1,29 @@
+{
+  "results": [
+    {
+      "cases": 74,
+      "engine": "base-7596cf8",
+      "first_exact": 64,
+      "iterations_per_case": 100,
+      "p50_ms": 0.032168,
+      "p95_ms": 0.158173,
+      "timed_mismatches": 1000,
+      "warm_exact": 64
+    },
+    {
+      "cases": 74,
+      "engine": "candidate",
+      "first_exact": 74,
+      "iterations_per_case": 100,
+      "p50_ms": 0.032342,
+      "p95_ms": 0.168355,
+      "timed_mismatches": 0,
+      "warm_exact": 74
+    }
+  ],
+  "scope": "actual text rules only; cloud release build, same process and corpus",
+  "corpus_sha256": "c9e131f7bf5f83b185c16288bb7355ba5d9933a46ed7a4f75238c406eb472dc1",
+  "baseline_source_sha256": "30f512c197ecef7fc979cea6126d13deedcb42b374ce9dcbd67c6e69ca752c86",
+  "candidate_source_sha256": "952ea5b774c3a04444c96b76d60b4cdba901b272bb6727e9d3262681bf45fe9a",
+  "shared_text_source_sha256": "07f4f731f4252819f953de5888fa749534c094886e2fc65ae83aa13fb98c20ba"
+}

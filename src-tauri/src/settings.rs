@@ -587,7 +587,7 @@ fn default_model() -> String {
     "".to_string()
 }
 
-const CURRENT_SETTINGS_SCHEMA_VERSION: u32 = 2;
+const CURRENT_SETTINGS_SCHEMA_VERSION: u32 = 3;
 
 fn default_settings_schema_version() -> u32 {
     CURRENT_SETTINGS_SCHEMA_VERSION
@@ -628,7 +628,7 @@ fn default_whats_new_last_seen_version() -> String {
 }
 
 fn default_selected_language() -> String {
-    "auto".to_string()
+    "en".to_string()
 }
 
 fn default_overlay_position() -> OverlayPosition {
@@ -892,6 +892,7 @@ fn default_typing_tool() -> TypingTool {
     TypingTool::Auto
 }
 
+#[cfg(test)]
 fn ensure_post_process_defaults(settings: &mut AppSettings) -> bool {
     let mut changed = false;
     for provider in default_post_process_providers() {
@@ -1035,7 +1036,7 @@ pub fn get_default_settings() -> AppSettings {
         clamshell_microphone: None,
         selected_output_device: None,
         translate_to_english: false,
-        selected_language: "auto".to_string(),
+        selected_language: default_selected_language(),
         overlay_position: default_overlay_position(),
         debug_mode: false,
         log_level: default_log_level(),
@@ -1100,12 +1101,6 @@ impl AppSettings {
     pub fn language_detection_window_samples(&self) -> usize {
         let (min, max) = LANGUAGE_DETECTION_WINDOW_SECS.into_inner();
         self.language_detection_window_secs.clamp(min, max) as usize * 16_000
-    }
-
-    pub fn active_post_process_provider(&self) -> Option<&PostProcessProvider> {
-        self.post_process_providers
-            .iter()
-            .find(|provider| provider.id == self.post_process_provider_id)
     }
 
     pub fn post_process_provider(&self, provider_id: &str) -> Option<&PostProcessProvider> {
@@ -1174,11 +1169,37 @@ pub fn get_settings(app: &AppHandle) -> AppSettings {
         default_settings
     };
 
-    if ensure_post_process_defaults(&mut settings) {
+    // TinyASR dictation has no remote processing or translation route. Keep
+    // legacy settings deserializable for upgrades, but never reactivate those
+    // actions from a previously saved configuration.
+    let processing_changed = disable_legacy_processing(&mut settings);
+    let inference_changed = normalize_inference_settings(&mut settings);
+    if processing_changed || inference_changed {
         store.set("settings", serde_json::to_value(&settings).unwrap());
     }
 
     settings
+}
+
+/// Old user stores may still name a GPU or a second VAD backend. TinyASR
+/// is CPU-only and always uses the downloaded shared Silero model.
+fn normalize_inference_settings(settings: &mut AppSettings) -> bool {
+    let changed = settings.transcribe_accelerator != TranscribeAcceleratorSetting::Cpu
+        || settings.transcribe_gpu_device.is_some()
+        || settings.vad_backend != VadBackend::Silero
+        || !settings.vad_enabled;
+    settings.transcribe_accelerator = TranscribeAcceleratorSetting::Cpu;
+    settings.transcribe_gpu_device = None;
+    settings.vad_backend = VadBackend::Silero;
+    settings.vad_enabled = true;
+    changed
+}
+
+fn disable_legacy_processing(settings: &mut AppSettings) -> bool {
+    let changed = settings.post_process_enabled || settings.translate_to_english;
+    settings.post_process_enabled = false;
+    settings.translate_to_english = false;
+    changed
 }
 
 /// Rebuilds settings from a store value that failed to deserialize as a whole.
@@ -1277,9 +1298,8 @@ fn apply_settings_migrations(
             "zh-Hant" => ChineseScript::TraditionalTw,
             _ => ChineseScript::AsTranscribed,
         };
-        if settings.chinese_script != ChineseScript::AsTranscribed {
-            settings.selected_language = "zh".to_string();
-        }
+        // Keep exact script intents: TinyASR selects them directly rather than
+        // converting recognized text afterwards.
         updated = true;
     }
 
@@ -1333,6 +1353,25 @@ fn apply_settings_migrations(
         updated = true;
     }
 
+    if stored_schema_version < 3 {
+        // Omilia previously recognized generic Chinese and converted its script
+        // after recognition. TinyASR exposes exact script choices natively.
+        let chinese_code = match settings.chinese_script {
+            ChineseScript::TraditionalTw | ChineseScript::TraditionalHk => "zh-Hant",
+            _ => "zh-Hans",
+        };
+        if settings.selected_language == "zh" {
+            settings.selected_language = chinese_code.to_string();
+        }
+        for code in &mut settings.spoken_languages {
+            if code == "zh" {
+                *code = chinese_code.to_string();
+            }
+        }
+        settings.settings_schema_version = CURRENT_SETTINGS_SCHEMA_VERSION;
+        updated = true;
+    }
+
     // The generic GPU choice was removed in favor of Auto or an exact device.
     // Normalize settings created by builds that exposed that short-lived option.
     if settings.transcribe_accelerator == TranscribeAcceleratorSetting::Gpu
@@ -1372,13 +1411,25 @@ fn guessed_spoken_languages(
     let picked_script = settings_value
         .get("chinese_script")
         .and_then(|v| v.as_str())
-        .is_some_and(|script| script != "as_transcribed");
+        .filter(|script| *script != "as_transcribed")
+        .map(|script| {
+            if script.starts_with("traditional") {
+                "zh-Hant"
+            } else {
+                "zh-Hans"
+            }
+        });
     let intent = settings.selected_language.as_str();
+    let intent = if intent == "zh" {
+        picked_script.unwrap_or("zh-Hans")
+    } else {
+        intent
+    };
     // A script says Chinese, unless the language they picked already does.
     let picked_chinese = crate::chinese_script::chinese_script_for_locale(intent).is_some();
     let tags = [
         (intent != "auto").then_some(intent),
-        (picked_script && !picked_chinese).then_some("zh"),
+        picked_script.filter(|_| !picked_chinese),
         Some(settings.app_language.as_str()),
     ]
     .into_iter()
@@ -1430,7 +1481,9 @@ pub fn update_checks_effectively_enabled(settings: &AppSettings) -> bool {
     settings.update_checks_enabled && !update_checks_forced_disabled()
 }
 
-pub fn write_settings(app: &AppHandle, settings: AppSettings) {
+pub fn write_settings(app: &AppHandle, mut settings: AppSettings) {
+    disable_legacy_processing(&mut settings);
+    normalize_inference_settings(&mut settings);
     let store = app
         .store(crate::portable::store_path(SETTINGS_STORE_PATH))
         .expect("Failed to initialize store");
@@ -1465,6 +1518,21 @@ pub fn get_recording_retention_period(app: &AppHandle) -> RecordingRetentionPeri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn migration_disables_legacy_processing_without_losing_other_preferences() {
+        let mut settings = get_default_settings();
+        settings.post_process_enabled = true;
+        settings.translate_to_english = true;
+        settings.selected_language = "ur".to_string();
+        settings.spoken_languages = vec!["en".to_string(), "ur".to_string()];
+        assert!(disable_legacy_processing(&mut settings));
+        assert!(!settings.post_process_enabled);
+        assert!(!settings.translate_to_english);
+        assert_eq!(settings.selected_language, "ur");
+        assert_eq!(settings.spoken_languages, ["en", "ur"]);
+        assert!(!disable_legacy_processing(&mut settings));
+    }
 
     #[test]
     fn stored_binding_returns_the_requested_binding() {
@@ -1828,8 +1896,8 @@ mod tests {
     #[test]
     fn chinese_script_migration_only_carries_over_legacy_intents() {
         for (intent, language, script) in [
-            ("zh-Hans", "zh", ChineseScript::Simplified),
-            ("zh-Hant", "zh", ChineseScript::TraditionalTw),
+            ("zh-Hans", "zh-Hans", ChineseScript::Simplified),
+            ("zh-Hant", "zh-Hant", ChineseScript::TraditionalTw),
             ("auto", "auto", ChineseScript::AsTranscribed),
         ] {
             let mut settings = get_default_settings();
@@ -1869,11 +1937,11 @@ mod tests {
             (serde_json::json!({ "selected_language": "en" }), vec!["en"]),
             (
                 serde_json::json!({ "selected_language": "zh-Hant" }),
-                vec!["zh", "en"],
+                vec!["zh-Hant", "en"],
             ),
             (
                 serde_json::json!({ "chinese_script": "traditional" }),
-                vec!["zh", "en"],
+                vec!["zh-Hant", "en"],
             ),
             (
                 serde_json::json!({ "chinese_script": "as_transcribed" }),
@@ -1891,6 +1959,18 @@ mod tests {
                 "{stored}"
             );
         }
+    }
+
+    #[test]
+    fn legacy_generic_chinese_preference_becomes_exact_tinyasr_variant() {
+        let settings = backfilled(serde_json::json!({
+            "settings_schema_version": 2,
+            "selected_language": "zh",
+            "spoken_languages": ["en", "zh"],
+            "chinese_script": "traditional_tw"
+        }));
+        assert_eq!(settings.selected_language, "zh-Hant");
+        assert_eq!(settings.spoken_languages, ["en", "zh-Hant"]);
     }
 
     #[test]

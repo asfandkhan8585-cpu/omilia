@@ -1,0 +1,229 @@
+{
+  "runtime_revision": "82df8aaa266baacd80f54f80459028dd24e55b31",
+  "runtime_api": 10,
+  "platform": "Linux x86_64, Intel Xeon Platinum 8573C, 2 inference threads; shared cloud machine",
+  "adapter_unit_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "measures": {
+    "batch_ms": "full-context transcription call duration, excluding pack load/LID",
+    "finish_ms": "finalization duration after accelerated 160ms streaming feed; not measured real microphone-to-paste",
+    "first_partial_audio_ms": "amount of audio pushed until first nonempty preview, not real time",
+    "peak_rss_kib": "maximum child process RSS over a language suite, includes ASR+Silero+tinylid+harness, not whole desktop app",
+    "wer": "word-level Levenshtein distance divided by reference words, NFC casefold, punctuation to whitespace, remove Unicode marks Mn/Me, collapse whitespace"
+  },
+  "model_files": {
+    "revision": "688bb321efd4609a4ff1378647faba0a6ce4e48e",
+    "models": [
+      {
+        "model": "models/en-ru-uk.tzf.gz",
+        "compressed_bytes": 33400935,
+        "compressed_sha256": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53",
+        "unpacked_sha256": "78ab8bfdf294829dcc804ec9403283bb9ce4e69483ea59812c49ea5934b7ee69",
+        "unpacked_bytes": 38257705
+      },
+      {
+        "model": "models/hi-mr-ur.tzf.gz",
+        "compressed_bytes": 31845582,
+        "compressed_sha256": "e3e961db0dfb0fc7508b70015280a1e7aae97d5a458840ca08b7d475e59a94ed",
+        "unpacked_sha256": "8b936c34c4aa1857425c016e5e304db87419129d3509835fd539ade5ddd4a133",
+        "unpacked_bytes": 42916681
+      },
+      {
+        "model": "models/silero_vad.onnx.gz",
+        "compressed_bytes": 1936861,
+        "compressed_sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
+        "unpacked_sha256": "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31",
+        "unpacked_bytes": 2204103
+      },
+      {
+        "model": "models/tinylid.bin.gz",
+        "compressed_bytes": 3877996,
+        "compressed_sha256": "40237963d6012b31ac8a62a3efe887f0a1a1a07ed6dd99bf0b3e48b739029876",
+        "unpacked_sha256": "fd4535843d26625a3267b5ca269e145007c62188da718672930bb409653e64bc",
+        "unpacked_bytes": 4443098
+      }
+    ]
+  },
+  "historical_english_whisper_baseline": {
+    "source": "docs/evidence/m1-batch-baseline.json",
+    "errors": 1,
+    "reference_words": 190,
+    "batch_ms": [
+      515,
+      1238,
+      2466
+    ],
+    "warning": "Different historical Windows machine and run; timings/RAM not directly comparable."
+  },
+  "fleurs_source": {
+    "dataset": "google/fleurs, CC-BY-4.0",
+    "dataset_revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+    "config": "ur_pk",
+    "split": "test",
+    "paper": "https://arxiv.org/abs/2205.12446",
+    "card": "https://huggingface.co/datasets/google/fleurs",
+    "rows": [
+      {
+        "row": 0,
+        "id": 1806,
+        "original_sha256": "5e5bd3f594a86ab334f10c4878e748227c9ba344f058de8efce69eac7d7a0d20"
+      },
+      {
+        "row": 1,
+        "id": 1930,
+        "original_sha256": "2a75e3b8c92153f3eafde4febbe4ed69ce1a36ae1ecfc7ceabfee708c1151b31"
+      },
+      {
+        "row": 2,
+        "id": 1869,
+        "original_sha256": "7b22664a00563017d8db4b98117cfcf90e8c9a0cfb3164788ef3821f9796b138"
+      }
+    ]
+  },
+  "suites": {
+    "en": {
+      "exit_code": 0,
+      "load_ms": 504.67,
+      "peak_rss_kib": 127724,
+      "cases": [
+        {
+          "fixture": "synthetic-05s.wav",
+          "input_sha256": "cc4ad96d4d90abc169311b9f4aad5483ced41f315348127c2b96265d3f774f85",
+          "audio_seconds": 5.0,
+          "reference_words": 8,
+          "batch_word_errors": 0,
+          "stream_word_errors": 0,
+          "batch_ms": 474.98,
+          "first_partial_audio_ms": 640,
+          "first_partial_compute_ms": 134.65584,
+          "partial_updates": 10,
+          "stream_push_ms": 1858.75,
+          "finish_ms": 312.48,
+          "lid": {
+            "candidate": "en",
+            "probability": 0.48789948,
+            "ms": 66.86
+          }
+        },
+        {
+          "fixture": "synthetic-30s.wav",
+          "input_sha256": "b40c836fa54c8ea9d5f9efb40c90b8f8e5a5a9cf3473adc61bf47ea4d73db9b0",
+          "audio_seconds": 30.0,
+          "reference_words": 61,
+          "batch_word_errors": 0,
+          "stream_word_errors": 0,
+          "batch_ms": 1010.56,
+          "first_partial_audio_ms": 480,
+          "first_partial_compute_ms": 145.83680900000002,
+          "partial_updates": 71,
+          "stream_push_ms": 11245.87,
+          "finish_ms": 126.6,
+          "lid": {
+            "candidate": "en",
+            "probability": 0.81957984,
+            "ms": 593.24
+          }
+        },
+        {
+          "fixture": "synthetic-60s.wav",
+          "input_sha256": "137243a1a6c1801172de7d8455024ae36c2996d1ff54ef30d1cdc8cd75d50393",
+          "audio_seconds": 60.0,
+          "reference_words": 121,
+          "batch_word_errors": 1,
+          "stream_word_errors": 1,
+          "batch_ms": 1588.66,
+          "first_partial_audio_ms": 320,
+          "first_partial_compute_ms": 44.07775,
+          "partial_updates": 126,
+          "stream_push_ms": 21747.07,
+          "finish_ms": 163.33,
+          "lid": {
+            "candidate": "en",
+            "probability": 0.82571065,
+            "ms": 672.52
+          }
+        }
+      ],
+      "reference_words": 190,
+      "batch_word_errors": 1,
+      "stream_word_errors": 1
+    },
+    "ur": {
+      "exit_code": 0,
+      "load_ms": 378.0,
+      "peak_rss_kib": 115564,
+      "cases": [
+        {
+          "fixture": "fleurs-ur-pk-test-0-pcm16.wav",
+          "input_sha256": "4d4cda8f39570c563ab3901d7953e0981e9996a57741bc9534dae41d7f425bf4",
+          "audio_seconds": 12.24,
+          "reference_words": 44,
+          "batch_word_errors": 6,
+          "stream_word_errors": 6,
+          "batch_ms": 643.95,
+          "first_partial_audio_ms": 800,
+          "first_partial_compute_ms": 70.372626,
+          "partial_updates": 28,
+          "stream_push_ms": 5697.69,
+          "finish_ms": 866.86,
+          "lid": {
+            "candidate": "ur",
+            "probability": 0.97121084,
+            "ms": 158.15
+          }
+        },
+        {
+          "fixture": "fleurs-ur-pk-test-1-pcm16.wav",
+          "input_sha256": "c499e06e26b8cbf37386b88bba26f37045439a775e964bdad8634376435a056e",
+          "audio_seconds": 6.24,
+          "reference_words": 20,
+          "batch_word_errors": 2,
+          "stream_word_errors": 2,
+          "batch_ms": 586.89,
+          "first_partial_audio_ms": 480,
+          "first_partial_compute_ms": 94.608563,
+          "partial_updates": 12,
+          "stream_push_ms": 3226.86,
+          "finish_ms": 754.99,
+          "lid": {
+            "candidate": "ur",
+            "probability": 0.9474598,
+            "ms": 110.61
+          }
+        },
+        {
+          "fixture": "fleurs-ur-pk-test-2-pcm16.wav",
+          "input_sha256": "e1938d93e52e9315292daf9ea6465e9f529a5a26638f45f1d2df945b4596fce7",
+          "audio_seconds": 12.12,
+          "reference_words": 49,
+          "batch_word_errors": 9,
+          "stream_word_errors": 9,
+          "batch_ms": 1134.52,
+          "first_partial_audio_ms": 800,
+          "first_partial_compute_ms": 154.07947099999998,
+          "partial_updates": 23,
+          "stream_push_ms": 6089.02,
+          "finish_ms": 763.64,
+          "lid": {
+            "candidate": "ur",
+            "probability": 0.9902285,
+            "ms": 278.22
+          }
+        }
+      ],
+      "reference_words": 113,
+      "batch_word_errors": 17,
+      "stream_word_errors": 17
+    }
+  },
+  "windows_cross_check": {
+    "target": "x86_64-pc-windows-msvc",
+    "rustc": "1.99.1 (58cf8f9c3 2026-10-13)",
+    "command": "cargo check --locked --offline --target x86_64-pc-windows-msvc --manifest-path tools/tinyasr-bench/Cargo.toml --all-targets",
+    "exit_code": 0,
+    "elapsed_compile_seconds": 4.0,
+    "scope": "Vendored native TinyASR, actual adapter, benchmark binary and adapter test targets. No Windows linking, Tauri compilation, installer build or runtime execution."
+  }
+}

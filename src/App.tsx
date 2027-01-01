@@ -16,11 +16,7 @@ import "./App.css";
 import SecureInputWarning from "./components/SecureInputWarning";
 import Footer from "./components/footer";
 import { OnboardingFlow } from "./components/onboarding/OnboardingFlow";
-import ModelMigration from "./components/onboarding/ModelMigration";
-import {
-  ReplaceModel,
-  ReturningPermissions,
-} from "./components/onboarding/StandaloneScreens";
+import { ReturningPermissions } from "./components/onboarding/StandaloneScreens";
 import {
   clearOnboardingProgress,
   type OnboardingStep as OnboardingPreviewStep,
@@ -33,23 +29,21 @@ import { WhatsNewGate } from "./components/whats-new";
 import { useSettings } from "./hooks/useSettings";
 import { useSettingsStore } from "./stores/settingsStore";
 import { commands } from "@/bindings";
-import { deleteRetiredModel } from "@/lib/models/retired";
+import { useModelStore } from "@/stores/modelStore";
+import {
+  selectedLanguagesReady,
+  speechPacks,
+} from "@/lib/models/languagePacks";
 import { NoticePanel } from "@/components/notices/NoticePanel";
 import { getLanguageDirection, initializeRTL } from "@/lib/utils/rtl";
 
 // flow is first-run onboarding; the rest are single screens for returning users.
-type OnboardingStep =
-  | "flow"
-  | "permissions"
-  | "migration"
-  | "replaceModel"
-  | "done";
+type OnboardingStep = "flow" | "permissions" | "done";
 
 const renderSettingsContent = (
   section: SidebarSection,
   onPreviewOnboarding: (step: OnboardingPreviewStep) => void,
   onRunOnboarding: () => void,
-  onRunModelMigration: () => void,
   onSectionChange: (section: SidebarSection) => void,
 ) => {
   if (section === "models") {
@@ -62,7 +56,6 @@ const renderSettingsContent = (
       <DebugSettings
         onPreviewOnboarding={onPreviewOnboarding}
         onRunOnboarding={onRunOnboarding}
-        onRunModelMigration={onRunModelMigration}
       />
     );
   }
@@ -79,9 +72,6 @@ function App() {
   );
   const [onboardingPreview, setOnboardingPreview] =
     useState<OnboardingPreviewStep | null>(null);
-  // Set when a returning user's selected model is a retired (ONNX) model that
-  // is still on disk: they must update it before the app can transcribe.
-  const [migrationModelId, setMigrationModelId] = useState<string | null>(null);
   const [currentSection, setCurrentSection] =
     useState<SidebarSection>("general");
   const showHistory = useCallback(() => setCurrentSection("history"), []);
@@ -157,22 +147,25 @@ function App() {
     }
   };
 
-  const getMigrationModelId = async (
-    selectedModel: string,
-  ): Promise<string | null> => {
-    const retired = await commands.getRetiredModels();
-    return retired.some((m) => m.id === selectedModel) ? selectedModel : null;
-  };
-
-  // Returning users land in the app unless their model needs updating. The
-  // window may start hidden, so bring it forward for the update screen.
-  const finishReturningUser = async (retiredModelId: string | null) => {
-    if (retiredModelId) {
+  // Existing settings and recordings are kept. Direct returning users whose
+  // selected language packs are not ready to pack setup, not a legacy model.
+  const finishReturningUser = async () => {
+    await useModelStore.getState().loadModels();
+    const result = await commands.getAppSettings();
+    const languages =
+      result.status === "ok" ? (result.data.spoken_languages ?? []) : [];
+    const packs = speechPacks(useModelStore.getState().models);
+    if (
+      !selectedLanguagesReady(packs, languages) ||
+      result.status !== "ok" ||
+      !packs.some(
+        (pack) => pack.id === result.data.selected_model && pack.is_downloaded,
+      )
+    ) {
       await revealMainWindowForPermissions();
-      setOnboardingStep("migration");
-    } else {
-      setOnboardingStep("done");
+      setCurrentSection("models");
     }
+    setOnboardingStep("done");
   };
 
   const checkOnboardingStatus = async () => {
@@ -184,12 +177,7 @@ function App() {
       const currentPlatform = platform();
 
       if (hasCompletedOnboarding) {
-        // Returning user - check if they need to grant permissions first
-        const retiredModelId = await getMigrationModelId(
-          settingsResult.data.selected_model ?? "",
-        );
-        setMigrationModelId(retiredModelId);
-
+        // Returning user: permissions are still checked first.
         if (currentPlatform === "macos") {
           try {
             const [hasAccessibility, hasMicrophone] = await Promise.all([
@@ -225,7 +213,7 @@ function App() {
           }
         }
 
-        await finishReturningUser(retiredModelId);
+        await finishReturningUser();
       } else {
         // New user - start full onboarding
         setOnboardingStep("flow");
@@ -240,29 +228,6 @@ function App() {
   const runOnboarding = () => {
     clearOnboardingProgress();
     setOnboardingStep("flow");
-  };
-
-  // Debug: the real model migration screen. It leads with the selected model
-  // if that's retired, otherwise with the first retired model on disk.
-  const runModelMigration = async () => {
-    const retired = await commands.getRetiredModels();
-    if (retired.length === 0) {
-      console.info("Model migration: no old-format models on disk");
-      return;
-    }
-    const selected = settings?.selected_model;
-    setMigrationModelId(
-      retired.find((m) => m.id === selected)?.id ?? retired[0].id,
-    );
-    setOnboardingStep("migration");
-  };
-
-  const handleModelSelected = async () => {
-    // Reached when the user picks a different model instead of updating.
-    for (const model of await commands.getRetiredModels()) {
-      await deleteRetiredModel(model.id);
-    }
-    setOnboardingStep("done");
   };
 
   // Still checking onboarding status
@@ -295,26 +260,7 @@ function App() {
   } else if (onboardingStep === "flow") {
     content = <OnboardingFlow onComplete={() => setOnboardingStep("done")} />;
   } else if (onboardingStep === "permissions") {
-    content = (
-      <ReturningPermissions
-        onComplete={() => finishReturningUser(migrationModelId)}
-      />
-    );
-  } else if (onboardingStep === "migration" && migrationModelId) {
-    content = (
-      <ModelMigration
-        inUseModelId={migrationModelId}
-        onComplete={() => setOnboardingStep("done")}
-        onChooseAnother={() => setOnboardingStep("replaceModel")}
-      />
-    );
-  } else if (onboardingStep === "replaceModel") {
-    content = (
-      <ReplaceModel
-        onBack={() => setOnboardingStep("migration")}
-        onComplete={handleModelSelected}
-      />
-    );
+    content = <ReturningPermissions onComplete={finishReturningUser} />;
   } else {
     content = (
       <div
@@ -333,16 +279,12 @@ function App() {
           {/* Scrollable content area */}
           <div className="flex-1 flex flex-col overflow-hidden">
             <div ref={settingsScrollRef} className="flex-1 overflow-y-auto">
-              {/* Models fills the window: its table scrolls, not the page. */}
-              <div
-                className={`flex flex-col items-center p-4 gap-4 ${currentSection === "models" ? "h-full" : ""}`}
-              >
+              <div className="flex flex-col items-center p-4 gap-4">
                 <SecureInputWarning />
                 {renderSettingsContent(
                   currentSection,
                   setOnboardingPreview,
                   runOnboarding,
-                  runModelMigration,
                   setCurrentSection,
                 )}
               </div>
@@ -350,7 +292,10 @@ function App() {
           </div>
         </div>
         {/* Fixed footer at bottom */}
-        <Footer onShowHistory={showHistory} />
+        <Footer
+          onShowHistory={showHistory}
+          onChangeLanguages={() => setCurrentSection("general")}
+        />
         <FileDropOverlay onDropped={showHistory} />
       </div>
     );

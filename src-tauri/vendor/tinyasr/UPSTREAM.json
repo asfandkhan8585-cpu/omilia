@@ -1,0 +1,164 @@
+{
+  "repository": "https://github.com/dkaraush/tinyasr",
+  "revision": "82df8aaa266baacd80f54f80459028dd24e55b31",
+  "license": "Apache-2.0",
+  "vendoring": "Unmodified source, C headers and upstream documents only. Model weights, web demo, and benchmark artifacts are deliberately not vendored.",
+  "files": [
+    {
+      "path": "Cargo.toml",
+      "git_blob_sha1": "23592e87e9ab4211b50490d267fc4fa648f87811",
+      "sha256": "5dab821465c3c5bdbdbc9ec7b6738b77385054771b2f769d0b907feeba013507",
+      "size_bytes": 789
+    },
+    {
+      "path": "INTEGRATION.md",
+      "git_blob_sha1": "adf7dfd0178ed5dcecbfb407f6209347a866adea",
+      "sha256": "b8162d9368fddd9398452dd75e0242ececeae024896bf76129d581a49baa7c11",
+      "size_bytes": 10211
+    },
+    {
+      "path": "LICENSE",
+      "git_blob_sha1": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "size_bytes": 11358
+    },
+    {
+      "path": "README.md",
+      "git_blob_sha1": "5122c5fb4aba4723808c165992cb29b6c7f5e9a8",
+      "sha256": "01697f2ea2d77c9679d86a915cdb82d51f1b82738228db385212badfed21e584",
+      "size_bytes": 27010
+    },
+    {
+      "path": "include/tinyasr.h",
+      "git_blob_sha1": "2e97db74fb34a57ca76f9f52c70d263620d5b6be",
+      "sha256": "56637eb7785bbe79e38f97dc445ff47773f4f24ae1aa18bf379d1aec177962d5",
+      "size_bytes": 12693
+    },
+    {
+      "path": "include/tinylid.h",
+      "git_blob_sha1": "67c2980ec9ce21c59df2096e2b38519986e9a090",
+      "sha256": "ec9f63396528f6cdd334b81620dc48c1bb9c0f6d0d1329cf3667b066a64d719b",
+      "size_bytes": 6956
+    },
+    {
+      "path": "src/compat.rs",
+      "git_blob_sha1": "6edbe2439ea19afc8a26198aed9edf8c0469f93d",
+      "sha256": "614383a0ce7af31c866327faba418dab9911cd3c3124088af0a0e08b625fc3f0",
+      "size_bytes": 4132
+    },
+    {
+      "path": "src/context.rs",
+      "git_blob_sha1": "b2074108a458ccb72cc081a052d439627b46e844",
+      "sha256": "0532367a667e7239d198368f196b5be100102c4835544988f201de58a89ab531",
+      "size_bytes": 23069
+    },
+    {
+      "path": "src/fbank.rs",
+      "git_blob_sha1": "febdeb0d80c9489d33a816bfc0523607b5438e20",
+      "sha256": "890d44a9b95c8713578043099470f6eb9c85f06bf65629a12eaba48e6a86b1f0",
+      "size_bytes": 6842
+    },
+    {
+      "path": "src/ffi.rs",
+      "git_blob_sha1": "4d4f8ccce059ad3fd35fedaa4b094930252cb615",
+      "sha256": "353a6fa6b764f3860819cd976e811615df386f329b087ba0197a2d97574912ed",
+      "size_bytes": 22087
+    },
+    {
+      "path": "src/file.rs",
+      "git_blob_sha1": "420ab75b7545af46cae29cb1b853f0d146150680",
+      "sha256": "4bf9c5f4dd4ed0929f7fea995fa19e551e056d09cbaa37acc27302e5bb241b88",
+      "size_bytes": 20258
+    },
+    {
+      "path": "src/kernels.rs",
+      "git_blob_sha1": "3d3684f215f753a8c4ac26c3e48bd6531633c454",
+      "sha256": "4d47ec9d2dccd5a5d1a97a9d86f155604392ae9f19b8d9da357fb84e36f6e08b",
+      "size_bytes": 286732
+    },
+    {
+      "path": "src/lib.rs",
+      "git_blob_sha1": "1928d3049158f03fb7bf11316b6bd689fd520e86",
+      "sha256": "ca2a8fb8882f19071f30cc39184c22e3e5949ce3cd04a2841529a6a7dfaeab08",
+      "size_bytes": 13293
+    },
+    {
+      "path": "src/lid/ffi.rs",
+      "git_blob_sha1": "10804f66b676f3252448dc6c2235b66fd9039ec5",
+      "sha256": "868efbf536ffe2bff50483eb9671a2dc0aaf35f7629926f7d1f97ab9db9b897a",
+      "size_bytes": 12623
+    },
+    {
+      "path": "src/lid/gemm.rs",
+      "git_blob_sha1": "41661ef2802f53588dac1a25635dc020cdecfa0d",
+      "sha256": "96caced11bfc060be46114b151ea1289dd1b60891a49ff1754cfcb9ff3d8ccfa",
+      "size_bytes": 9801
+    },
+    {
+      "path": "src/lid/mod.rs",
+      "git_blob_sha1": "9b950bfff36681bcf38ba99db072c9ab967539eb",
+      "sha256": "be8a8d08ce817d1617fa7d07f7d119a3efdf839cd8177856f458269746d00934",
+      "size_bytes": 49462
+    },
+    {
+      "path": "src/model.rs",
+      "git_blob_sha1": "bda7d678c75f02a1e1f96cb7e9ed0d2ac0600b40",
+      "sha256": "6722eedbeea4b898db950e3206e13d3ea64d3616c85bd2bc83e57813c3b0f14b",
+      "size_bytes": 118050
+    },
+    {
+      "path": "src/no_std_runtime.rs",
+      "git_blob_sha1": "5ff1bd27becf34e61c227847e67ee68bc4b36775",
+      "sha256": "33009222938f7172063f71c39ee6827112b08f41ca6ffc5d94676c7a70f597e7",
+      "size_bytes": 2397
+    },
+    {
+      "path": "src/onnx.rs",
+      "git_blob_sha1": "6835a91c979cbbdaa8c4d21573bd27d5ddd08d4f",
+      "sha256": "0317d82b2f81170f25415414efe17d28d341ffe9150f78d665255a1a03ee0245",
+      "size_bytes": 9121
+    },
+    {
+      "path": "src/par.rs",
+      "git_blob_sha1": "d76c87d8bf20d4d2eba91fb5dd18155aaff2ded6",
+      "sha256": "3549556d97823388fa3270cc1620687265a1fd7fafe4bd8b07ff99a20d21c05c",
+      "size_bytes": 21490
+    },
+    {
+      "path": "src/pool.rs",
+      "git_blob_sha1": "919ac62a427ff66c772b49bfcdb0d8f0532cdf85",
+      "sha256": "9d4519d57b8d08dfcca6f54c05cb25c200ad59b3e8a228733bffa9c4e9926e24",
+      "size_bytes": 4407
+    },
+    {
+      "path": "src/session.rs",
+      "git_blob_sha1": "9d76ecc10c247b0096b8051c514d253b7aa5bef5",
+      "sha256": "6127a2d5a219568f2c8b6fa99046f0512b6373faa74b0d261d82afd190e3c0e1",
+      "size_bytes": 39848
+    },
+    {
+      "path": "src/text.rs",
+      "git_blob_sha1": "222bccdb6d67f1f71df669c52ca81f97265557d8",
+      "sha256": "d6a6efc8849daacac4c781c9feeaad2f6a7080c06b3ed573cb8eb38a2f73117a",
+      "size_bytes": 18537
+    },
+    {
+      "path": "src/tinypar.rs",
+      "git_blob_sha1": "d4dd3a7f6eaea9dea96283702713bf1239bc37ac",
+      "sha256": "0ecdbedf6b90130b2c075ea3daa425decc0f2a87e8d0f306e78a644c487ea694",
+      "size_bytes": 45375
+    },
+    {
+      "path": "src/vad.rs",
+      "git_blob_sha1": "2acc62ea2a3d7727bbe1dcefd0de54e8db82f739",
+      "sha256": "edc328e0feb44cade8e3d4678bd666413e79c427328815f5d825bde184d2a819",
+      "size_bytes": 5859
+    },
+    {
+      "path": "src/zapformer.rs",
+      "git_blob_sha1": "7a54c7270b1f40f0f43ee1199f187bddc9e7bab5",
+      "sha256": "45c60a80cbef8e01ff36adfeca3df5edd9d924c8a241f7d2cc0a51a2526ca984",
+      "size_bytes": 31631
+    }
+  ]
+}

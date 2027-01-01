@@ -1,8 +1,11 @@
 {
   "bundle": {
     "resources": {
-      "resources": "resources",
-      "transcribe-libs": "."
+      "resources/*.png": "resources/",
+      "resources/*.wav": "resources/",
+      "resources/default_settings.json": "resources/default_settings.json",
+      "resources/licenses/*.txt": "resources/licenses/",
+      "runtime-libs": "."
     }
   }
 }

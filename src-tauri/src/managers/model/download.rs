@@ -1,12 +1,10 @@
 //! Shared direct-HTTP model download transport.
 //!
-//! Both legacy URL models and Hugging Face mirror fallbacks use this module;
-//! source-specific orchestration and finalization remain in the parent module.
+//! The pinned TinyASR files use this transport; unpacking and atomic finalization remain in the parent module.
 
 use super::{DownloadProgress, ModelManager, ProgressTarget};
 use anyhow::Result;
 use futures_util::StreamExt;
-use hf_hub::api::tokio::CancellationToken;
 use log::{info, warn};
 use sha2::{Digest, Sha256};
 use std::collections::VecDeque;
@@ -16,6 +14,7 @@ use std::io::{Read, Write};
 use std::path::Path;
 use std::time::{Duration, Instant};
 use tauri::Emitter;
+use tokio_util::sync::CancellationToken;
 
 /// Bound on connection setup for direct HTTP downloads (mirror + URL models).
 const HTTP_CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
@@ -275,8 +274,13 @@ impl ModelManager {
 
         let client = reqwest::Client::builder()
             .connect_timeout(HTTP_CONNECT_TIMEOUT)
+            .no_gzip()
+            .no_brotli()
+            .no_deflate()
             .build()?;
-        let mut request = client.get(url);
+        let mut request = client
+            .get(url)
+            .header(reqwest::header::ACCEPT_ENCODING, "identity");
         if resume_from > 0 {
             request = request.header("Range", format!("bytes={}-", resume_from));
         }
@@ -439,7 +443,10 @@ impl ModelManager {
         if let Some(expected) = known_total {
             let actual = partial_path.metadata()?.len();
             if actual != expected {
-                let _ = fs::remove_file(partial_path);
+                // A short transfer remains resumable; the pinned hash is checked before install.
+                if actual > expected {
+                    let _ = fs::remove_file(partial_path);
+                }
                 return Err(anyhow::anyhow!(
                     "download incomplete: expected {} bytes, got {}",
                     expected,

@@ -1,7 +1,5 @@
-param([switch]$SherpaStreaming)
+param()
 $ErrorActionPreference = 'Stop'
-$cargoFeatures = @()
-if ($SherpaStreaming) { $cargoFeatures = @('--features', 'sherpa-streaming') }
 $repoRoot = Split-Path -Parent $PSScriptRoot
 function Invoke-Check {
     param([string]$Program, [string[]]$Arguments)
@@ -15,14 +13,14 @@ try {
     Push-Location (Join-Path $repoRoot 'src-tauri')
     try {
         Invoke-Check 'cargo' @('fmt', '--check')
-        Invoke-Check 'cargo' (@('clippy', '--all-targets') + $cargoFeatures + @('--', '-D', 'warnings'))
-        Invoke-Check 'cargo' (@('test') + $cargoFeatures)
+        Invoke-Check 'cargo' @('clippy', '--all-targets', '--locked', '--', '-D', 'warnings')
+        Invoke-Check 'cargo' @('test', '--locked')
     } finally {
         Pop-Location
     }
     Invoke-Check 'bun' @('--no-env-file', 'run', 'lint')
     Invoke-Check 'bun' @('--no-env-file', 'x', 'tsc', '--noEmit')
-    Invoke-Check 'node' @('--test', 'tools/evaluate-fixtures.test.mjs', 'tools/evaluate-streaming.test.mjs', 'tools/evaluate-incremental.test.mjs')
+    Invoke-Check 'node' @('--test', 'tools/check-package-contents.test.mjs', 'tools/evaluate-fixtures.test.mjs', 'tools/evaluate-incremental.test.mjs')
     Invoke-Check 'node' @('tools/verify-fixtures.mjs')
     Write-Output 'PASS: Omilia checks'
 } catch {

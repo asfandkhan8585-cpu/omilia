@@ -1,114 +1,59 @@
-//! A recording's live decode: a stream the model decodes as audio arrives,
-//! or overlapping batch windows decoded as the recording goes.
+//! TinyASR live decode with tentative preview and final-only output.
 
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 
+use crate::engine_supervisor::StreamOptions;
 use log::{error, info};
-use transcribe_cpp::StreamOptions;
 
-use super::chunked::{ChunkSetup, PendingSetup};
-use super::policy::LiveDecode;
 use super::{
-    emit_stream_text, lock_perf, LiveOutput, PreviewScript, RunOutcome, RunSetup, StreamPerf,
+    emit_stream_text, lock_perf, LiveOutput, RunOutcome, RunSetup, StreamPerf,
     TranscriptionManager, WorkerReply,
 };
-use crate::audio_toolkit::OutputLanguageEvidence;
 use crate::engine_supervisor::{EngineError, LoadedInfo, StreamHandle, StreamProgress};
-use crate::settings::{get_settings, AppSettings};
+use crate::settings::AppSettings;
 
 /// One recording's live decode.
 pub(super) struct LiveSession<'a> {
-    decoder: LiveDecoder<'a>,
+    stream: StreamSession<'a>,
+    setup: RunSetup,
 }
 
-enum LiveDecoder<'a> {
-    /// With the run setup its result finishes with.
-    Stream(StreamSession<'a>, Box<RunSetup>),
-    /// Its setup is resolved by its first chunk.
-    Incremental(Box<super::incremental::Session<'a>>),
-}
-
-/// A decoded text and the language the model detected in it, if any.
 type Decoded = (String, Option<String>);
 
 impl<'a> LiveSession<'a> {
-    /// Begins the live decode `mode` picks on the loaded model. `None` when
-    /// there is none or it couldn't begin: the recording is then transcribed
-    /// in batch when it stops.
     pub(super) fn begin(
         tm: &'a TranscriptionManager,
-        mode: LiveDecode,
         info: &LoadedInfo,
         model_id: &str,
         latency: crate::latency::LatencySession,
+        settings: &AppSettings,
+        language: crate::language_detection::LanguageDecision,
     ) -> Option<Self> {
-        // The same run setup as the batch path: task + language gated
-        // against what the model actually advertises.
-        let settings = get_settings(&tm.app_handle);
-        let plan = tm.language_plan(&settings, model_id, info);
-        let decoder = match mode {
-            LiveDecode::AfterRelease => {
-                info!("Qwen3-ASR transcription deferred until recording stops");
-                // No stream, incremental windows or decoder setup. The caller
-                // retains the recording and uses its existing batch path at stop.
-                return None;
-            }
-            LiveDecode::Stream => {
-                // A stream's language is fixed before any audio, so it can't
-                // be detected; a detect plan falls back.
-                let setup = tm.setup_for(info, &settings, &plan, &[]);
-                let stream = StreamSession::begin(tm, info, &settings, &setup, model_id, latency)?;
-                LiveDecoder::Stream(stream, Box::new(setup))
-            }
-            LiveDecode::Incremental => {
-                info!(
-                    "Incremental batch transcription started (model '{}', pause_cuts={})",
-                    model_id, !info.supports_long_form
-                );
-                LiveDecoder::Incremental(Box::new(super::incremental::Session::new(
-                    tm,
-                    ChunkSetup::Pending(Box::new(PendingSetup {
-                        plan,
-                        info: info.clone(),
-                        settings,
-                    })),
-                    model_id,
-                    latency,
-                    !info.supports_long_form,
-                )))
-            }
-        };
-        Some(Self { decoder })
+        let setup = super::run_setup(info, settings, language);
+        let stream = StreamSession::begin(tm, info, &setup, model_id, latency)?;
+        Some(Self { stream, setup })
     }
 
     pub(super) fn feed(&mut self, pcm: Vec<f32>) {
-        match &mut self.decoder {
-            LiveDecoder::Stream(stream, _) => stream.feed(pcm),
-            LiveDecoder::Incremental(session) => session.feed(pcm),
-        }
+        self.stream.feed(pcm);
     }
 
-    pub(super) fn poll(&mut self) {
-        if let LiveDecoder::Incremental(session) = &mut self.decoder {
-            session.poll();
-        }
+    pub(super) fn received_samples(&self) -> usize {
+        lock_perf(&self.stream.perf).streamed_samples as usize
     }
-    /// The live result; `None` to transcribe the recording in batch instead.
-    /// `recorded_samples` is the whole recording's length.
-    pub(super) fn finish(self, recorded_samples: usize) -> WorkerReply {
-        match self.decoder {
-            LiveDecoder::Stream(stream, setup) => {
-                Ok(stream.finish()?.map(|(text, model_detected_language)| {
-                    LiveOutput::Native(Box::new(RunOutcome {
-                        setup: *setup,
-                        text,
-                        model_detected_language,
-                    }))
+
+    pub(super) fn finish(self) -> WorkerReply {
+        Ok(self
+            .stream
+            .finish()?
+            .map(|(text, model_detected_language)| {
+                LiveOutput::Native(Box::new(RunOutcome {
+                    setup: self.setup,
+                    text,
+                    model_detected_language,
                 }))
-            }
-            LiveDecoder::Incremental(session) => session.finish(recorded_samples),
-        }
+            }))
     }
 }
 
@@ -119,22 +64,16 @@ struct StreamSession<'a> {
     model_id: String,
     stream: StreamHandle,
     perf: Arc<Mutex<StreamPerf>>,
-    /// In auto mode the model's own LID is the best remaining evidence; the
-    /// snapshot is only materialized when it can change the outcome.
-    want_language: bool,
 }
 
 impl<'a> StreamSession<'a> {
     fn begin(
         tm: &'a TranscriptionManager,
         info: &LoadedInfo,
-        settings: &AppSettings,
         setup: &RunSetup,
         model_id: &str,
         latency: crate::latency::LatencySession,
     ) -> Option<Self> {
-        let output_language = setup.output_language(settings, None);
-
         // Feed results arrive on the engine's thread; this callback only
         // converts and emits preview text.
         let perf = Arc::new(Mutex::new(StreamPerf::new()));
@@ -142,8 +81,6 @@ impl<'a> StreamSession<'a> {
             let latency = latency.clone();
             let perf = Arc::clone(&perf);
             let app_handle = tm.app_handle.clone();
-            let languages = setup.languages.clone();
-            let mut preview_script = PreviewScript::new(settings.chinese_script, &output_language);
             move |progress: StreamProgress| {
                 let mut perf = lock_perf(&perf);
                 perf.record_compute(progress.elapsed);
@@ -153,19 +90,14 @@ impl<'a> StreamSession<'a> {
                         latency.partial();
                     }
                     perf.record_emit();
-                    let (committed, tentative) =
-                        preview_script.convert(&text.committed, &text.tentative, &languages);
-                    emit_stream_text(&app_handle, &committed, &tentative);
+                    emit_stream_text(&app_handle, &text.committed, &text.tentative);
                 }
                 perf.maybe_log();
             }
         };
 
-        // Run the stream in the engine's worker process. Feeds are queued
-        // without waiting; a crashed or hung worker makes finalize report no
-        // result, and the caller falls back to batch transcription.
-        // StreamOptions::default() uses CommitPolicy::Auto and lets the
-        // family pick its own streaming strategy (no family-specific ext).
+        // Native TinyASR streaming in the isolated worker. Transport failures
+        // cause complete batch recovery, never an injection of partial text.
         let stream = match tm.engine.start_stream(
             setup.run_options.clone(),
             StreamOptions::default(),
@@ -190,7 +122,6 @@ impl<'a> StreamSession<'a> {
             model_id: model_id.to_string(),
             stream,
             perf,
-            want_language: matches!(output_language, OutputLanguageEvidence::Unknown),
         })
     }
 
@@ -200,7 +131,7 @@ impl<'a> StreamSession<'a> {
     }
 
     fn finish(self) -> Result<Option<Decoded>, EngineError> {
-        let result = match self.stream.finalize(self.want_language) {
+        let result = match self.stream.finalize(false) {
             // After finalize the committed prefix holds the full text;
             // display() = committed + tentative is the safe read.
             Ok(Some(finalized)) => {

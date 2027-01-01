@@ -1,14 +1,14 @@
 //! Background transcription, always chunked: chunks are the unit of
 //! progress, of yielding to dictation, and of retry.
 
+use crate::engine_supervisor::Transcript;
 use anyhow::Result;
 use log::{debug, info, warn};
 use std::time::Instant;
-use transcribe_cpp::Transcript;
 
 use super::{
-    agreed_language, engine_error, post_process_transcription_text, real_time_factor, BatchContext,
-    Transcription, TranscriptionManager,
+    agreed_language, engine_error, real_time_factor, BatchContext, Transcription,
+    TranscriptionManager,
 };
 use crate::audio_toolkit::chunking::Chunker;
 use crate::engine_supervisor::EngineError;
@@ -56,7 +56,6 @@ impl TranscriptionManager {
             settings,
             active_model,
             setup,
-            ..
         } = self.batch_context(&audio)?;
 
         let backend = settings.vad_backend;
@@ -108,16 +107,7 @@ impl TranscriptionManager {
         let language = setup.spoken_language(agreed_language(&transcripts).as_deref());
         let paragraphs: Vec<String> = transcripts
             .into_iter()
-            .map(|t| {
-                let output_language = setup.output_language(&settings, t.language);
-                post_process_transcription_text(
-                    t.text,
-                    &settings,
-                    setup.custom_words_prompted(),
-                    &output_language,
-                    &setup.languages,
-                )
-            })
+            .map(|t| t.text)
             .filter(|p| !p.trim().is_empty())
             .collect();
 

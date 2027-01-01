@@ -4,6 +4,7 @@ use crate::settings::ShortcutActivation;
 use log::{debug, error, warn};
 use serde::{Deserialize, Serialize};
 use specta::Type;
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::sync::Arc;
 use std::thread;
@@ -215,6 +216,7 @@ enum Command {
     Input(InputEvent),
     Cancel { recording_was_active: bool },
     ProcessingFinished,
+    ModelChangeFinished,
 }
 
 /// Decide whether a key-up should be deferred (so auto-repeat can cancel it)
@@ -635,6 +637,109 @@ impl CoordinatorState {
     }
 }
 
+// The settings command thread and the coordinator thread share this tiny
+// nonblocking reservation. Busy covers capture startup, recording, stop,
+// transcribing and paste/cleanup; it is not inferred from a streaming engine.
+const GATE_IDLE: u8 = 0;
+const GATE_CAPTURE: u8 = 1;
+const GATE_MODEL_CHANGE: u8 = 2;
+const GATE_CLOSED: u8 = 3;
+
+#[derive(Default)]
+struct LifecycleGate(AtomicU8);
+
+impl LifecycleGate {
+    fn try_model_change(&self) -> bool {
+        self.0
+            .compare_exchange(
+                GATE_IDLE,
+                GATE_MODEL_CHANGE,
+                Ordering::AcqRel,
+                Ordering::Acquire,
+            )
+            .is_ok()
+    }
+
+    /// Reserve before a key edge can cause any capture-side effect. If a pack
+    /// change won the race, defer shortcut input using the state machine's
+    /// existing busy-pipeline logic (including release/cancel/toggle parity).
+    fn reserve_for_input(
+        &self,
+        state: &mut CoordinatorState,
+        deferred_for_model_change: &mut bool,
+    ) -> bool {
+        if state.stage != Stage::Idle {
+            return true;
+        }
+        match self
+            .0
+            .compare_exchange(GATE_IDLE, GATE_CAPTURE, Ordering::AcqRel, Ordering::Acquire)
+        {
+            Ok(_) | Err(GATE_CAPTURE) => true,
+            Err(GATE_MODEL_CHANGE) => {
+                state.stage = Stage::Processing;
+                *deferred_for_model_change = true;
+                true
+            }
+            Err(_) => false,
+        }
+    }
+
+    fn release_capture_if_idle(&self, state: &CoordinatorState) {
+        if state.stage == Stage::Idle {
+            let _ = self.0.compare_exchange(
+                GATE_CAPTURE,
+                GATE_IDLE,
+                Ordering::AcqRel,
+                Ordering::Acquire,
+            );
+        }
+    }
+
+    /// Called only by the coordinator after the model-changing command's
+    /// guard drops. If a shortcut start was remembered, atomically transfer
+    /// ownership from settings to capture before executing the start effect.
+    fn finish_model_change(
+        &self,
+        state: &mut CoordinatorState,
+        deferred: &mut bool,
+    ) -> Option<Effect> {
+        if self.0.load(Ordering::Acquire) != GATE_MODEL_CHANGE {
+            return None;
+        }
+        let effect = if *deferred {
+            *deferred = false;
+            state.on_processing_finished()
+        } else {
+            None
+        };
+        self.0.store(
+            if effect.is_some() {
+                GATE_CAPTURE
+            } else {
+                GATE_IDLE
+            },
+            Ordering::Release,
+        );
+        effect
+    }
+}
+
+/// No blocking lock or event-loop wait is held by a settings command. Drop
+/// wakes the coordinator to release the gate / drain remembered key edges.
+pub struct ModelChangeGuard {
+    tx: Sender<Command>,
+    gate: Arc<LifecycleGate>,
+}
+
+impl Drop for ModelChangeGuard {
+    fn drop(&mut self) {
+        if self.tx.send(Command::ModelChangeFinished).is_err() {
+            self.gate.0.store(GATE_CLOSED, Ordering::Release);
+        }
+    }
+}
+
 /// Serialises all transcription lifecycle events through a single thread
 /// to eliminate race conditions between keyboard shortcuts, signals, and
 /// the async transcribe-paste pipeline. The thread is a thin shell: it
@@ -642,6 +747,7 @@ impl CoordinatorState {
 /// returned [`Effect`]s.
 pub struct TranscriptionCoordinator {
     tx: Sender<Command>,
+    gate: Arc<LifecycleGate>,
 }
 
 pub fn is_transcribe_binding(id: &str) -> bool {
@@ -651,10 +757,13 @@ pub fn is_transcribe_binding(id: &str) -> bool {
 impl TranscriptionCoordinator {
     pub fn new(app: AppHandle) -> Self {
         let (tx, rx) = mpsc::channel();
+        let gate = Arc::new(LifecycleGate::default());
+        let worker_gate = gate.clone();
 
         thread::spawn(move || {
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 let mut state = CoordinatorState::new();
+                let mut deferred_for_model_change = false;
 
                 loop {
                     let cmd = if let Some(deadline) = state.grace_deadline() {
@@ -668,6 +777,7 @@ impl TranscriptionCoordinator {
                                 if !was_locked && state.is_recording_locked() {
                                     emit_recording_phase(&app, RecordingPhase::Locked);
                                 }
+                                worker_gate.release_capture_if_idle(&state);
                                 continue;
                             }
                             Err(mpsc::RecvTimeoutError::Disconnected) => break,
@@ -682,6 +792,11 @@ impl TranscriptionCoordinator {
                     let was_locked = state.is_recording_locked();
                     match cmd {
                         Command::Input(input) => {
+                            if !worker_gate
+                                .reserve_for_input(&mut state, &mut deferred_for_model_change)
+                            {
+                                continue;
+                            }
                             // Inputs queue while start() arms the mic (300-800 ms), so judge
                             // each by when the key moved, not when it was dequeued.
                             let at = input.observed_at;
@@ -696,15 +811,29 @@ impl TranscriptionCoordinator {
                             recording_was_active,
                         } => {
                             // A cancel while transcribing ends the take too.
-                            let busy =
-                                recording_was_active || matches!(state.stage, Stage::Processing);
+                            let busy = !deferred_for_model_change
+                                && (recording_was_active
+                                    || matches!(state.stage, Stage::Processing));
                             state.on_cancel(recording_was_active);
                             if busy {
                                 emit_recording_phase(&app, RecordingPhase::Cancelled);
                             }
                         }
                         Command::ProcessingFinished => {
-                            if let Some(effect) = state.on_processing_finished() {
+                            // A stale finish notification from a former session
+                            // cannot drain shortcuts queued behind an edit.
+                            if !deferred_for_model_change
+                                && worker_gate.0.load(Ordering::Acquire) != GATE_MODEL_CHANGE
+                            {
+                                if let Some(effect) = state.on_processing_finished() {
+                                    run_effect(&app, &mut state, effect);
+                                }
+                            }
+                        }
+                        Command::ModelChangeFinished => {
+                            if let Some(effect) = worker_gate
+                                .finish_model_change(&mut state, &mut deferred_for_model_change)
+                            {
                                 run_effect(&app, &mut state, effect);
                             }
                         }
@@ -712,15 +841,26 @@ impl TranscriptionCoordinator {
                     if !was_locked && state.is_recording_locked() {
                         emit_recording_phase(&app, RecordingPhase::Locked);
                     }
+                    worker_gate.release_capture_if_idle(&state);
                 }
                 debug!("Transcription coordinator exited");
             }));
+            worker_gate.0.store(GATE_CLOSED, Ordering::Release);
             if let Err(e) = result {
                 error!("Transcription coordinator panicked: {e:?}");
             }
         });
 
-        Self { tx }
+        Self { tx, gate }
+    }
+
+    /// Reserve the truly idle coordinator against a new microphone session.
+    /// Never wait on the coordinator or block the UI thread.
+    pub fn try_idle_model_change(&self) -> Option<ModelChangeGuard> {
+        self.gate.try_model_change().then(|| ModelChangeGuard {
+            tx: self.tx.clone(),
+            gate: self.gate.clone(),
+        })
     }
 
     /// Send a keyboard input event for a transcribe binding. `hold_threshold`
@@ -1913,5 +2053,84 @@ mod tests {
             state.on_grace_expired(),
             Some(Effect::Stop { observed_at, .. }) if observed_at == final_release
         ));
+    }
+
+    #[test]
+    fn model_change_gate_fails_closed_until_capture_processing_finishes() {
+        let gate = LifecycleGate::default();
+        let mut state = CoordinatorState::new();
+        let mut deferred = false;
+        let now = Instant::now();
+        assert!(gate.reserve_for_input(&mut state, &mut deferred));
+        assert!(
+            !gate.try_model_change(),
+            "capture startup is already reserved"
+        );
+        assert!(matches!(
+            state.on_input(toggle_input(true), now),
+            Some(Effect::Start { .. })
+        ));
+        gate.release_capture_if_idle(&state);
+        assert!(!gate.try_model_change(), "recording");
+        assert!(matches!(
+            state.on_input(toggle_input(true), now + ms(150)),
+            Some(Effect::Stop { .. })
+        ));
+        gate.release_capture_if_idle(&state);
+        assert!(
+            !gate.try_model_change(),
+            "finalization, even with no streaming engine"
+        );
+        assert!(state.on_processing_finished().is_none());
+        gate.release_capture_if_idle(&state);
+        assert!(gate.try_model_change());
+    }
+
+    #[test]
+    fn model_change_gate_defers_toggle_without_losing_parity() {
+        let gate = LifecycleGate::default();
+        let mut state = CoordinatorState::new();
+        let mut deferred = false;
+        let now = Instant::now();
+        assert!(gate.try_model_change());
+        assert!(!gate.try_model_change(), "only one settings transaction");
+        assert!(gate.reserve_for_input(&mut state, &mut deferred));
+        assert!(deferred);
+        assert!(state.on_input(toggle_input(true), now).is_none());
+        assert!(state.on_input(toggle_input(true), now + ms(1)).is_none());
+        assert!(
+            gate.finish_model_change(&mut state, &mut deferred)
+                .is_none(),
+            "two edges cancel"
+        );
+        assert!(!deferred);
+        assert!(gate.try_model_change(), "back to idle");
+
+        assert!(gate.reserve_for_input(&mut state, &mut deferred));
+        assert!(state.on_input(toggle_input(true), now + ms(2)).is_none());
+        let next = gate.finish_model_change(&mut state, &mut deferred);
+        assert!(matches!(next, Some(Effect::Start { .. })));
+        assert!(
+            !gate.try_model_change(),
+            "queued capture acquired the gate before starting"
+        );
+        state.on_start_result("transcribe", false);
+        gate.release_capture_if_idle(&state);
+        assert!(gate.try_model_change(), "failed mic start releases gate");
+    }
+
+    #[test]
+    fn model_change_gate_cancels_remembered_capture_and_releases() {
+        let gate = LifecycleGate::default();
+        let mut state = CoordinatorState::new();
+        let mut deferred = false;
+        assert!(gate.try_model_change());
+        assert!(gate.reserve_for_input(&mut state, &mut deferred));
+        assert!(state.on_input(toggle_input(true), Instant::now()).is_none());
+        state.on_cancel(false);
+        assert!(gate
+            .finish_model_change(&mut state, &mut deferred)
+            .is_none());
+        assert!(gate.try_model_change());
     }
 }

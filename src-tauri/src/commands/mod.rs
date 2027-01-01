@@ -120,19 +120,11 @@ pub fn open_app_data_dir(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// Check if Apple Intelligence is available on this device.
-/// Called by the frontend when the user selects Apple Intelligence provider.
+/// Compatibility response for a retired cloud/provider feature.
 #[specta::specta]
 #[tauri::command]
 pub fn check_apple_intelligence_available() -> bool {
-    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-    {
-        crate::apple_intelligence::check_apple_intelligence_availability()
-    }
-    #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
-    {
-        false
-    }
+    false
 }
 
 /// Try to initialize Enigo (keyboard/mouse simulation).
@@ -201,6 +193,22 @@ pub fn initialize_shortcuts(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub fn complete_onboarding(app: AppHandle) -> Result<(), String> {
     let mut settings = crate::settings::get_settings(&app);
+    let manager = app.state::<std::sync::Arc<crate::managers::model::ModelManager>>();
+    let installed: Vec<String> = manager
+        .installed_languages()
+        .into_iter()
+        .map(|code| crate::catalog::language_identity(&code))
+        .collect();
+    if settings.spoken_languages.is_empty()
+        || manager.vad_path().is_none()
+        || !settings
+            .spoken_languages
+            .iter()
+            .all(|code| installed.contains(&crate::catalog::language_identity(code)))
+        || settings.selected_model.is_empty()
+    {
+        return Err("Install all selected language packs and choose a dictation language before finishing setup".into());
+    }
     settings.onboarding_completed = true;
     crate::settings::write_settings(&app, settings);
     Ok(())

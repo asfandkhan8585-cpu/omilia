@@ -153,43 +153,38 @@ export const useModelStore = create<ModelsStore>()(
     },
 
     downloadModel: async (modelId: string) => {
+      if (get().downloadingModels[modelId]) return false;
+      useNoticeStore.getState().clearLocal(downloadNoticeKey(modelId));
+      set({ error: null });
+      set(
+        produce((state) => {
+          state.downloadingModels[modelId] = true;
+          state.downloadProgress[modelId] = {
+            model_id: modelId,
+            downloaded: 0,
+            total: 0,
+            percentage: 0,
+            bytes_per_sec: null,
+          };
+        }),
+      );
       try {
-        useNoticeStore.getState().clearLocal(downloadNoticeKey(modelId));
-        set({ error: null });
-        set(
-          produce((state) => {
-            state.downloadingModels[modelId] = true;
-            state.downloadProgress[modelId] = {
-              model_id: modelId,
-              downloaded: 0,
-              total: 0,
-              percentage: 0,
-            };
-          }),
-        );
         const result = await commands.downloadModel(modelId);
-        if (result.status !== "ok") {
-          // Fallback cleanup in case the model-download-failed event was not received
-          // (e.g. listener not yet registered). The event handler is a no-op if it
-          // arrives after this cleanup since deleting missing keys is safe.
-          set(
-            produce((state) => {
-              delete state.downloadingModels[modelId];
-              delete state.downloadProgress[modelId];
-            }),
-          );
-        }
         return result.status === "ok";
-      } catch {
-        // model-download-failed event won't fire for JS exceptions (e.g. IPC error),
-        // so clean up state here to avoid a stuck progress spinner.
+      } catch (cause) {
+        set({ error: String(cause) });
+        return false;
+      } finally {
+        // IPC completion is authoritative even if no event arrives
+        // (e.g. a listener was not yet registered). Always refresh disk state.
         set(
           produce((state) => {
             delete state.downloadingModels[modelId];
+            delete state.verifyingModels[modelId];
             delete state.downloadProgress[modelId];
           }),
         );
-        return false;
+        await get().loadModels();
       }
     },
 
@@ -201,6 +196,7 @@ export const useModelStore = create<ModelsStore>()(
           set(
             produce((state) => {
               delete state.downloadingModels[modelId];
+              delete state.verifyingModels[modelId];
               delete state.downloadProgress[modelId];
             }),
           );
