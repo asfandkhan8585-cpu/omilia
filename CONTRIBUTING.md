@@ -50,19 +50,15 @@ Before you begin, ensure you have the following installed:
    bun install
    ```
 
-5. **Download required models**:
+5. **Run in development mode** (no model weights are needed to build):
 
-   ```bash
-   mkdir -p src-tauri/resources/models
-   curl -L -o src-tauri/resources/models/silero-vad-v6.2-F32.gguf https://huggingface.co/handy-computer/silero-vad-v6.2-gguf/resolve/main/silero-vad-v6.2-F32.gguf
-   ```
-
-6. **Run in development mode**:
    ```bash
    bun run tauri dev
-   # On macOS if you encounter cmake errors:
-   CMAKE_POLICY_VERSION_MINIMUM=3.5 bun run tauri dev
    ```
+
+6. **Install a language pack through first-run setup.** Do not place model
+   weights in the installer resources. For model and runtime provenance see
+   [TinyASR migration](docs/TINYASR_MIGRATION.md).
 
 For detailed platform-specific setup instructions, see [BUILD.md](BUILD.md).
 

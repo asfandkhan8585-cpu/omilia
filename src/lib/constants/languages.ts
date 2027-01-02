@@ -1,8 +1,7 @@
 /**
- * Spoken languages from the model catalog. Codes are `languageIdentity`s,
- * one spelling per language (no/nb → nb), compared and saved as is.
+ * Presentation helpers for the backend's exact speech language codes.
+ * Script and dialect options remain distinct, even if names are similar.
  */
-import { catalog, languageIdentity } from "@handy-computer/models";
 
 /** `native` is the endonym, never translated. UI names: `languageName`. */
 export interface Language {
@@ -12,6 +11,12 @@ export interface Language {
 
 // Intl names "nb" Norwegian Bokmål; people say Norwegian.
 const NAME_CODES: Record<string, string> = { nb: "no" };
+const NAMES: Record<string, string> = {
+  "no-Bokmål": "Norwegian (Bokmål)",
+  "no-Nynorsk": "Norwegian (Nynorsk)",
+  "ja-Hira": "Japanese (Hiragana)",
+  "ja-Kana": "Japanese (Katakana)",
+};
 
 /** A language's name in the UI language ("Chinese", "Chinesisch"). */
 export const languageName = (code: string, uiLanguage: string): string => {
@@ -19,9 +24,9 @@ export const languageName = (code: string, uiLanguage: string): string => {
     const names = new Intl.DisplayNames([uiLanguage, "en"], {
       type: "language",
     });
-    return names.of(NAME_CODES[code] ?? code) ?? code;
+    return NAMES[code] ?? names.of(NAME_CODES[code] ?? code) ?? code;
   } catch {
-    return code;
+    return NAMES[code] ?? code;
   }
 };
 
@@ -39,54 +44,28 @@ const CASED =
 /** A language's name in itself, capitalized as a heading ("Français"). */
 const endonym = (code: string): string => {
   const name = languageName(code, code);
-  return CASED.test(name)
-    ? name.charAt(0).toLocaleUpperCase(code) + name.slice(1)
-    : name;
+  if (!CASED.test(name)) return name;
+  try {
+    return name.charAt(0).toLocaleUpperCase(code) + name.slice(1);
+  } catch {
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  }
 };
 
-// How many of the catalog's speech models hear each language.
-const SUPPORT = new Map<string, number>();
-for (const model of catalog.models.filter((m) => m.role === "asr"))
-  for (const code of new Set(model.languages.map(languageIdentity)))
-    SUPPORT.set(code, (SUPPORT.get(code) ?? 0) + 1);
+/** A language's exact code, independent of model catalog. */
+export const getLanguage = (code: string): Language => ({
+  code,
+  native: endonym(code),
+});
 
-const byEnglishName = (a: string, b: string) =>
-  languageName(a, "en").localeCompare(languageName(b, "en"));
-
-/** Catalog languages, most supported first, then by English name. */
-export const LANGUAGES: Language[] = [...SUPPORT]
-  .sort(
-    ([a, aModels], [b, bModels]) => bModels - aModels || byEnglishName(a, b),
-  )
-  .map(([code]) => ({ code, native: endonym(code) }));
-
-const BY_CODE = new Map(LANGUAGES.map((l) => [l.code, l]));
-const RANK = new Map(LANGUAGES.map((l, i) => [l.code, i]));
-
-/** The language for any code a model or setting uses ("nb-NO", "jw"). */
-export const getLanguage = (code: string): Language => {
-  const identity = languageIdentity(code);
-  return BY_CODE.get(identity) ?? { code: identity, native: endonym(identity) };
-};
-
-/** A model's languages, deduped, in catalog order; unknown codes go last. */
 export const languagesOf = (codes: readonly string[]): Language[] =>
-  [...new Set(codes.map(languageIdentity))]
-    .sort(
-      (a, b) =>
-        (RANK.get(a) ?? Infinity) - (RANK.get(b) ?? Infinity) ||
-        byEnglishName(a, b),
-    )
+  [...new Set(codes)]
+    .sort((a, b) => languageName(a, "en").localeCompare(languageName(b, "en")))
     .map(getLanguage);
-
-/** Whether a model's codes include this language, however it's spelled. */
 export const supportsLanguage = (
   codes: readonly string[],
   language: string,
-): boolean => {
-  const identity = languageIdentity(language);
-  return codes.some((code) => languageIdentity(code) === identity);
-};
+): boolean => codes.includes(language);
 
 // What people might type that isn't the endonym or the name.
 const ALIASES: Record<string, string[]> = {
@@ -117,7 +96,7 @@ const ALIASES: Record<string, string[]> = {
 export const searchLanguages = (
   query: string,
   uiLanguage: string,
-  languages: readonly Language[] = LANGUAGES,
+  languages: readonly Language[],
 ): Language[] => {
   const q = query.trim().toLowerCase();
   if (!q) return languages.slice();

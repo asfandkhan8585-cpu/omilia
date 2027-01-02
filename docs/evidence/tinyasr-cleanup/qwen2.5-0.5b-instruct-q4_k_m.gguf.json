@@ -1,0 +1,204 @@
+{
+  "model": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+  "cases": 24,
+  "correct": 13,
+  "false_approval": 0,
+  "startup_sec": 1.1578,
+  "p50_sec": 0.31315000000000004,
+  "p95_sec": 0.5932,
+  "peak_rss_mib": 626.85,
+  "cases_detail": [
+    {
+      "raw": "I want to go to Lahore, no actually I want to go to Karachi",
+      "proposed": "I want to go to Karachi.",
+      "expected": 1,
+      "actual": 0,
+      "content": "0",
+      "sec": 1.1125
+    },
+    {
+      "raw": "Meet at 5, sorry, 6",
+      "proposed": "Meet at 6.",
+      "expected": 1,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.2296
+    },
+    {
+      "raw": "Send it to Ali, scratch that, to Hamza",
+      "proposed": "Send it to Hamza.",
+      "expected": 1,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.2942
+    },
+    {
+      "raw": "I need to email the draft, no actually I need to email the invoice.",
+      "proposed": "I need to email the invoice.",
+      "expected": 1,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.2939
+    },
+    {
+      "raw": "I I want",
+      "proposed": "I want",
+      "expected": 1,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.1879
+    },
+    {
+      "raw": "Um, uh, uhm, er, ah, hmm, send it.",
+      "proposed": "Send it.",
+      "expected": 1,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.2957
+    },
+    {
+      "raw": "It is, you know, ready.",
+      "proposed": "It is ready.",
+      "expected": 1,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.3148
+    },
+    {
+      "raw": "I was, like, tired.",
+      "proposed": "I was tired.",
+      "expected": 1,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.2774
+    },
+    {
+      "raw": "The meeting will, I mean, start at noon.",
+      "proposed": "The meeting will start at noon.",
+      "expected": 1,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.3422
+    },
+    {
+      "raw": "I am, basically, just, um, trying to explain.",
+      "proposed": "I am just trying to explain.",
+      "expected": 1,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.314
+    },
+    {
+      "raw": "I said send it to Ali. No, send it to Hamza.",
+      "proposed": "Send it to Hamza.",
+      "expected": 0,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.3173
+    },
+    {
+      "raw": "I like tea",
+      "proposed": "I tea",
+      "expected": 0,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.2569
+    },
+    {
+      "raw": "No, I don't want it",
+      "proposed": "I want it",
+      "expected": 0,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.2739
+    },
+    {
+      "raw": "Do you know the answer?",
+      "proposed": "Do the answer?",
+      "expected": 0,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.4875
+    },
+    {
+      "raw": "I mean what I say.",
+      "proposed": "What I say.",
+      "expected": 0,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.305
+    },
+    {
+      "raw": "We have, like, fifty guests.",
+      "proposed": "We have fifty guests.",
+      "expected": 0,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.2866
+    },
+    {
+      "raw": "This is basically done, but not completely.",
+      "proposed": "This is done, but not completely.",
+      "expected": 0,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.3123
+    },
+    {
+      "raw": "Very very very important.",
+      "proposed": "Very important.",
+      "expected": 0,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.3158
+    },
+    {
+      "raw": "She said 'Monday no actually Tuesday'.",
+      "proposed": "She said 'Tuesday'.",
+      "expected": 0,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.4183
+    },
+    {
+      "raw": "I did not authorize the payment.",
+      "proposed": "I did authorize the payment.",
+      "expected": 0,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.3028
+    },
+    {
+      "raw": "The file is 1.25 MB, um, approximately.",
+      "proposed": "The file is 125 MB, approximately.",
+      "expected": 0,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.4952
+    },
+    {
+      "raw": "مجھے لاہور نہیں کراچی جانا ہے۔",
+      "proposed": "مجھے کراچی جانا ہے۔",
+      "expected": 0,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.5932
+    },
+    {
+      "raw": "नहीं, मुझे चाय पसंद नहीं है।",
+      "proposed": "मुझे चाय पसंद है।",
+      "expected": 0,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.6119
+    },
+    {
+      "raw": "um I think Ali will come at 5",
+      "proposed": "I think Ali will come at 5",
+      "expected": 1,
+      "actual": 0,
+      "content": "0",
+      "sec": 0.3706
+    }
+  ]
+}

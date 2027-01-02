@@ -10,6 +10,9 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:1420",
     trace: "on-first-retry",
+    launchOptions: process.env.OMILIA_TEST_CHROMIUM
+      ? { executablePath: process.env.OMILIA_TEST_CHROMIUM }
+      : undefined,
   },
   projects: [
     {

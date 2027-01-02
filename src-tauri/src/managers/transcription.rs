@@ -1,50 +1,30 @@
-use crate::audio_toolkit::chunking;
-use crate::audio_toolkit::cleanup::clean_final_text;
-use crate::audio_toolkit::{
-    apply_custom_words, detect_output_language, drop_foreign_sentences, OutputLanguageEvidence,
-};
-use crate::chinese_script::{convert_chinese_script, ChineseVariety};
+use crate::engine_supervisor::{Backend, RunOptions, Task, Transcript};
 use crate::engine_supervisor::{
     CancelMark, DeviceInfo, DeviceSelector, EngineError, EngineSupervisor, LoadSpec, LoadedInfo,
     Unloading,
 };
-use crate::language_detection::speech::speech_head;
-use crate::language_detection::{
-    IdentifyError, LanguageDecision, LanguageDetector, LanguageSource, Plan,
-};
-use crate::managers::audio::{create_smoothed_detector, AudioRecordingManager};
+use crate::language_detection::{LanguageDecision, LanguageDetector, LanguageSource};
+use crate::managers::audio::AudioRecordingManager;
 use crate::managers::model::ModelManager;
-use crate::managers::model_capabilities::{CapabilityProber, GgufHeaderProber};
 use crate::notices::{self, Notice, NoticeCode, NoticeSource};
 use crate::overlay;
-use crate::settings::{
-    get_settings, AppSettings, ChineseScript, ModelUnloadTimeout, TranscribeAcceleratorSetting,
-};
+use crate::settings::{get_settings, AppSettings, ModelUnloadTimeout};
 use anyhow::Result;
-use chunked::{ChunkSetup, ChunkedDecode};
 use live::LiveSession;
 use log::{debug, error, info, warn};
-use policy::{batch_decode, live_decode, BatchDecode, ModelTraits};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Condvar, Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_specta::Event;
-use transcribe_cpp::{Backend, RunOptions, Task, Transcript};
 
-mod activity;
-mod chunked;
 mod dictation;
-mod incremental;
 mod job;
 mod live;
 pub mod policy;
-#[cfg(all(feature = "sherpa-streaming", windows, target_arch = "x86_64"))]
-pub(crate) mod sherpa;
 
 pub use job::ChunkControl;
 
@@ -114,8 +94,8 @@ enum StreamCmd {
     /// Flush the live decode and reply with what it decoded, or `None` if
     /// there is no usable live result (caller should fall back to batch
     /// transcription). `Err(Cancelled)` if the finalize itself was cancelled.
-    /// `samples` is the whole recording's length, for a chunked decode that
-    /// checks it saw it all.
+    /// `samples` is the retained recording length, cross-checked with the
+    /// actual accepted sample count before accepting native final output.
     Finalize {
         reply: mpsc::Sender<WorkerReply>,
         samples: usize,
@@ -148,13 +128,9 @@ type WorkerReply = Result<Option<LiveOutput>, EngineError>;
 
 enum LiveOutput {
     Native(Box<RunOutcome>),
-    /// Last partial text, and the confirmed text and raw sample it covers:
-    /// recovery re-decodes only the audio after that checkpoint.
-    NativeRecovery(Box<RunOutcome>, Option<(String, usize)>),
-    #[cfg(all(feature = "sherpa-streaming", windows, target_arch = "x86_64"))]
-    Sherpa(Transcription),
-    #[cfg(all(feature = "sherpa-streaming", windows, target_arch = "x86_64"))]
-    Recovery(String),
+    /// Transport loss invalidates the stream. Only complete batch recovery
+    /// may produce a final transcript.
+    RecoveryRequired,
 }
 
 /// Routes real-time audio frames to the active streaming worker. Shared between
@@ -318,9 +294,7 @@ impl Drop for StreamWorkerGuard {
 
 #[derive(Clone)]
 pub struct TranscriptionManager {
-    #[cfg(all(feature = "sherpa-streaming", windows, target_arch = "x86_64"))]
-    sherpa_service: Option<Arc<sherpa::service::Service>>,
-    /// The transcribe-cpp engine: owns the worker process, its model, and
+    /// The TinyASR engine: owns the worker process, its model, and
     /// recovery from crashes and hangs.
     engine: EngineSupervisor,
     model_manager: Arc<ModelManager>,
@@ -331,12 +305,11 @@ pub struct TranscriptionManager {
     watcher_handle: Arc<Mutex<Option<thread::JoinHandle<()>>>>,
     is_loading: Arc<Mutex<bool>>,
     loading_condvar: Arc<Condvar>,
-    reload_model_on_next_use: Arc<AtomicBool>,
     /// Routes real-time audio frames to the active streaming worker; see
     /// [`StreamRouter`]. Shared with the audio recorder so per-frame feeds skip
     /// Tauri state and the manager lock.
     router: Arc<StreamRouter>,
-    /// True only while a transcribe-cpp stream is actually in flight (set by
+    /// True only while a TinyASR stream is actually in flight (set by
     /// the worker once the stream begins). Used for overlay/UI decisions.
     stream_active: Arc<AtomicBool>,
     /// Streaming uses three independent flags: router open = frames should
@@ -355,14 +328,13 @@ pub struct TranscriptionManager {
     /// Omilia's spoken-language detector, loaded in this process on first
     /// use and unloaded with the model.
     language_detector: Arc<LanguageDetector>,
+    cli_language_override: Arc<Mutex<Option<String>>>,
 }
 
 impl TranscriptionManager {
     pub fn new(app_handle: &AppHandle, model_manager: Arc<ModelManager>) -> Result<Self> {
         let manager = Self {
-            #[cfg(all(feature = "sherpa-streaming", windows, target_arch = "x86_64"))]
-            sherpa_service: sherpa::service::Service::from_environment(),
-            engine: EngineSupervisor::new(!transcribe_gpu_disabled_for_host()),
+            engine: EngineSupervisor::new(false),
             model_manager,
             app_handle: app_handle.clone(),
             current_model_id: Arc::new(Mutex::new(None)),
@@ -371,13 +343,13 @@ impl TranscriptionManager {
             watcher_handle: Arc::new(Mutex::new(None)),
             is_loading: Arc::new(Mutex::new(false)),
             loading_condvar: Arc::new(Condvar::new()),
-            reload_model_on_next_use: Arc::new(AtomicBool::new(false)),
             router: Arc::new(StreamRouter::new()),
             stream_active: Arc::new(AtomicBool::new(false)),
             next_stream_worker_id: Arc::new(AtomicU64::new(1)),
             active_stream_worker: Arc::new(AtomicU64::new(0)),
             job_active: Arc::new(AtomicBool::new(false)),
             language_detector: Arc::new(LanguageDetector::default()),
+            cli_language_override: Arc::new(Mutex::new(None)),
         };
 
         // Start the idle watcher
@@ -455,23 +427,9 @@ impl TranscriptionManager {
     }
 
     pub fn is_model_loaded(&self) -> bool {
-        // A transcribe-cpp model stays loaded while it is busy, so a batch
+        // A TinyASR pack stays loaded while it is busy, so a batch
         // run or stream in progress never reads as "unloaded".
         self.engine.loaded().is_some()
-    }
-
-    /// Accelerator changes should not disturb the current transcription. Mark
-    /// the cached engine stale; the next model-use path reloads it with the
-    /// latest settings.
-    pub fn reload_model_on_next_use(&self) {
-        self.reload_model_on_next_use.store(true, Ordering::Release);
-    }
-
-    /// An explicit transcribe.cpp accelerator or GPU device change is the
-    /// user's way of trying the GPU again: forget every GPU failure so far,
-    /// so the next load may use (and list) the GPU.
-    pub fn retry_transcribe_gpu(&self, reason: &str) {
-        self.engine.retry_gpu(reason);
     }
 
     /// The engine gives up on a model by itself when its worker can't be
@@ -520,7 +478,7 @@ impl TranscriptionManager {
         })
     }
 
-    /// Unload the model. Returns once the transcribe-cpp worker has exited,
+    /// Unload the model. Returns once the TinyASR worker has exited,
     /// which frees all of its memory (e.g. before its file is deleted).
     pub fn unload_model(&self) -> Result<()> {
         let unload_start = std::time::Instant::now();
@@ -533,7 +491,7 @@ impl TranscriptionManager {
         Ok(())
     }
 
-    /// Unload the model without waiting for the transcribe-cpp worker to
+    /// Unload the model without waiting for the TinyASR worker to
     /// exit, so it never blocks the caller (e.g. the event loop) behind a
     /// transcription in progress. The model reads as unloaded at once.
     pub fn request_unload(&self) {
@@ -600,10 +558,10 @@ impl TranscriptionManager {
     }
 
     /// Like [`load_model`](Self::load_model), but lets a caller hard-select the
-    /// compute device for this one load by its transcribe-cpp device
+    /// compute device for this one load by its TinyASR device
     /// registry index (the index shown by `--list-devices`). `None` keeps the
     /// persisted accelerator setting (which may be Auto). Only affects
-    /// transcribe-cpp (whisper-family) models; the selection is not persisted.
+    /// TinyASR models; the selection is not persisted.
     pub fn load_model_with_device(
         &self,
         model_id: &str,
@@ -672,69 +630,25 @@ impl TranscriptionManager {
             *current_model = None;
         }
 
-        // The backend is chosen at load time. With an explicit
-        // `device_index` (the --device-index flag) hard-select that
-        // registered device; otherwise re-read the persisted
-        // accelerator preference (so an accelerator change marked for
-        // reload takes effect here). The worker resolves the selector
-        // to a device handle, and rejects an index that isn't a
-        // loadable device (a host without GPU access lists none).
-        let (backend, device) = match device_index {
-            Some(index) => (Backend::Auto, DeviceSelector::Index(index)),
-            None => {
-                let settings = get_settings(&self.app_handle);
-                let accelerator = settings.transcribe_accelerator;
-                match resolve_gpu_device(accelerator, settings.transcribe_gpu_device.as_deref()) {
-                    // Backend::Auto accepts an exact GPU device.
-                    Some(key) => (Backend::Auto, DeviceSelector::Key(key)),
-                    // Without a valid exact device, backend selection
-                    // handles the retired generic GPU state and host
-                    // CPU guard.
-                    None => (select_transcribe_backend(accelerator), DeviceSelector::Auto),
-                }
-            }
-        };
-        let requested_device = format!("{:?}", device);
-        let info = self
-            .engine
+        let vad_path = self.model_manager.vad_path().ok_or_else(|| {
+            let error = "Silero VAD pack not downloaded";
+            emit_loading_failed(error);
+            anyhow::anyhow!(error)
+        })?;
+        let device = device_index
+            .map(DeviceSelector::Index)
+            .unwrap_or(DeviceSelector::Auto);
+        self.engine
             .load(LoadSpec {
-                path: model_path.clone(),
-                backend,
+                path: model_path,
+                vad_path,
+                backend: Backend::Cpu,
                 device,
             })
-            .map_err(|e| {
-                // The worker's error already says it failed to load.
-                let error_msg = e.to_string();
-                emit_loading_failed(&error_msg);
-                anyhow::anyhow!(error_msg)
+            .map_err(|error| {
+                emit_loading_failed(&error.to_string());
+                anyhow::anyhow!(error)
             })?;
-        // Reconcile the registry's advertised capabilities with the
-        // loaded model's real ones (GGUF metadata) so badges/gating
-        // reflect runtime truth, not the pre-download probe. The
-        // load-completed event below triggers the frontend refresh.
-        let caps = &info.capabilities;
-        self.model_manager.set_runtime_capabilities(
-            model_id,
-            caps.supports_streaming,
-            caps.supports_translate,
-            caps.supports_language_detect,
-            caps.languages.clone(),
-        );
-        // The bound backend may differ from the request (e.g. CPU
-        // fallback under Auto or after a GPU crash); log what loaded.
-        info!(
-            "Loaded transcribe-cpp model '{}' (requested {:?}, requested device {}, \
-             bound backend '{}', bound device '{}', supports_streaming={}, \
-             supports_translate={}, supports_language_detect={})",
-            model_id,
-            backend,
-            requested_device,
-            info.backend,
-            info.device,
-            caps.supports_streaming,
-            caps.supports_translate,
-            caps.supports_language_detect
-        );
 
         // Update the current model ID
         {
@@ -778,24 +692,30 @@ impl TranscriptionManager {
             return false;
         }
 
-        let reload_pending = self.reload_model_on_next_use.load(Ordering::Acquire);
-        if !reload_pending && self.is_model_loaded() {
+        if self.is_model_loaded() {
             return false;
         }
 
         *is_loading = true;
         let self_clone = self.clone();
         thread::spawn(move || {
-            if reload_pending {
-                self_clone
-                    .reload_model_on_next_use
-                    .store(false, Ordering::Release);
-            }
             let settings = get_settings(&self_clone.app_handle);
-            if let Err(e) = self_clone.load_model(&settings.selected_model) {
-                error!("Failed to load model {}: {}", settings.selected_model, e);
+            let preload_id = self_clone
+                .select_language(&settings, None)
+                .ok()
+                .flatten()
+                .and_then(|decision| decision.language)
+                .and_then(|code| {
+                    self_clone
+                        .model_manager
+                        .resolve_language(&code)
+                        .map(|(id, _)| id)
+                })
+                .unwrap_or(settings.selected_model);
+            if let Err(e) = self_clone.load_model(&preload_id) {
+                error!("Failed to load model {}: {}", preload_id, e);
                 if raise_notice {
-                    self_clone.raise_model_load_failed(&settings.selected_model, &e);
+                    self_clone.raise_model_load_failed(&preload_id, &e);
                 }
             }
             let mut is_loading = self_clone.is_loading.lock().unwrap();
@@ -874,33 +794,43 @@ impl TranscriptionManager {
     /// Choose capture before opening the mic, including a cold model load.
     /// Only Qwen needs a full primary batch buffer; live recovery stays capped.
     pub fn recording_vad_policy(&self) -> crate::audio_toolkit::audio::VadPolicy {
-        #[cfg(all(feature = "sherpa-streaming", windows, target_arch = "x86_64"))]
-        if self.sherpa_service.is_some() {
-            return policy::capture_policy(None);
+        // Choose capture before arming the mic using only fast model
+        // readiness metadata. Do not hash/load model files on key-down.
+        // The worker validates actual assets before beginning recognition.
+        let settings = get_settings(&self.app_handle);
+        if settings.selected_language != "auto"
+            || self.cli_language_override.lock().unwrap().is_some()
+        {
+            return policy::capture_policy(false);
         }
-        let is_loading = self.is_loading.lock().unwrap_or_else(|e| e.into_inner());
-        if !*is_loading {
-            if let Some(info) = self.engine.loaded() {
-                return policy::capture_policy(Some(&info.arch));
-            }
+        let packs = self.model_manager.get_available_models();
+        let detector_ready = packs
+            .iter()
+            .any(|pack| pack.is_downloaded && pack.supports_language_detection);
+        if !detector_ready {
+            return policy::capture_policy(false);
         }
-        // The existing bounded metadata probe handles custom files/quantizations
-        // without relying on a filename or waiting for model initialization.
-        let selected = get_settings(&self.app_handle).selected_model;
-        drop(is_loading);
-        let architecture = self
-            .model_manager
-            .get_model_path(&selected)
-            .ok()
-            .and_then(|path| GgufHeaderProber.probe_file(&path).architecture);
-        policy::capture_policy(architecture.as_deref())
+        let installed: Vec<_> = packs
+            .into_iter()
+            .filter(|pack| pack.is_downloaded)
+            .flat_map(|pack| pack.supported_languages)
+            .collect();
+        let candidates = auto_candidates(&settings.spoken_languages, |code| {
+            let (_, exact) = self.model_manager.resolve_language(code)?;
+            installed
+                .iter()
+                .find(|candidate| candidate.eq_ignore_ascii_case(&exact))
+                .cloned()
+        });
+        // A real multilingual Auto session needs the raw clip as its primary
+        // input. Fixed/fallback live sessions retain bounded recovery audio.
+        policy::capture_policy(candidates.len() > 1)
     }
 
     /// Begin a recording's live decode on the held engine's session. Audio
     /// frames pushed via [`StreamRouter::feed`] (captured directly by the
     /// audio recorder) are streamed, with preview text emitted to the overlay
-    /// as [`StreamTextEvent`], or cut into incremental windows decoded as the
-    /// recording goes; [`policy::live_decode`] picks which.
+    /// as [`StreamTextEvent`]. Auto with multiple languages waits for release.
     ///
     /// Non-blocking: spawns a worker that waits for any in-progress model load,
     /// then begins the live decode the loaded model calls for. With none, the
@@ -941,19 +871,6 @@ impl TranscriptionManager {
             stream_active: Arc::clone(&self.stream_active),
         };
 
-        #[cfg(all(feature = "sherpa-streaming", windows, target_arch = "x86_64"))]
-        if let Some(service) = &self.sherpa_service {
-            service.run(
-                rx,
-                cancelled,
-                latency,
-                Arc::clone(&self.stream_active),
-                Arc::clone(&self.router.dropped),
-                self.app_handle.clone(),
-            );
-            return;
-        }
-
         // Wait for any in-progress model load to finish (start_stream races the
         // background load kicked off when recording starts).
         {
@@ -963,13 +880,39 @@ impl TranscriptionManager {
             }
         }
 
-        let model_id = self.get_current_model().unwrap_or_default();
+        let settings = get_settings(&self.app_handle);
+        if cancelled.load(Ordering::Acquire) {
+            return;
+        }
+        let language = match self.select_language(&settings, None) {
+            Ok(Some(language)) => language,
+            _ => {
+                // With multiple installed preferred languages Auto needs recorded
+                // speech before choosing one pack. No guessed live transcription.
+                self.router.clear();
+                drain_until_finalize(rx);
+                return;
+            }
+        };
+        let Some(code) = language.language.as_deref() else {
+            self.router.clear();
+            drain_until_finalize(rx);
+            return;
+        };
+        let model_id = match self.ensure_language_pack(code) {
+            Ok(model_id) if !cancelled.load(Ordering::Acquire) => model_id,
+            _ => {
+                self.router.clear();
+                drain_until_finalize(rx);
+                return;
+            }
+        };
 
         // The loaded model (not the ModelManager copy) is the source of truth
         // for run-path capabilities.
         let Some(info) = self.engine.loaded() else {
             info!(
-                "Live preview: model '{}' is not a loaded transcribe-cpp model; \
+                "Live preview: model '{}' has no loaded TinyASR pack; \
                  streaming is unavailable, using batch transcription",
                 model_id
             );
@@ -988,11 +931,8 @@ impl TranscriptionManager {
             caps.supports_translate,
             caps.languages,
         );
-        let mode = live_decode(
-            ModelTraits::of(&info),
-            get_settings(&self.app_handle).long_form_chunking,
-        );
-        let Some(mut session) = LiveSession::begin(self, mode, &info, &model_id, latency.clone())
+        let Some(mut session) =
+            LiveSession::begin(self, &info, &model_id, latency.clone(), &settings, language)
         else {
             // Nothing to decode live: the recording is transcribed in batch.
             self.router.clear();
@@ -1004,12 +944,7 @@ impl TranscriptionManager {
         loop {
             let cmd = match rx.recv_timeout(Duration::from_millis(30)) {
                 Ok(cmd) => cmd,
-                Err(mpsc::RecvTimeoutError::Timeout) => {
-                    if !cancelled.load(Ordering::Acquire) {
-                        session.poll();
-                    }
-                    continue;
-                }
+                Err(mpsc::RecvTimeoutError::Timeout) => continue,
                 Err(mpsc::RecvTimeoutError::Disconnected) => return,
             };
             match cmd {
@@ -1023,23 +958,19 @@ impl TranscriptionManager {
                 }
                 StreamCmd::Finalize { reply, samples } => {
                     let dropped = self.router.dropped.load(Ordering::Acquire);
-                    if dropped > 0 {
-                        warn!(
-                            "Live audio delivery dropped {dropped} samples; using batch fallback"
-                        );
+                    let expected_samples = latency.audio_samples().max(samples);
+                    let received = session.received_samples();
+                    let incomplete = dropped > 0 || received != expected_samples;
+                    if incomplete {
+                        warn!("Live audio incomplete ({received}/{expected_samples}, {dropped} dropped); using batch fallback");
                     }
-                    // The raw recovery copy is capped; its length is not the
-                    // recording length after five minutes. Retain partial text
-                    // even when transport loss requires the fallback ladder.
-                    let result = session
-                        .finish(latency.audio_samples().max(samples))
-                        .map(|out| match out {
-                            // Dropped samples shift raw coordinates: recover all.
-                            Some(
-                                LiveOutput::Native(value) | LiveOutput::NativeRecovery(value, _),
-                            ) if dropped > 0 => Some(LiveOutput::NativeRecovery(value, None)),
-                            other => other,
-                        });
+                    let result = session.finish().map(|out| {
+                        if incomplete {
+                            Some(LiveOutput::RecoveryRequired)
+                        } else {
+                            out
+                        }
+                    });
                     let _ = reply.send(result);
                     return;
                 }
@@ -1052,9 +983,8 @@ impl TranscriptionManager {
         // worker's flags.
     }
 
-    /// Flush the live decode (a stream, or chunks decoded while recording)
-    /// and return what it produced. `recorded_samples` is the length of the
-    /// whole recording: a chunked decode that saw less reports no result.
+    /// Flush the native live session. The accepted raw count must match
+    /// the capture ledger; an incomplete stream requires batch recovery.
     ///
     /// `Ok(None)` means no usable live result exists and the caller should
     /// fall back to batch transcription. `Err` means the transcription was
@@ -1124,12 +1054,7 @@ impl TranscriptionManager {
     ) -> Result<Transcription> {
         let started = Instant::now();
         let live = self.finalize_live(samples.len())?;
-        let fallback = match &live {
-            Some(LiveOutput::Native(_)) => false,
-            #[cfg(all(feature = "sherpa-streaming", windows, target_arch = "x86_64"))]
-            Some(LiveOutput::Sherpa(_)) => false,
-            _ => true,
-        };
+        let fallback = !matches!(&live, Some(LiveOutput::Native(_)));
         if fallback {
             if let Some(latency) = latency {
                 latency.fallback();
@@ -1137,36 +1062,11 @@ impl TranscriptionManager {
         }
         let result = match live {
             Some(LiveOutput::Native(outcome)) => self.complete(started, samples, Some(*outcome)),
-            Some(LiveOutput::NativeRecovery(outcome, resume)) => {
-                let partial = finish_text(*outcome, &get_settings(&self.app_handle));
+            Some(LiveOutput::RecoveryRequired) => {
+                // A dropped preview frame invalidates all downstream raw
+                // coordinates. Only a complete re-decode is safe to insert.
                 let complete = latency.is_none_or(|t| t.audio_samples() <= samples.len());
-                dictation::recover(Some(partial), complete, || match resume {
-                    Some((confirmed, from)) if from < samples.len() => {
-                        info!(
-                            "Recovering live text from {:.2}s instead of the whole recording",
-                            from as f64 / 16_000.0
-                        );
-                        let mut tail = self.decode_batch(samples[from..].to_vec())?;
-                        tail.text = format!("{confirmed} {}", tail.text.trim())
-                            .trim()
-                            .to_string();
-                        self.complete(started, samples, Some(tail))
-                    }
-                    _ => self.transcribe_batch(started, samples),
-                })
-            }
-            #[cfg(all(feature = "sherpa-streaming", windows, target_arch = "x86_64"))]
-            Some(LiveOutput::Sherpa(mut result)) => {
-                result.text = self.clean_sherpa_text(result.text);
-                Ok(result)
-            }
-            #[cfg(all(feature = "sherpa-streaming", windows, target_arch = "x86_64"))]
-            Some(LiveOutput::Recovery(partial)) => {
-                let partial = self.clean_sherpa_text(partial);
-                let complete = latency.is_none_or(|t| t.audio_samples() <= samples.len());
-                dictation::recover(Some(partial), complete, || {
-                    self.transcribe_batch(started, samples)
-                })
+                dictation::recover(None, complete, || self.transcribe_batch(started, samples))
             }
             None => {
                 let complete = latency.is_none_or(|t| t.audio_samples() <= samples.len());
@@ -1179,17 +1079,6 @@ impl TranscriptionManager {
             }
         }
         result
-    }
-
-    #[cfg(all(feature = "sherpa-streaming", windows, target_arch = "x86_64"))]
-    fn clean_sherpa_text(&self, text: String) -> String {
-        post_process_transcription_text(
-            text,
-            &get_settings(&self.app_handle),
-            false,
-            &OutputLanguageEvidence::ModelConstrained("en".to_string()),
-            &["en".to_string()],
-        )
     }
 
     fn transcribe_batch(&self, started: Instant, audio: Vec<f32>) -> Result<Transcription> {
@@ -1230,17 +1119,11 @@ impl TranscriptionManager {
             Some(outcome) => outcome,
             None => self.decode_batch(audio)?,
         };
-        let settings = get_settings(&self.app_handle);
         let language = outcome
             .setup
             .spoken_language(outcome.model_detected_language.as_deref());
-        let final_result = finish_text(outcome, &settings);
+        let final_result = finish_text(outcome);
 
-        let translation_note = if settings.translate_to_english {
-            " (translated)"
-        } else {
-            ""
-        };
         // Real-time factor. Input PCM is 16 kHz mono, so audio length in seconds
         // is samples / 16000. `speedup` is audio_secs / elapsed_secs — e.g. 4.00x
         // means transcribed 4x faster than real time
@@ -1248,8 +1131,8 @@ impl TranscriptionManager {
         let audio_secs = audio_len as f64 / 16_000.0;
         let speedup = real_time_factor(audio_secs, elapsed_secs);
         info!(
-            "Transcription completed in {:.2}s for {:.2}s of audio ({:.2}x real-time){}",
-            elapsed_secs, audio_secs, speedup, translation_note
+            "Transcription completed in {:.2}s for {:.2}s of audio ({:.2}x real-time)",
+            elapsed_secs, audio_secs, speedup
         );
 
         if final_result.is_empty() {
@@ -1277,7 +1160,7 @@ impl TranscriptionManager {
         let mark = self.engine.cancel_mark();
         self.touch_activity();
         let batch = self.batch_context(&audio)?;
-        self.transcribe_cpp(mark, batch, audio)
+        self.transcribe_tinyasr(mark, batch, audio)
     }
 
     /// Waits out any model load, then reads what a batch transcription of
@@ -1290,128 +1173,180 @@ impl TranscriptionManager {
                 is_loading = self.loading_condvar.wait(is_loading).unwrap();
             }
         }
-        let Some(info) = self.engine.loaded() else {
-            return Err(anyhow::anyhow!("Model is not loaded for transcription."));
-        };
-
         let settings = get_settings(&self.app_handle);
-        // Validate against the model that's actually loaded (which can differ
-        // from settings.selected_model when a caller loaded a specific model —
-        // e.g. the --transcribe-file path's --model), not the persisted
-        // selection.
-        let active_model = self
-            .get_current_model()
-            .unwrap_or_else(|| settings.selected_model.clone());
-        let plan = self.language_plan(&settings, &active_model, &info);
-        let setup = self.setup_for(&info, &settings, &plan, audio);
+        let language = self
+            .select_language(&settings, Some(audio))?
+            .ok_or_else(|| anyhow::anyhow!("No installed language selected"))?;
+        let code = language
+            .language
+            .as_deref()
+            .ok_or_else(|| anyhow::anyhow!("No recognition language"))?;
+        let active_model = self.ensure_language_pack(code)?;
+        let info = self
+            .engine
+            .loaded()
+            .ok_or_else(|| anyhow::anyhow!("TinyASR pack is not loaded"))?;
+        let setup = run_setup(&info, &settings, language);
         Ok(BatchContext {
-            info,
             settings,
             active_model,
             setup,
         })
     }
 
-    /// How a transcription on `model_id` picks its language, decided before
-    /// any audio. Computed fresh each time and never written back to
-    /// settings, so the persisted intent survives switching models and back.
-    fn language_plan(&self, settings: &AppSettings, model_id: &str, info: &LoadedInfo) -> Plan {
-        let model = self.model_manager.get_model_info(model_id);
-        crate::language_detection::plan_for(
-            settings,
-            model.as_ref(),
-            info.capabilities.supports_streaming,
-        )
-    }
-
-    /// Resolves `plan` with the transcription's `audio` into the run setup
-    /// every run of it uses. Detection runs only for a detect plan.
-    fn setup_for(
-        &self,
-        info: &LoadedInfo,
-        settings: &AppSettings,
-        plan: &Plan,
-        audio: &[f32],
-    ) -> RunSetup {
-        // No VAD pass when the detector isn't there to use the speech.
-        let speech = if !plan.detects() {
-            Some(Vec::new())
-        } else if self.model_manager.language_detector_path().is_some() {
-            Some(self.detection_speech(settings, audio))
-        } else {
-            None
+    /// Headless --model is an explicit pack request. Use the supplied
+    /// language or its manifest's default; never mutate the saved language.
+    pub fn set_cli_language_override(&self, pack_id: &str, requested: Option<&str>) -> Result<()> {
+        let pack = self
+            .model_manager
+            .get_model_info(pack_id)
+            .filter(|pack| pack.is_downloaded)
+            .ok_or_else(|| anyhow::anyhow!("Download TinyASR pack {pack_id} first"))?;
+        let code = match requested {
+            Some(language) => {
+                let (owner, code) = self
+                    .model_manager
+                    .resolve_language(language)
+                    .ok_or_else(|| anyhow::anyhow!("Unsupported CLI language {language}"))?;
+                anyhow::ensure!(
+                    owner == pack_id,
+                    "Language {language} is not offered by {pack_id}"
+                );
+                code
+            }
+            None => pack
+                .supported_languages
+                .first()
+                .cloned()
+                .ok_or_else(|| anyhow::anyhow!("No language offered by {pack_id}"))?,
         };
-        let language = plan.decide(speech.as_deref(), |speech, allowed| {
-            let path = self
-                .model_manager
-                .language_detector_path()
-                .ok_or(IdentifyError::Missing)?;
-            self.language_detector
-                .identify(&path, speech, allowed)
-                .map_err(IdentifyError::Failed)
-        });
-        info!(
-            "Transcription language: {} ({:?})",
-            language.intent(),
-            language.source
-        );
-        run_setup(info, settings, language)
+        *self.cli_language_override.lock().unwrap() = Some(code);
+        Ok(())
     }
 
-    /// The first window of speech in `audio`: silence is always cut out by
-    /// VAD first, whatever `vad_enabled` says, so the window is all speech.
-    fn detection_speech(&self, settings: &AppSettings, audio: &[f32]) -> Vec<f32> {
-        create_smoothed_detector(settings.vad_backend, &self.app_handle)
-            .and_then(|mut vad| {
-                speech_head(
-                    &mut vad,
-                    audio,
-                    settings.language_detection_window_samples(),
-                )
-            })
-            .unwrap_or_else(|e| {
-                warn!("Language detection: VAD failed: {e:#}");
-                Vec::new()
-            })
+    /// Only the user's selected/installed languages are eligible. The fixed
+    /// choice must never silently fall back to an unrelated installed pack.
+    fn select_language(
+        &self,
+        settings: &AppSettings,
+        audio: Option<&[f32]>,
+    ) -> Result<Option<LanguageDecision>> {
+        let installed = self.model_manager.installed_languages();
+        let normalize = |code: &str| code.to_ascii_lowercase().replace('_', "-");
+        let resolved = |code: &str| -> Option<String> {
+            let (_, exact) = self.model_manager.resolve_language(code)?;
+            installed
+                .iter()
+                .find(|candidate| normalize(candidate) == normalize(&exact))
+                .cloned()
+        };
+        let override_code = self.cli_language_override.lock().unwrap().clone();
+        let intent = override_code
+            .as_deref()
+            .unwrap_or(&settings.selected_language);
+        if intent != "auto" {
+            let language = resolved(intent)
+                .ok_or_else(|| anyhow::anyhow!("Install the language pack for {} first", intent))?;
+            if override_code.is_none() {
+                anyhow::ensure!(
+                    settings.spoken_languages.iter().any(|configured| {
+                        resolved(configured)
+                            .is_some_and(|exact| normalize(&exact) == normalize(&language))
+                    }),
+                    "Enable the selected language in Settings first: {intent}"
+                );
+            }
+            return Ok(Some(LanguageDecision {
+                language: Some(language),
+                source: LanguageSource::Selected,
+            }));
+        }
+        let fallback = settings
+            .spoken_languages
+            .iter()
+            .find_map(|code| resolved(code))
+            .ok_or_else(|| anyhow::anyhow!("Choose and download a preferred language first"))?;
+        let candidates = auto_candidates(&settings.spoken_languages, resolved);
+        if candidates.len() <= 1 {
+            return Ok(Some(LanguageDecision {
+                language: Some(fallback),
+                source: LanguageSource::Selected,
+            }));
+        }
+        let detector_paths = match (
+            self.model_manager.language_detector_path(),
+            self.model_manager.vad_path(),
+        ) {
+            (Some(lid), Some(vad)) => Some((lid, vad)),
+            _ => None,
+        };
+        // Missing optional LID means the displayed fallback language can
+        // stream immediately; no need to retain a full deferred batch clip.
+        if let Some((lid, vad)) = detector_paths {
+            let Some(audio) = audio else {
+                return Ok(None);
+            };
+            // Native TinyLID itself finds speech with Silero. A silent or
+            // uncertain opening must not force the fallback immediately.
+            // Try non-overlapping windows over at most the first 30 seconds,
+            // each bounded to at least 5 seconds except a short final tail.
+            for segment in lid_windows(audio, settings.language_detection_window_samples()) {
+                match self
+                    .language_detector
+                    .identify(&lid, &vad, segment, &candidates)
+                {
+                    Ok(Some((winner, probability)))
+                        if probability.is_finite() && probability >= 0.50 =>
+                    {
+                        if let Some(language) = candidates
+                            .iter()
+                            .find(|code| normalize(code) == normalize(&winner))
+                        {
+                            return Ok(Some(LanguageDecision {
+                                language: Some(language.clone()),
+                                source: LanguageSource::Detected,
+                            }));
+                        }
+                    }
+                    Ok(_) => {}
+                    Err(e) => {
+                        warn!("TinyASR language detection unavailable: {e}");
+                        break;
+                    }
+                }
+            }
+        }
+        warn!("TinyLID missing or could not choose confidently; using first installed preferred language ({fallback})");
+        Ok(Some(LanguageDecision {
+            language: Some(fallback),
+            source: LanguageSource::Fallback,
+        }))
     }
 
-    fn transcribe_cpp(
+    fn ensure_language_pack(&self, code: &str) -> Result<String> {
+        let (model_id, _) = self
+            .model_manager
+            .resolve_language(code)
+            .ok_or_else(|| anyhow::anyhow!("Unsupported language: {code}"))?;
+        if self.get_current_model().as_deref() != Some(&model_id) || !self.is_model_loaded() {
+            self.load_model(&model_id)?;
+        }
+        Ok(model_id)
+    }
+
+    fn transcribe_tinyasr(
         &self,
         mark: CancelMark,
         batch: BatchContext,
         audio: Vec<f32>,
     ) -> Result<RunOutcome> {
-        let BatchContext {
-            info,
-            settings,
-            active_model,
-            setup,
-        } = batch;
-        // `mark` covers every chunk, so a cancel between two stops the rest.
-        // A failed chunk fails the whole transcription.
-        let (transcripts, setup) =
-            match batch_decode(ModelTraits::of(&info), settings.long_form_chunking) {
-                BatchDecode::Chunked => ChunkedDecode::decode_clip(
-                    self,
-                    mark,
-                    ChunkSetup::Ready(Box::new(setup)),
-                    audio,
-                    &active_model,
-                    settings.vad_backend,
-                )
-                .map_err(engine_error)?,
-                BatchDecode::Whole => {
-                    let transcript = self
-                        .run_batch(mark, audio, &setup.run_options, &active_model)
-                        .map_err(engine_error)?;
-                    (vec![transcript], setup)
-                }
-            };
-        let (text, model_detected_language) = join_chunks(transcripts);
+        let transcript = self
+            .run_batch(mark, audio, &batch.setup.run_options, &batch.active_model)
+            .map_err(engine_error)?;
         Ok(RunOutcome {
-            setup,
-            text,
-            model_detected_language,
+            setup: batch.setup,
+            text: transcript.text,
+            model_detected_language: transcript.language,
         })
     }
 
@@ -1426,31 +1361,12 @@ impl TranscriptionManager {
         active_model: &str,
     ) -> Result<Transcript, EngineError> {
         self.touch_activity();
-        let backend = get_settings(&self.app_handle).vad_backend;
-        let mut activity = activity::Activity::new(
-            crate::managers::audio::create_detector(backend, &self.app_handle),
-            crate::managers::audio::vad_threshold(backend),
-        );
-        activity.push(&pcm);
-        activity.finish();
         self.engine.check_cancelled(mark)?;
-        if activity.end().is_none() {
-            debug!("Skipping batch inference: no speech detected");
-            return Ok(Transcript::default());
+        if self.get_current_model().as_deref() != Some(active_model) || !self.is_model_loaded() {
+            self.load_model(active_model)
+                .map_err(|error| EngineError::Failed(error.to_string()))?;
         }
-        self.run_voiced_batch(mark, pcm, run_options, active_model)
-    }
-
-    /// Incremental audio already observed by its session's persistent detector.
-    /// Avoid loading/scoring a second VAD model for each live snapshot.
-    fn run_voiced_batch(
-        &self,
-        mark: CancelMark,
-        pcm: Vec<f32>,
-        run_options: &RunOptions,
-        active_model: &str,
-    ) -> Result<Transcript, EngineError> {
-        self.touch_activity();
+        self.engine.check_cancelled(mark)?;
         self.engine
             .transcribe_since(mark, pcm, run_options.clone())
             .inspect_err(|e| {
@@ -1463,7 +1379,6 @@ impl TranscriptionManager {
 
 /// What a batch transcription runs with, read once before its first run.
 struct BatchContext {
-    info: LoadedInfo,
     settings: AppSettings,
     active_model: String,
     setup: RunSetup,
@@ -1488,145 +1403,36 @@ struct RunOutcome {
 
 /// One transcription's final text: its output language resolved, then
 /// post-processed.
-fn finish_text(outcome: RunOutcome, settings: &AppSettings) -> String {
-    let RunOutcome {
-        setup,
-        text,
-        model_detected_language,
-    } = outcome;
-    let output_language = setup.output_language(settings, model_detected_language);
-    debug!("Output language evidence: {:?}", output_language);
-    // Skip fuzzy correction if the model already got the custom words.
-    let text = post_process_transcription_text(
-        text,
-        settings,
-        setup.custom_words_prompted(),
-        &output_language,
-        &setup.languages,
-    );
-    // Dictation only: file transcription may be in any language.
-    let mut allowed = settings.spoken_languages.clone();
-    allowed.extend(output_language.language().map(str::to_string));
-    drop_foreign_sentences(&text, &allowed, &setup.languages)
+fn finish_text(outcome: RunOutcome) -> String {
+    outcome.text
 }
 
 /// How every run of one transcription (each chunk, or a whole clip) is
 /// configured on the loaded model, and what post-processing needs to know.
 struct RunSetup {
     run_options: RunOptions,
-    /// The language every run uses, and how it was chosen.
     language: LanguageDecision,
-    languages: Vec<String>,
-    applied_language_hint: Option<String>,
-    output_was_translated: bool,
 }
 
 impl RunSetup {
-    /// Custom words went to the model as vocabulary; skip fuzzy correction.
-    fn custom_words_prompted(&self) -> bool {
-        !self.run_options.vocabulary.is_empty()
-    }
-
-    /// The language the runs were in. When the model decided, the language
-    /// it reported (if any).
-    fn spoken_language(&self, model_detected_language: Option<&str>) -> LanguageDecision {
-        let mut decision = self.language.clone();
-        if decision.language.is_none() {
-            decision.language = model_detected_language
-                .filter(|language| !language.is_empty() && *language != "auto")
-                .map(str::to_string);
-        }
-        decision
-    }
-
-    /// What the output language is known to be, given the model's own
-    /// detection when it reported one.
-    fn output_language(
-        &self,
-        settings: &AppSettings,
-        model_detected_language: Option<String>,
-    ) -> OutputLanguageEvidence {
-        with_model_detected_language(
-            resolve_output_language_evidence(
-                settings,
-                self.applied_language_hint.as_deref(),
-                self.language.source == LanguageSource::Detected,
-                &self.languages,
-                self.output_was_translated,
-            ),
-            model_detected_language,
-        )
+    fn spoken_language(&self, _model_detected_language: Option<&str>) -> LanguageDecision {
+        // Store the exact selected/detected language, not a later settings
+        // value or a language inferred from the output text.
+        self.language.clone()
     }
 }
 
-/// The loaded model's live capabilities (cheap GGUF-metadata reads) are the
-/// source of truth, not the ModelManager copy; translate is gated on what the
-/// model advertises.
+/// TinyASR is assigned precisely one manifest language and never translates.
 fn run_setup(info: &LoadedInfo, settings: &AppSettings, language: LanguageDecision) -> RunSetup {
-    let model_supports_translate = info.capabilities.supports_translate;
-    let languages = info.capabilities.languages.clone();
-    debug!(
-        "transcribe-cpp model '{}' on '{}': initial_prompt={}, vocabulary={}, translate={}, languages={:?}",
-        settings.selected_model,
-        info.backend,
-        info.supports_initial_prompt,
-        info.supports_vocabulary,
-        model_supports_translate,
-        languages
-    );
-
-    let run_plan = transcribe_cpp_run_plan(
-        settings.translate_to_english,
-        language.intent(),
-        &languages,
-        model_supports_translate,
-    );
-    let output_was_translated = run_plan.target_language.as_deref() == Some("en");
-    let applied_language_hint = run_plan.language.clone();
-    if applied_language_hint.is_none()
-        && matches!(
-            language.source,
-            LanguageSource::Detected | LanguageSource::Fallback
-        )
-    {
-        if let Some(chosen) = &language.language {
-            warn!(
-                "Language '{}' isn't one the loaded model advertises ({:?}); it runs without a language",
-                chosen, languages
-            );
-        }
-    }
-    // The model wasn't told a language, so record what it reports instead.
-    let language = if applied_language_hint.is_none() && language.language.is_some() {
-        LanguageDecision {
-            language: None,
-            source: LanguageSource::Model,
-        }
-    } else {
-        language
-    };
-
     let run_options = RunOptions {
-        task: run_plan.task,
-        language: run_plan.language,
-        target_language: run_plan.target_language,
+        task: Task::Transcribe,
+        language: tinyasr_language_hint(language.intent(), &info.capabilities.languages),
+        target_language: None,
         vocabulary: vocabulary_for_model(info.supports_vocabulary, &settings.custom_words),
-        ..Default::default()
     };
-
-    debug!(
-        "transcribe-cpp run: task={:?}, language={:?}, vocabulary_terms={}",
-        run_options.task,
-        run_options.language,
-        run_options.vocabulary.len()
-    );
-
     RunSetup {
         run_options,
         language,
-        languages,
-        applied_language_hint,
-        output_was_translated,
     }
 }
 
@@ -1634,23 +1440,8 @@ fn run_setup(info: &LoadedInfo, settings: &AppSettings, language: LanguageDecisi
 fn engine_error(e: EngineError) -> anyhow::Error {
     match e {
         EngineError::Cancelled => EngineError::Cancelled.into(),
-        e => anyhow::anyhow!("transcribe-cpp transcription failed: {}", e),
+        e => anyhow::anyhow!("TinyASR transcription failed: {}", e),
     }
-}
-
-/// One transcription's text from its chunks, in order, and the model's
-/// detected language (Whisper's audio-based LID, auto mode only; `None` when a
-/// language hint was passed). Chunks that disagree leave it unknown. A single
-/// transcript passes through untouched.
-fn join_chunks(transcripts: Vec<Transcript>) -> (String, Option<String>) {
-    let language = agreed_language(&transcripts);
-    let text = match <[Transcript; 1]>::try_from(transcripts) {
-        Ok([one]) => one.text,
-        Err(many) => {
-            chunking::join_transcripts(&many.iter().map(|t| t.text.as_str()).collect::<Vec<_>>())
-        }
-    };
-    (text, language)
 }
 
 /// The language every chunk's model reported, if they all agree.
@@ -1710,7 +1501,7 @@ impl StreamPerf {
         self.stream_compute_elapsed += elapsed;
     }
 
-    fn record_update(&mut self, update: &transcribe_cpp::StreamUpdate) {
+    fn record_update(&mut self, update: &crate::engine_supervisor::StreamUpdate) {
         self.latest_revision = update.revision;
         self.latest_input_received_ms = update.input_received_ms;
         self.latest_audio_committed_ms = update.audio_committed_ms;
@@ -1785,67 +1576,7 @@ fn real_time_factor(audio_secs: f64, compute_secs: f64) -> f64 {
 /// Resolve how confidently Omilia knows the language of the text produced by a
 /// transcription run. The UI language is deliberately not part of this
 /// decision.
-fn resolve_output_language_evidence(
-    settings: &AppSettings,
-    applied_language_hint: Option<&str>,
-    detected: bool,
-    supported_languages: &[String],
-    translated_to_english: bool,
-) -> OutputLanguageEvidence {
-    if translated_to_english {
-        return OutputLanguageEvidence::TranslatedToEnglish;
-    }
-
-    // Stored language intent is only evidence when this specific engine run
-    // actually received the hint. Some multilingual engines (notably Parakeet
-    // V3) always auto-detect and ignore Omilia's selection; transcribe-cpp also
-    // drops a requested hint when the loaded model does not advertise it.
-    if let Some(language) = applied_language_hint.filter(|lang| !lang.is_empty() && *lang != "auto")
-    {
-        if detected {
-            return OutputLanguageEvidence::Detected(language.to_string());
-        }
-        if settings.selected_language != "auto"
-            && crate::managers::model::canonical_language_code(&settings.selected_language)
-                == crate::managers::model::canonical_language_code(language)
-        {
-            return OutputLanguageEvidence::UserSelected(language.to_string());
-        }
-
-        // The engine may have required a concrete fallback even though the
-        // user's persisted language was auto or unsupported.
-        return OutputLanguageEvidence::ModelConstrained(language.to_string());
-    }
-
-    // A single-language model has a known output language without needing a
-    // selectable language hint.
-    if let [language] = supported_languages {
-        return OutputLanguageEvidence::ModelConstrained(language.clone());
-    }
-
-    OutputLanguageEvidence::Unknown
-}
-
-/// Upgrade [`OutputLanguageEvidence::Unknown`] with the language the model
-/// itself detected during the run (audio-based LID, e.g. Whisper in auto
-/// mode). Stronger evidence resolved before the run is never overridden.
-fn with_model_detected_language(
-    evidence: OutputLanguageEvidence,
-    detected: Option<String>,
-) -> OutputLanguageEvidence {
-    match (evidence, detected) {
-        (OutputLanguageEvidence::Unknown, Some(language))
-            if !language.is_empty() && language != "auto" =>
-        {
-            OutputLanguageEvidence::ModelDetected(language)
-        }
-        (evidence, _) => evidence,
-    }
-}
-
-/// Custom words for transcribe-cpp's `vocabulary` slot, in priority order.
-/// Empty for models without Feature::Vocabulary, which would warn on every run
-/// and rely on fuzzy correction instead.
+/// Custom words provided as TinyASR native context phrases.
 fn vocabulary_for_model(supports_vocabulary: bool, custom_words: &[String]) -> Vec<String> {
     if supports_vocabulary {
         custom_words.to_vec()
@@ -1854,206 +1585,42 @@ fn vocabulary_for_model(supports_vocabulary: bool, custom_words: &[String]) -> V
     }
 }
 
-struct TranscribeCppRunPlan {
-    task: Task,
-    language: Option<String>,
-    target_language: Option<String>,
+fn lid_windows(audio: &[f32], preferred_size: usize) -> impl Iterator<Item = &[f32]> {
+    const RATE: usize = 16_000;
+    let bounded = &audio[..audio.len().min(30 * RATE)];
+    // At most six LID attempts, no overlapping work and no unbounded scan.
+    bounded
+        .chunks(preferred_size.clamp(5 * RATE, 30 * RATE))
+        .filter(|chunk| chunk.len() >= RATE / 2)
 }
 
-/// Build the transcribe-cpp language/task options shared by batch and live
-/// streaming paths.
-fn transcribe_cpp_run_plan(
-    translate_to_english: bool,
-    effective_language: &str,
-    model_languages: &[String],
-    model_supports_translate: bool,
-) -> TranscribeCppRunPlan {
-    let requested_language = match effective_language {
-        "auto" => None,
-        other => Some(other.to_string()),
-    };
-    // Only pass a language the loaded model actually advertises (per
-    // capabilities().languages); otherwise auto-detect rather than failing with
-    // UNSUPPORTED_LANGUAGE. Language-agnostic models report an empty list, so
-    // they always stay on auto.
-    let language = requested_language.filter(|lang| model_languages.iter().any(|l| l == lang));
-    let (task, target_language) = cpp_translation_task(
-        translate_to_english,
-        model_supports_translate,
-        language.as_deref(),
-    );
-
-    TranscribeCppRunPlan {
-        task,
-        language,
-        target_language,
-    }
-}
-
-fn post_process_transcription_text(
-    raw: String,
-    settings: &AppSettings,
-    custom_words_already_prompted: bool,
-    output_language: &OutputLanguageEvidence,
-    supported_languages: &[String],
-) -> String {
-    let converts_script = settings.chinese_script != ChineseScript::AsTranscribed;
-    fail_open_text_transform(raw, |raw| {
-        // Last-resort language evidence: confidence-gated detection from the
-        // transcribed text itself, constrained to the model's languages. Only
-        // consulted when it can change the outcome (built-in gated fillers or
-        // Chinese script conversion).
-        let output_language = match output_language {
-            OutputLanguageEvidence::Unknown
-                if converts_script
-                    || (settings.filler_word_removal_enabled
-                        && settings.custom_filler_words.is_none()) =>
+fn auto_candidates(
+    preferences: &[String],
+    resolve: impl Fn(&str) -> Option<String>,
+) -> Vec<String> {
+    let mut candidates = Vec::new();
+    for preference in preferences {
+        if let Some(exact) = resolve(preference) {
+            let Some(label) = crate::catalog::lid_identity(&exact) else {
+                continue;
+            };
+            if !candidates
+                .iter()
+                .any(|existing: &String| crate::catalog::lid_identity(existing) == Some(label))
             {
-                match detect_output_language(&raw, supported_languages) {
-                    Some(language) => {
-                        debug!("Text-based language detection resolved '{}'", language);
-                        OutputLanguageEvidence::TextDetected(language)
-                    }
-                    None => OutputLanguageEvidence::Unknown,
-                }
-            }
-            other => other.clone(),
-        };
-
-        // Convert the script before custom words so they match in the script
-        // the user writes in. Only output known to be Chinese is touched, so
-        // e.g. Japanese kanji are never rewritten.
-        let variety = output_language
-            .language()
-            .and_then(ChineseVariety::from_language);
-        let raw = match variety {
-            Some(variety) if converts_script => {
-                convert_chinese_script(&raw, variety, settings.chinese_script)
-            }
-            _ => raw,
-        };
-
-        let corrected = if !settings.custom_words.is_empty() && !custom_words_already_prompted {
-            apply_custom_words(
-                &raw,
-                &settings.custom_words,
-                settings.word_correction_threshold,
-            )
-        } else {
-            raw
-        };
-
-        clean_final_text(
-            &corrected,
-            &output_language,
-            &settings.custom_filler_words,
-            settings.filler_word_removal_enabled,
-        )
-    })
-}
-
-/// Characters to wait for before detecting the preview's language. A lone
-/// Chinese character reads as Mandarin, but Japanese often opens with kanji
-/// before any kana; waiting a few characters keeps those from locking in.
-const PREVIEW_DETECTION_MIN_CHARS: usize = 6;
-
-/// Converts live-preview text into the configured Chinese script as it streams.
-///
-/// The preview is cosmetic: the final paste re-resolves the language and
-/// converts on its own, so this only has to look right while speaking.
-struct PreviewScript {
-    script: ChineseScript,
-    variety: Option<ChineseVariety>,
-    /// The language wasn't known when the stream started (auto-detect), so it
-    /// is detected from the streamed text until it turns out to be Chinese.
-    detect: bool,
-}
-
-impl PreviewScript {
-    fn new(script: ChineseScript, output_language: &OutputLanguageEvidence) -> Self {
-        let enabled = script != ChineseScript::AsTranscribed;
-        Self {
-            script,
-            variety: output_language
-                .language()
-                .and_then(ChineseVariety::from_language)
-                .filter(|_| enabled),
-            detect: enabled && *output_language == OutputLanguageEvidence::Unknown,
-        }
-    }
-
-    /// Converts the model's raw committed/tentative text. Always fed the raw
-    /// text, never a previous conversion, so it stays consistent with the
-    /// final conversion. Once Chinese is detected it sticks for the rest of
-    /// the stream so the preview doesn't flip back and forth.
-    fn convert(
-        &mut self,
-        committed: &str,
-        tentative: &str,
-        supported_languages: &[String],
-    ) -> (String, String) {
-        if self.variety.is_none() && self.detect {
-            let text = format!("{committed}{tentative}");
-            if text.chars().count() >= PREVIEW_DETECTION_MIN_CHARS {
-                self.variety = detect_output_language(&text, supported_languages)
-                    .as_deref()
-                    .and_then(ChineseVariety::from_language);
+                candidates.push(exact);
             }
         }
-
-        match self.variety {
-            Some(variety) => (
-                convert_chinese_script(committed, variety, self.script),
-                convert_chinese_script(tentative, variety, self.script),
-            ),
-            None => (committed.to_string(), tentative.to_string()),
-        }
     }
+    candidates
 }
 
-/// Optional text cleanup must never discard a successful model result. The
-/// transform is pure and owns its input, so recovering the untouched text is
-/// safe even if a bug in custom-word or filler filtering unwinds.
-fn fail_open_text_transform<F>(raw: String, transform: F) -> String
-where
-    F: FnOnce(String) -> String,
-{
-    let fallback = raw.clone();
-    match catch_unwind(AssertUnwindSafe(|| transform(raw))) {
-        Ok(processed) => processed,
-        Err(payload) => {
-            error!(
-                "Optional transcription text post-processing panicked: {}; using the raw transcription",
-                panic_payload_message(payload.as_ref())
-            );
-            fallback
-        }
-    }
-}
-
-/// Decide a transcribe-cpp run's task + translation target from settings.
-///
-/// "Translate to English" only fires where the model advertises translation.
-/// Unlike transcribe-rs (which forces the target to English itself when its
-/// `translate` flag is set), transcribe-cpp requires an explicit
-/// `target_language`: a null target defaults to the *source*, so a non-English
-/// source silently becomes e.g. es→es and Canary rejects the unadvertised pair.
-/// An English source is skipped entirely — en→en is not a real translation, and
-/// it's reachable by default since auto-detect-less models coerce intent to "en".
-///
-/// Returns `(task, target_language)` ready to drop into `RunOptions`.
-fn cpp_translation_task(
-    translate_to_english: bool,
-    model_supports_translate: bool,
-    source_language: Option<&str>,
-) -> (Task, Option<String>) {
-    let translate_to_en =
-        translate_to_english && model_supports_translate && source_language != Some("en");
-    if translate_to_en {
-        (Task::Translate, Some("en".to_string()))
-    } else {
-        (Task::Transcribe, None)
-    }
+fn tinyasr_language_hint(requested: &str, model_languages: &[String]) -> Option<String> {
+    let normalize = |code: &str| code.to_ascii_lowercase().replace('_', "-");
+    model_languages
+        .iter()
+        .find(|candidate| normalize(candidate) == normalize(requested))
+        .cloned()
 }
 
 /// Drain a stream command channel, ignoring fed audio, until the caller
@@ -2073,7 +1640,7 @@ fn drain_until_finalize(rx: mpsc::Receiver<StreamCmd>) {
     }
 }
 
-/// Log the compute devices transcribe-cpp registers.
+/// Log the compute devices TinyASR registers.
 ///
 /// Devices are listed by a transcription worker process (see
 /// [`crate::engine_supervisor`]), so GPU driver initialization never runs in
@@ -2082,15 +1649,9 @@ fn drain_until_finalize(rx: mpsc::Receiver<StreamCmd>) {
 /// (the first launch after an install or update), so the app calls this from
 /// a background thread instead of its startup path.
 pub fn report_compute_devices(tm: &TranscriptionManager) {
-    if transcribe_gpu_disabled_for_host() {
-        warn!(
-            "Windows x64 build is running under emulation on an ARM64 host; \
-             disabling transcribe.cpp GPU acceleration and using CPU"
-        );
-    }
     match transcribe_compute_devices(&tm.engine) {
         Ok(devices) => info!(
-            "transcribe-cpp initialized with {} compute device(s): [{}]",
+            "TinyASR initialized with {} compute device(s): [{}]",
             devices.len(),
             devices
                 .iter()
@@ -2098,11 +1659,11 @@ pub fn report_compute_devices(tm: &TranscriptionManager) {
                 .collect::<Vec<_>>()
                 .join(", ")
         ),
-        Err(e) => warn!("transcribe-cpp compute devices are unavailable: {}", e),
+        Err(e) => warn!("TinyASR compute devices are unavailable: {}", e),
     }
 }
 
-/// Human-readable list of the transcribe-cpp compute devices, for the
+/// Human-readable list of the TinyASR compute devices, for the
 /// `--list-devices` flag. The reported `index` is the value to pass to
 /// `--device-index`. Errors if the devices could not be listed.
 pub fn describe_compute_devices(tm: &TranscriptionManager) -> Result<Vec<String>> {
@@ -2125,62 +1686,11 @@ pub fn describe_compute_devices(tm: &TranscriptionManager) -> Result<Vec<String>
         .collect())
 }
 
-/// Map Omilia's whisper accelerator setting to a transcribe-cpp [`Backend`].
-///
-/// `Auto` lets the library pick the best device (with CPU fallback), while
-/// `Cpu` forces strict CPU. `Gpu` only remains as the companion setting for an
-/// exact device; without a valid exact device it has the retired generic GPU
-/// state's new Auto semantics. An emulated x64 process on Windows ARM64 forces
-/// strict CPU for every setting.
-fn select_transcribe_backend(setting: TranscribeAcceleratorSetting) -> Backend {
-    select_transcribe_backend_for_host(setting, transcribe_gpu_disabled_for_host())
-}
-
-fn select_transcribe_backend_for_host(
-    setting: TranscribeAcceleratorSetting,
-    gpu_disabled: bool,
-) -> Backend {
-    match effective_transcribe_accelerator(setting, gpu_disabled) {
-        TranscribeAcceleratorSetting::Cpu => Backend::Cpu,
-        TranscribeAcceleratorSetting::Auto | TranscribeAcceleratorSetting::Gpu => Backend::Auto,
-    }
-}
-
-/// Resolve the user's persisted GPU choice to the device key the worker
-/// should load on. Registry indices and handles are process-local, so
-/// settings store a key based on the backend's stable `device_id` (falling
-/// back to name for backends such as Metal that do not report one). The
-/// worker falls back to automatic selection if that device is gone.
-fn resolve_gpu_device(
-    setting: TranscribeAcceleratorSetting,
-    gpu_device: Option<&str>,
-) -> Option<String> {
-    if transcribe_gpu_disabled_for_host() || setting != TranscribeAcceleratorSetting::Gpu {
-        return None;
-    }
-    gpu_device.map(str::to_string)
-}
-
 #[derive(Serialize, Clone, Debug, Type)]
 pub struct GpuDeviceOption {
     pub id: String,
     pub name: String,
     pub total_vram_mb: usize,
-}
-
-fn transcribe_gpu_disabled_for_host() -> bool {
-    crate::utils::is_windows_x64_emulated_on_arm64()
-}
-
-fn effective_transcribe_accelerator(
-    setting: TranscribeAcceleratorSetting,
-    gpu_disabled: bool,
-) -> TranscribeAcceleratorSetting {
-    if gpu_disabled {
-        TranscribeAcceleratorSetting::Cpu
-    } else {
-        setting
-    }
 }
 
 /// The compute devices the latest worker listed. On a host without GPU
@@ -2191,32 +1701,6 @@ fn transcribe_compute_devices(engine: &EngineSupervisor) -> Result<Vec<DeviceInf
         .ok_or_else(|| anyhow::anyhow!("compute devices could not be listed (see the log for why)"))
 }
 
-fn available_transcribe_accelerators(gpu_disabled: bool) -> Vec<String> {
-    if gpu_disabled {
-        vec!["cpu".to_string()]
-    } else {
-        vec!["auto".to_string(), "cpu".to_string(), "gpu".to_string()]
-    }
-}
-
-fn gpu_device_options(engine: &EngineSupervisor) -> Vec<GpuDeviceOption> {
-    // GPU compute devices as the latest worker listed them, so a GPU that
-    // comes back is picked up. `id` is a persistent identity key, never the
-    // process-local registry index. It uses the backend's device_id where
-    // available and its name otherwise (Metal). `total_vram_mb` is 0 when the
-    // backend does not report capacity. Empty if listing failed.
-    transcribe_compute_devices(engine)
-        .unwrap_or_default()
-        .into_iter()
-        .filter(DeviceInfo::is_gpu)
-        .map(|d| GpuDeviceOption {
-            id: d.key.clone(),
-            name: d.label().to_string(),
-            total_vram_mb: (d.memory_total / (1024 * 1024)) as usize,
-        })
-        .collect()
-}
-
 #[derive(Serialize, Clone, Debug, Type)]
 pub struct AvailableAccelerators {
     pub transcribe: Vec<String>,
@@ -2224,12 +1708,12 @@ pub struct AvailableAccelerators {
 }
 
 /// Return the accelerators available to this process on its current host.
-pub fn get_available_accelerators(tm: &TranscriptionManager) -> AvailableAccelerators {
-    let transcribe_options = available_transcribe_accelerators(transcribe_gpu_disabled_for_host());
+pub fn get_available_accelerators(_tm: &TranscriptionManager) -> AvailableAccelerators {
+    let transcribe_options = vec!["cpu".to_string()];
 
     AvailableAccelerators {
         transcribe: transcribe_options,
-        gpu_devices: gpu_device_options(&tm.engine),
+        gpu_devices: Vec::new(),
     }
 }
 
@@ -2330,436 +1814,100 @@ mod tests {
     }
 
     #[test]
-    fn normal_hosts_preserve_every_transcribe_accelerator_setting() {
-        for setting in [
-            TranscribeAcceleratorSetting::Auto,
-            TranscribeAcceleratorSetting::Cpu,
-            TranscribeAcceleratorSetting::Gpu,
-        ] {
-            assert_eq!(effective_transcribe_accelerator(setting, false), setting);
-        }
+    fn tinyasr_language_hint_preserves_the_selected_script() {
+        let supported = languages(&["hi", "hi_deva", "ur"]);
         assert_eq!(
-            available_transcribe_accelerators(false),
-            ["auto", "cpu", "gpu"]
+            tinyasr_language_hint("hi-Deva", &supported).as_deref(),
+            Some("hi_deva")
         );
         assert_eq!(
-            select_transcribe_backend_for_host(TranscribeAcceleratorSetting::Auto, false),
-            Backend::Auto
+            tinyasr_language_hint("ur", &supported).as_deref(),
+            Some("ur")
         );
+        assert_eq!(tinyasr_language_hint("ja", &supported), None);
+        assert_eq!(tinyasr_language_hint("auto", &supported), None);
+    }
+    #[test]
+    fn tinyasr_final_text_keeps_negation_repeats_and_other_language_words_in_raw() {
+        let raw = "No, I don't want it. Um, I love Karachi. السلام علیکم";
+        let setup = RunSetup {
+            run_options: RunOptions {
+                language: Some("en".into()),
+                ..Default::default()
+            },
+            language: LanguageDecision {
+                language: Some("en".into()),
+                source: LanguageSource::Selected,
+            },
+        };
+        let outcome = RunOutcome {
+            setup,
+            text: raw.to_owned(),
+            model_detected_language: Some("en".into()),
+        };
+        assert_eq!(finish_text(outcome), raw);
+    }
+    #[test]
+    fn auto_uses_only_resolved_configured_languages_and_first_script_variant() {
+        let preferences = languages(&[
+            "ur",
+            "xx",
+            "hi-Deva",
+            "hi",
+            "en",
+            "ku-Kurmanji",
+            "ku-Sorani",
+        ]);
+        let resolve = |code: &str| match code {
+            "ur" | "hi-Deva" | "hi" | "ku-Kurmanji" | "ku-Sorani" => Some(code.to_string()),
+            _ => None, // unsupported or not installed
+        };
         assert_eq!(
-            select_transcribe_backend_for_host(TranscribeAcceleratorSetting::Cpu, false),
-            Backend::Cpu
-        );
-        assert_eq!(
-            select_transcribe_backend_for_host(TranscribeAcceleratorSetting::Gpu, false),
-            Backend::Auto
+            auto_candidates(&preferences, resolve),
+            languages(&["ur", "hi-Deva", "ku-Kurmanji", "ku-Sorani"])
         );
     }
 
     #[test]
-    fn emulated_x64_on_arm64_forces_every_transcribe_setting_to_cpu() {
-        for setting in [
-            TranscribeAcceleratorSetting::Auto,
-            TranscribeAcceleratorSetting::Cpu,
-            TranscribeAcceleratorSetting::Gpu,
-        ] {
-            assert_eq!(
-                effective_transcribe_accelerator(setting, true),
-                TranscribeAcceleratorSetting::Cpu
-            );
-            assert_eq!(
-                select_transcribe_backend_for_host(setting, true),
-                Backend::Cpu
-            );
-        }
-        assert_eq!(available_transcribe_accelerators(true), ["cpu"]);
-    }
-
-    #[test]
-    fn optional_text_transform_falls_back_to_raw_text_after_panic() {
-        let raw = "原始轉錄。".to_string();
-        let result = fail_open_text_transform(raw.clone(), |_| {
-            panic!("simulated optional cleanup failure")
-        });
-
-        assert_eq!(result, raw);
-    }
-
-    #[test]
-    fn non_chinese_output_is_never_converted() {
+    fn actual_run_setup_never_translates_despite_legacy_saved_setting() {
+        let info: LoadedInfo = serde_json::from_value(serde_json::json!({
+            "arch": "tinyasr", "variant": "hi-mr-ur", "backend": "CPU", "device": "TinyASR CPU",
+            "on_gpu": false, "capabilities": {
+                "supports_streaming": true, "supports_translate": false,
+                "supports_language_detect": false, "languages": ["hi", "hi_Deva", "ur"]
+            }, "supports_initial_prompt": false,
+            "supports_long_form": true, "supports_vocabulary": true,
+        }))
+        .unwrap();
         let settings = AppSettings {
-            chinese_script: ChineseScript::TraditionalTw,
+            translate_to_english: true,
             ..Default::default()
         };
-        for evidence in [
-            OutputLanguageEvidence::ModelDetected("ja".to_string()),
-            OutputLanguageEvidence::UserSelected("en".to_string()),
-            OutputLanguageEvidence::TranslatedToEnglish,
-        ] {
-            let result = post_process_transcription_text(
-                "学校に行きます".to_string(),
-                &settings,
-                false,
-                &evidence,
-                &languages(&["zh", "ja", "en"]),
-            );
-
-            assert_eq!(result, "学校に行きます", "{evidence:?}");
-        }
-    }
-
-    #[test]
-    fn auto_detected_chinese_text_is_converted() {
-        let settings = AppSettings {
-            chinese_script: ChineseScript::Simplified,
-            filler_word_removal_enabled: false,
-            ..Default::default()
+        let language = LanguageDecision {
+            language: Some("hi-Deva".into()),
+            source: LanguageSource::Selected,
         };
-        let result = post_process_transcription_text(
-            "我們今天下午一起去學校圖書館看書，然後再去吃晚飯。".to_string(),
-            &settings,
-            false,
-            &OutputLanguageEvidence::Unknown,
-            &languages(&["zh", "en", "ja"]),
-        );
-
-        assert_eq!(result, "我们今天下午一起去学校图书馆看书，然后再去吃晚饭。");
-    }
-
-    #[test]
-    fn portuguese_transcription_does_not_use_english_ui_filler_words() {
-        let settings = AppSettings {
-            app_language: "en".to_string(),
-            selected_language: "pt-BR".to_string(),
-            ..Default::default()
-        };
-        let supported = languages(&["en", "pt"]);
-        let evidence =
-            resolve_output_language_evidence(&settings, Some("pt"), false, &supported, false);
-
-        let result = post_process_transcription_text(
-            "eu vi um carro".to_string(),
-            &settings,
-            false,
-            &evidence,
-            &supported,
-        );
-
+        let setup = run_setup(&info, &settings, language);
+        assert_eq!(setup.run_options.language.as_deref(), Some("hi_Deva"));
+        assert_eq!(setup.run_options.task, Task::Transcribe);
+        assert!(setup.run_options.target_language.is_none());
         assert_eq!(
-            evidence,
-            OutputLanguageEvidence::UserSelected("pt".to_string())
+            setup.spoken_language(None).language.as_deref(),
+            Some("hi-Deva")
         );
-        assert_eq!(result, "eu vi um carro");
     }
-
     #[test]
-    fn norwegian_alias_is_recorded_as_user_selected_evidence() {
-        let settings = AppSettings {
-            selected_language: "no".to_string(),
-            ..Default::default()
-        };
-
-        let evidence = resolve_output_language_evidence(
-            &settings,
-            Some("nb"),
-            false,
-            &languages(&["nb"]),
-            false,
-        );
-
+    fn lid_retries_after_a_silent_opening_but_limits_the_scan_to_thirty_seconds() {
+        let mut pcm = vec![0.0; 45 * 16_000];
+        pcm[8 * 16_000] = 0.1;
+        let spans: Vec<_> = lid_windows(&pcm, 5 * 16_000).collect();
+        assert_eq!(spans.len(), 6);
+        assert!(spans[0].iter().all(|sample| *sample == 0.0));
+        assert!(spans[1].iter().any(|sample| *sample != 0.0));
         assert_eq!(
-            evidence,
-            OutputLanguageEvidence::UserSelected("nb".to_string())
+            spans.iter().map(|span| span.len()).sum::<usize>(),
+            30 * 16_000
         );
-    }
-
-    #[test]
-    fn auto_language_without_detection_skips_gated_filler_removal() {
-        let settings = AppSettings {
-            selected_language: "auto".to_string(),
-            ..Default::default()
-        };
-        let evidence = resolve_output_language_evidence(
-            &settings,
-            None,
-            false,
-            &languages(&["en", "pt"]),
-            false,
-        );
-
-        // Too short for a reliable text detection, so the gated "um" must
-        // survive; the universal "uhm" is removed regardless.
-        let result = post_process_transcription_text(
-            "um uhm ok".to_string(),
-            &settings,
-            false,
-            &evidence,
-            &languages(&["en", "pt"]),
-        );
-
-        assert_eq!(evidence, OutputLanguageEvidence::Unknown);
-        assert_eq!(
-            detect_output_language("um uhm ok", &languages(&["en", "pt"])),
-            None
-        );
-        let filtered =
-            crate::audio_toolkit::remove_filler_words("um uhm ok", &evidence, &None, true);
-        assert_eq!(
-            crate::audio_toolkit::normalize_transcription_output(&filtered),
-            "um ok"
-        );
-        // Deadline/queue fallback is valid, including under concurrent tests.
-        assert!(result == "um ok" || result == "um uhm ok", "{result}");
-    }
-
-    #[test]
-    fn unknown_evidence_with_confident_text_detection_removes_gated_fillers() {
-        let settings = AppSettings {
-            selected_language: "auto".to_string(),
-            ..Default::default()
-        };
-
-        let result = post_process_transcription_text(
-            "um so the weather forecast said it would probably rain throughout the whole weekend"
-                .to_string(),
-            &settings,
-            false,
-            &OutputLanguageEvidence::Unknown,
-            &languages(&["en", "pt", "es", "de"]),
-        );
-
-        assert_eq!(detect_output_language(
-            "um so the weather forecast said it would probably rain throughout the whole weekend",
-            &languages(&["en", "pt", "es", "de"]),
-        ).as_deref(), Some("en"));
-        assert!(result == "So the weather forecast said it would probably rain throughout the whole weekend"
-            || result == "um so the weather forecast said it would probably rain throughout the whole weekend", "{result}");
-    }
-
-    #[test]
-    fn unknown_evidence_with_portuguese_text_preserves_um() {
-        let settings = AppSettings {
-            selected_language: "auto".to_string(),
-            ..Default::default()
-        };
-
-        let result = post_process_transcription_text(
-            "eu vi um carro na rua ontem de manhã quando fui ao mercado".to_string(),
-            &settings,
-            false,
-            &OutputLanguageEvidence::Unknown,
-            &languages(&["en", "pt", "es", "de"]),
-        );
-
-        assert_eq!(
-            result,
-            "eu vi um carro na rua ontem de manhã quando fui ao mercado"
-        );
-    }
-
-    #[test]
-    fn model_detected_language_upgrades_unknown_evidence_only() {
-        assert_eq!(
-            with_model_detected_language(OutputLanguageEvidence::Unknown, Some("en".to_string())),
-            OutputLanguageEvidence::ModelDetected("en".to_string())
-        );
-        assert_eq!(
-            with_model_detected_language(OutputLanguageEvidence::Unknown, Some("auto".to_string())),
-            OutputLanguageEvidence::Unknown
-        );
-        assert_eq!(
-            with_model_detected_language(OutputLanguageEvidence::Unknown, None),
-            OutputLanguageEvidence::Unknown
-        );
-        assert_eq!(
-            with_model_detected_language(
-                OutputLanguageEvidence::UserSelected("pt".to_string()),
-                Some("en".to_string())
-            ),
-            OutputLanguageEvidence::UserSelected("pt".to_string())
-        );
-    }
-
-    #[test]
-    fn auto_language_uses_single_language_model_as_evidence() {
-        let settings = AppSettings {
-            selected_language: "auto".to_string(),
-            ..Default::default()
-        };
-
-        let evidence =
-            resolve_output_language_evidence(&settings, None, false, &languages(&["en"]), false);
-
-        assert_eq!(
-            evidence,
-            OutputLanguageEvidence::ModelConstrained("en".to_string())
-        );
-    }
-
-    #[test]
-    fn unsupported_explicit_language_uses_model_fallback_as_evidence() {
-        let settings = AppSettings {
-            selected_language: "pt".to_string(),
-            ..Default::default()
-        };
-
-        let evidence = resolve_output_language_evidence(
-            &settings,
-            Some("en"),
-            false,
-            &languages(&["en", "de"]),
-            false,
-        );
-
-        assert_eq!(
-            evidence,
-            OutputLanguageEvidence::ModelConstrained("en".to_string())
-        );
-    }
-
-    #[test]
-    fn ignored_user_language_is_not_output_evidence() {
-        let settings = AppSettings {
-            // Parakeet V3 ignores language hints and auto-detects even when a
-            // selection from the previously active model remains persisted.
-            selected_language: "en".to_string(),
-            ..Default::default()
-        };
-        let supported = languages(&["en", "de", "pt"]);
-
-        let evidence = resolve_output_language_evidence(&settings, None, false, &supported, false);
-        assert_eq!(evidence, OutputLanguageEvidence::Unknown);
-
-        let result = post_process_transcription_text(
-            "eu vi um carro".to_string(),
-            &settings,
-            false,
-            &evidence,
-            &supported,
-        );
-        assert_eq!(result, "eu vi um carro");
-    }
-
-    #[test]
-    fn unapplied_transcribe_cpp_language_is_not_output_evidence() {
-        let settings = AppSettings {
-            selected_language: "en".to_string(),
-            ..Default::default()
-        };
-        let supported = languages(&[]);
-        let plan = transcribe_cpp_run_plan(false, "en", &supported, false);
-
-        assert_eq!(plan.language, None);
-        assert_eq!(
-            resolve_output_language_evidence(
-                &settings,
-                plan.language.as_deref(),
-                false,
-                &supported,
-                false,
-            ),
-            OutputLanguageEvidence::Unknown
-        );
-    }
-
-    #[test]
-    fn translated_output_is_treated_as_english() {
-        let settings = AppSettings {
-            selected_language: "pt".to_string(),
-            ..Default::default()
-        };
-
-        let evidence = resolve_output_language_evidence(
-            &settings,
-            Some("pt"),
-            false,
-            &languages(&["en", "pt"]),
-            true,
-        );
-
-        assert_eq!(evidence, OutputLanguageEvidence::TranslatedToEnglish);
-    }
-
-    #[test]
-    fn transcribe_cpp_run_plan_skips_english_translation() {
-        let plan = transcribe_cpp_run_plan(true, "en", &languages(&["en", "es"]), true);
-
-        assert!(matches!(plan.task, Task::Transcribe));
-        assert_eq!(plan.language.as_deref(), Some("en"));
-        assert_eq!(plan.target_language, None);
-    }
-
-    #[test]
-    fn transcribe_cpp_run_plan_translates_supported_non_english() {
-        let plan = transcribe_cpp_run_plan(true, "es", &languages(&["en", "es"]), true);
-
-        assert!(matches!(plan.task, Task::Translate));
-        assert_eq!(plan.language.as_deref(), Some("es"));
-        assert_eq!(plan.target_language.as_deref(), Some("en"));
-    }
-
-    #[test]
-    fn transcribe_cpp_run_plan_requires_model_translation_support() {
-        let plan = transcribe_cpp_run_plan(true, "es", &languages(&["en", "es"]), false);
-
-        assert!(matches!(plan.task, Task::Transcribe));
-        assert_eq!(plan.language.as_deref(), Some("es"));
-        assert_eq!(plan.target_language, None);
-    }
-
-    #[test]
-    fn fuzzy_correction_is_skipped_exactly_when_vocabulary_was_sent() {
-        let settings = AppSettings {
-            selected_language: "en".to_string(),
-            custom_words: vec!["Omilia".to_string()],
-            filler_word_removal_enabled: false,
-            ..Default::default()
-        };
-        let evidence = OutputLanguageEvidence::UserSelected("en".to_string());
-        let supported = languages(&["en"]);
-
-        // The model was already prompted with the term: leave its output alone.
-        let prompted = post_process_transcription_text(
-            "i use omilia every day".to_string(),
-            &settings,
-            true,
-            &evidence,
-            &supported,
-        );
-        assert_eq!(prompted, "i use omilia every day");
-
-        // No vocabulary sent: the fuzzy post-correction fixes the casing.
-        let corrected = post_process_transcription_text(
-            "i use omilia every day".to_string(),
-            &settings,
-            false,
-            &evidence,
-            &supported,
-        );
-        assert_eq!(corrected, "i use Omilia every day");
-    }
-
-    #[test]
-    fn final_cleanup_routes_english_backtrack_without_changing_model_selection() {
-        let settings = AppSettings::default();
-        let started = Instant::now();
-        loop {
-            let result = post_process_transcription_text(
-                "Monday, no actually Tuesday".into(),
-                &settings,
-                false,
-                &OutputLanguageEvidence::ModelDetected("en".into()),
-                &languages(&["en"]),
-            );
-            if result == "Tuesday" {
-                break;
-            }
-            assert_eq!(result, "Monday, no actually Tuesday");
-            assert!(
-                started.elapsed() < Duration::from_secs(2),
-                "cleanup worker did not become ready"
-            );
-            thread::sleep(Duration::from_millis(1));
-        }
+        assert_eq!(lid_windows(&pcm[..7999], 1).count(), 0);
     }
 }

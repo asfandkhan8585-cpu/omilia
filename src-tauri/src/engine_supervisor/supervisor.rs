@@ -1,4 +1,4 @@
-//! Parent side: [`EngineSupervisor`], the single owner of the transcribe.cpp
+//! Parent side: [`EngineSupervisor`], the single owner of the TinyASR
 //! worker process.
 //!
 //! One owner thread works through a command queue and holds the only worker
@@ -17,6 +17,7 @@
 use super::protocol::{
     encode_message, read_message, DeviceInfo, DeviceSelector, LoadedInfo, Request, Response,
 };
+use super::protocol::{Backend, RunOptions, StreamOptions, StreamText, StreamUpdate, Transcript};
 use super::worker::LOG_LINE_PREFIX;
 use super::{CPU_ONLY_FLAG, LOG_LEVEL_ENV, WORKER_FLAG};
 use log::{debug, error, info, warn, Level};
@@ -30,7 +31,6 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant};
-use transcribe_cpp::{Backend, RunOptions, StreamOptions, StreamText, StreamUpdate, Transcript};
 
 /// Spawn, backend init and device listing. Listing first opens the GPU,
 /// which on macOS compiles ggml's Metal library when the system shader cache
@@ -110,6 +110,7 @@ fn ms_to_samples(ms: i64) -> usize {
 #[derive(Debug, Clone)]
 pub struct LoadSpec {
     pub path: PathBuf,
+    pub vad_path: PathBuf,
     pub backend: Backend,
     pub device: DeviceSelector,
 }
@@ -128,6 +129,7 @@ impl LoadSpec {
     fn cpu(&self) -> Self {
         Self {
             path: self.path.clone(),
+            vad_path: self.vad_path.clone(),
             backend: Backend::Cpu,
             device: DeviceSelector::Auto,
         }
@@ -138,7 +140,7 @@ impl LoadSpec {
 pub enum EngineError {
     /// [`EngineSupervisor::cancel`] stopped the work.
     Cancelled,
-    /// No model, a transcribe.cpp error, or a worker failure that could not
+    /// No model, a TinyASR error, or a worker failure that could not
     /// be recovered.
     Failed(String),
 }
@@ -280,7 +282,7 @@ impl Shared {
             let identity = |d: &DeviceInfo| (d.key.clone(), d.index);
             if !old.iter().map(identity).eq(new.iter().map(identity)) {
                 info!(
-                    "transcribe-cpp compute devices changed: [{}]",
+                    "TinyASR compute devices changed: [{}]",
                     new.iter()
                         .map(|d| format!("{} ({})", d.name, d.kind))
                         .collect::<Vec<_>>()
@@ -324,7 +326,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Owns the one transcribe.cpp worker slot. Cheap to clone.
+/// Owns the one TinyASR worker slot. Cheap to clone.
 #[derive(Clone)]
 pub struct EngineSupervisor {
     commands: mpsc::Sender<Command>,
@@ -386,15 +388,6 @@ impl EngineSupervisor {
             }
         }
         Unloading(Some(exited))
-    }
-
-    /// An explicit transcribe.cpp accelerator or GPU device change: forget
-    /// the GPU failure, if any, so the next load may use (and list) the GPU
-    /// again. A new failure sets the flag again.
-    pub fn retry_gpu(&self, reason: &str) {
-        if self.shared.gpu_unavailable.swap(false, Ordering::AcqRel) {
-            info!("Transcription GPU no longer marked unavailable: {}", reason);
-        }
     }
 
     /// The loaded model. A snapshot; never waits on the queue.
@@ -578,7 +571,7 @@ fn not_loaded() -> EngineError {
 enum Failure {
     /// The worker process could not be started.
     Spawn(io::Error),
-    /// transcribe.cpp returned an error; the worker is fine.
+    /// TinyASR returned an error; the worker is fine.
     Remote(String),
     /// The worker exited or crashed. Carries exit status and its last
     /// native output.
@@ -1223,6 +1216,7 @@ impl Worker {
     fn load(&mut self, spec: &LoadSpec) -> Result<LoadedInfo, Failure> {
         let request = Request::Load {
             path: spec.path.clone(),
+            vad_path: spec.vad_path.clone(),
             backend: spec.backend,
             device: spec.device.clone(),
         };
@@ -1384,7 +1378,7 @@ fn record_launched_exe() {
 }
 
 /// The executable a worker runs: always this very binary, so the two agree
-/// on the protocol and on transcribe.cpp's backend libraries. Upgrading or
+/// on the protocol and on TinyASR's backend libraries. Upgrading or
 /// moving Omilia while it runs replaces or removes the file it started from,
 /// and a worker started from there would be the new version (macOS), or this
 /// binary loading the new version's backend libraries (Linux). Only a
@@ -1536,10 +1530,18 @@ mod tests {
         crate::audio_toolkit::read_wav_samples(env_path("OMILIA_TEST_WAV")).expect("read wav")
     }
 
+    fn fixture_run() -> RunOptions {
+        RunOptions {
+            language: Some(std::env::var("OMILIA_TEST_LANGUAGE").unwrap_or_else(|_| "en".into())),
+            ..Default::default()
+        }
+    }
+
     fn spec() -> LoadSpec {
         LoadSpec {
             path: env_path("OMILIA_TEST_MODEL"),
-            backend: Backend::Auto,
+            vad_path: env_path("OMILIA_TEST_VAD"),
+            backend: Backend::Cpu,
             device: DeviceSelector::Auto,
         }
     }
@@ -1580,8 +1582,7 @@ mod tests {
         engine: &EngineSupervisor,
         pcm: &[f32],
     ) -> Result<Option<Finalized>, EngineError> {
-        let stream =
-            engine.start_stream(RunOptions::default(), StreamOptions::default(), |_| {})?;
+        let stream = engine.start_stream(fixture_run(), StreamOptions::default(), |_| {})?;
         feed_paced(&stream, pcm);
         stream.finalize(false)
     }
@@ -1615,7 +1616,7 @@ mod tests {
     #[ignore]
     fn one_worker_at_a_time() {
         set_fault(None, false);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(false);
         for _ in 0..3 {
             engine.load(spec()).unwrap();
             assert_eq!(worker_count(), 1);
@@ -1634,20 +1635,18 @@ mod tests {
     #[ignore]
     fn cancel_between_runs_stops_the_rest_of_the_mark() {
         set_fault(None, false);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(false);
         engine.load(spec()).unwrap();
         let mark = engine.cancel_mark();
         engine
-            .transcribe_since(mark, test_pcm(), RunOptions::default())
+            .transcribe_since(mark, test_pcm(), fixture_run())
             .unwrap();
         engine.cancel();
         assert!(matches!(
-            engine.transcribe_since(mark, test_pcm(), RunOptions::default()),
+            engine.transcribe_since(mark, test_pcm(), fixture_run()),
             Err(EngineError::Cancelled)
         ));
-        engine
-            .transcribe(test_pcm(), RunOptions::default())
-            .unwrap();
+        engine.transcribe(test_pcm(), fixture_run()).unwrap();
     }
 
     /// A worker crash mid-stream loses the stream; the batch fallback then
@@ -1657,11 +1656,11 @@ mod tests {
     fn crash_mid_stream_falls_back_to_batch() {
         let pcm = test_pcm();
         set_fault(Some("abort@feed"), false);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(false);
         engine.load(spec()).unwrap();
         assert!(stream_all(&engine, &pcm).unwrap().is_none());
         let t = Instant::now();
-        let transcript = engine.transcribe(pcm, RunOptions::default()).unwrap();
+        let transcript = engine.transcribe(pcm, fixture_run()).unwrap();
         println!(
             "batch fallback after crash {:?} on '{}': {}",
             t.elapsed(),
@@ -1680,13 +1679,13 @@ mod tests {
     fn hung_finalize_is_killed_and_recovers() {
         let pcm = test_pcm();
         set_fault(Some("hang@finalize"), false);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(false);
         engine.load(spec()).unwrap();
         let t = Instant::now();
         assert!(stream_all(&engine, &pcm).unwrap().is_none());
         println!("stream + hung finalize gave up after {:?}", t.elapsed());
         let t = Instant::now();
-        let transcript = engine.transcribe(pcm, RunOptions::default()).unwrap();
+        let transcript = engine.transcribe(pcm, fixture_run()).unwrap();
         println!(
             "batch fallback after hang {:?}: {}",
             t.elapsed(),
@@ -1702,10 +1701,10 @@ mod tests {
     fn cancel_during_finalize_is_cancelled() {
         let pcm = test_pcm();
         set_fault(Some("hang@finalize"), false);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(false);
         engine.load(spec()).unwrap();
         let stream = engine
-            .start_stream(RunOptions::default(), StreamOptions::default(), |_| {})
+            .start_stream(fixture_run(), StreamOptions::default(), |_| {})
             .unwrap();
         feed_paced(&stream, &pcm);
         let finalize = thread::spawn(move || stream.finalize(false));
@@ -1717,7 +1716,7 @@ mod tests {
         assert!(matches!(result, Err(EngineError::Cancelled)));
         assert!(t.elapsed() < Duration::from_secs(2));
         assert!(!engine.shared.gpu_unavailable());
-        engine.transcribe(pcm, RunOptions::default()).unwrap();
+        engine.transcribe(pcm, fixture_run()).unwrap();
         set_fault(None, false);
     }
 
@@ -1729,10 +1728,10 @@ mod tests {
     fn cancel_during_hung_feed_is_cancelled() {
         let pcm = test_pcm();
         set_fault(Some("hang@feed"), false);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(false);
         engine.load(spec()).unwrap();
         let stream = engine
-            .start_stream(RunOptions::default(), StreamOptions::default(), |_| {})
+            .start_stream(fixture_run(), StreamOptions::default(), |_| {})
             .unwrap();
         feed_paced(&stream, &pcm);
         wait_in_flight(&engine, "stream feed");
@@ -1743,7 +1742,7 @@ mod tests {
         assert!(matches!(result, Err(EngineError::Cancelled)));
         assert!(t.elapsed() < Duration::from_secs(2));
         assert!(!engine.shared.gpu_unavailable());
-        engine.transcribe(pcm, RunOptions::default()).unwrap();
+        engine.transcribe(pcm, fixture_run()).unwrap();
         set_fault(None, false);
     }
 
@@ -1754,11 +1753,11 @@ mod tests {
     #[ignore]
     fn unload_reads_unloaded_at_once() {
         set_fault(None, false);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(false);
         engine.load(spec()).unwrap();
         let run = {
             let engine = engine.clone();
-            thread::spawn(move || engine.transcribe(long_pcm(60), RunOptions::default()))
+            thread::spawn(move || engine.transcribe(long_pcm(60), fixture_run()))
         };
         wait_in_flight(&engine, "transcription");
         let unload = {
@@ -1784,11 +1783,11 @@ mod tests {
     #[ignore]
     fn queued_unload_never_affects_a_later_load() {
         set_fault(None, false);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(false);
         engine.load(spec()).unwrap();
         let run = {
             let engine = engine.clone();
-            thread::spawn(move || engine.transcribe(long_pcm(60), RunOptions::default()))
+            thread::spawn(move || engine.transcribe(long_pcm(60), fixture_run()))
         };
         wait_in_flight(&engine, "transcription");
         drop(engine.unload());
@@ -1800,68 +1799,17 @@ mod tests {
         run.join().unwrap().unwrap();
         assert!(engine.loaded().is_some());
         assert_eq!(worker_count(), 1);
-        engine
-            .transcribe(test_pcm(), RunOptions::default())
-            .unwrap();
+        engine.transcribe(test_pcm(), fixture_run()).unwrap();
     }
 
-    /// A crash that only happens on the GPU: the dictation succeeds on CPU,
-    /// the GPU is marked unavailable, and later loads use CPU.
+    /// TinyASR is CPU-only (a GPU-only fault never fires), and a device
+    /// probe runs beside the model worker rather than stopping it.
     #[test]
     #[ignore]
-    fn gpu_only_crash_recovers_on_cpu() {
-        let pcm = test_pcm();
-        set_fault(Some("abort@run"), true);
-        let engine = EngineSupervisor::new(true);
-        let info = engine.load(spec()).unwrap();
-        assert!(info.on_gpu, "needs a GPU to test GPU-only faults");
-        let transcript = engine
-            .transcribe(pcm.clone(), RunOptions::default())
-            .unwrap();
-        println!("recovered on CPU: {}", transcript.text);
-        assert!(engine.shared.gpu_unavailable());
-        assert!(!engine.loaded().unwrap().on_gpu);
-        let info = engine.load(spec()).unwrap();
-        assert!(
-            !info.on_gpu,
-            "loads stay on CPU while the GPU is marked unavailable"
-        );
-        engine.transcribe(pcm, RunOptions::default()).unwrap();
-        set_fault(None, false);
-    }
-
-    /// A GPU driver that crashes while its backend registers, before the
-    /// hello: only a CPU-only worker survives it, so that is where the model
-    /// loads. The GPU is marked unavailable, later loads stay CPU-only and devices
-    /// aren't probed, until "try the GPU again" (a settings change).
-    #[test]
-    #[ignore]
-    fn gpu_backend_init_crash_uses_cpu_only_worker() {
+    fn cpu_worker_ignores_gpu_only_fault_and_probe_leaves_it_running() {
         let pcm = test_pcm();
         set_fault(Some("abort@init"), true);
-        let engine = EngineSupervisor::new(true);
-        let info = engine.load(spec()).unwrap();
-        assert!(!info.on_gpu, "loaded on '{}'", info.backend);
-        assert!(engine.shared.gpu_unavailable());
-        assert!(engine.devices().is_none());
-        engine.transcribe(pcm, RunOptions::default()).unwrap();
-        // The fault still fires in any worker with GPU backends.
-        assert!(!engine.load(spec()).unwrap().on_gpu);
-        set_fault(None, false);
-        engine.retry_gpu("test");
-        assert!(engine.load(spec()).unwrap().on_gpu);
-        assert!(engine.devices().is_some());
-    }
-
-    /// With the CPU accelerator, the model worker is CPU-only (a GPU-only
-    /// init fault never fires), and a device probe runs beside it rather
-    /// than stopping it.
-    #[test]
-    #[ignore]
-    fn cpu_setting_uses_cpu_only_worker_and_probe_leaves_it_running() {
-        let pcm = test_pcm();
-        set_fault(Some("abort@init"), true);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(false);
         let info = engine
             .load(LoadSpec {
                 backend: Backend::Cpu,
@@ -1874,25 +1822,10 @@ mod tests {
         assert!(engine.devices().is_some());
         assert_eq!(worker_count(), 1);
         assert!(engine.loaded().is_some());
-        engine.transcribe(pcm, RunOptions::default()).unwrap();
+        engine.transcribe(pcm, fixture_run()).unwrap();
     }
 
-    /// A host that must not use the GPU: even an `Auto` load and the device
-    /// probe run CPU-only, so a GPU-only init fault never fires.
-    #[test]
-    #[ignore]
-    fn gpu_disallowed_host_never_registers_a_gpu_backend() {
-        set_fault(Some("abort@init"), true);
-        let engine = EngineSupervisor::new(false);
-        let devices = engine.devices().expect("devices not listed");
-        assert!(devices.iter().all(|d| !d.is_gpu()), "{devices:?}");
-        assert!(!engine.load(spec()).unwrap().on_gpu);
-        assert!(!engine.shared.gpu_unavailable());
-        set_fault(None, false);
-    }
-
-    /// The mask itself: a CPU-only worker registers no GPU device, including
-    /// compiled-in ones such as Metal.
+    /// A TinyASR worker exposes exactly one CPU device.
     #[test]
     #[ignore]
     fn cpu_only_worker_lists_no_gpu() {
@@ -1909,27 +1842,6 @@ mod tests {
         assert!(devices.iter().all(|d| !d.is_gpu()));
     }
 
-    /// An explicit device never falls back to CPU.
-    #[test]
-    #[ignore]
-    fn pinned_device_fails_loudly() {
-        let pcm = test_pcm();
-        set_fault(Some("abort@run"), true);
-        let engine = EngineSupervisor::new(true);
-        let devices = engine.devices().expect("devices not listed");
-        let gpu = devices.iter().find(|d| d.is_gpu()).expect("needs a GPU");
-        let info = engine
-            .load(LoadSpec {
-                device: DeviceSelector::Index(gpu.index.unwrap()),
-                ..spec()
-            })
-            .unwrap();
-        assert!(info.on_gpu);
-        assert!(engine.transcribe(pcm, RunOptions::default()).is_err());
-        assert!(!engine.shared.gpu_unavailable());
-        set_fault(None, false);
-    }
-
     /// Cancel mid-run: the run stops promptly, without a retry, the model
     /// still reads as loaded, and the next run works in a fresh worker.
     #[test]
@@ -1937,12 +1849,12 @@ mod tests {
     fn cancel_stops_a_run() {
         let pcm = long_pcm(60);
         set_fault(None, false);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(false);
         engine.load(spec()).unwrap();
         let run = {
             let engine = engine.clone();
             let pcm = pcm.clone();
-            thread::spawn(move || engine.transcribe(pcm, RunOptions::default()))
+            thread::spawn(move || engine.transcribe(pcm, fixture_run()))
         };
         wait_in_flight(&engine, "transcription");
         let t = Instant::now();
@@ -1954,9 +1866,7 @@ mod tests {
         assert!(engine.loaded().is_some());
         assert!(!engine.shared.gpu_unavailable());
         let t = Instant::now();
-        engine
-            .transcribe(test_pcm(), RunOptions::default())
-            .unwrap();
+        engine.transcribe(test_pcm(), fixture_run()).unwrap();
         println!("next run took {:?}", t.elapsed());
     }
 
@@ -1967,12 +1877,12 @@ mod tests {
     fn cancel_kills_a_hung_run() {
         let pcm = test_pcm();
         set_fault(Some("hang@run"), false);
-        let engine = EngineSupervisor::new(true);
+        let engine = EngineSupervisor::new(false);
         engine.load(spec()).unwrap();
         let run = {
             let engine = engine.clone();
             let pcm = pcm.clone();
-            thread::spawn(move || engine.transcribe(pcm, RunOptions::default()))
+            thread::spawn(move || engine.transcribe(pcm, fixture_run()))
         };
         wait_in_flight(&engine, "transcription");
         // Cancel only once the worker is actually hung, not on its way there.
@@ -1987,7 +1897,7 @@ mod tests {
         assert!(matches!(result, Err(EngineError::Cancelled)));
         assert!(t.elapsed() < Duration::from_secs(2));
         assert!(!engine.shared.gpu_unavailable());
-        engine.transcribe(pcm, RunOptions::default()).unwrap();
+        engine.transcribe(pcm, fixture_run()).unwrap();
         set_fault(None, false);
     }
 
@@ -2010,12 +1920,13 @@ mod tests {
         let spec = spec();
         let load = Request::Load {
             path: spec.path,
+            vad_path: spec.vad_path,
             backend: spec.backend,
             device: spec.device,
         };
         worker.call(&load, None, LOAD_TIMEOUT).unwrap();
         let run = Request::Run {
-            options: RunOptions::default(),
+            options: fixture_run(),
         };
         assert!(worker
             .control

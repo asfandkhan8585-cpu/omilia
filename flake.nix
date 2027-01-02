@@ -43,9 +43,6 @@
         libxtst
         gtk-layer-shell
         openssl
-        vulkan-loader
-        vulkan-headers
-        shaderc
       ];
 
       # GStreamer plugins for WebKitGTK audio/video
@@ -119,12 +116,6 @@
                   "libayatana-appindicator3.so.1" \
                   "${pkgs.libayatana-appindicator}/lib/libayatana-appindicator3.so.1"
 
-              # Disable cbindgen in ferrous-opencc (calls cargo metadata which fails in sandbox)
-              # Upstream removed this call in v0.3.1+
-              substituteInPlace $cargoDepsCopy/ferrous-opencc-0.2.3/build.rs \
-                --replace-fail '.expect("Unable to generate bindings")' '.ok();'
-              substituteInPlace $cargoDepsCopy/ferrous-opencc-0.2.3/build.rs \
-                --replace-fail '.write_to_file("opencc.h");' '// skipped'
             '';
 
             # Bun dependencies: fetched per-package using hashes from .nix/bun.nix.
@@ -146,10 +137,9 @@
               jq
               cmake
               rustPlatform.bindgenHook
-              shaderc
             ];
 
-            # Tests require runtime resources (audio devices, model files, GPU/Vulkan)
+            # Tests require runtime resources (audio devices, model files)
             # not available in the Nix build sandbox
             doCheck = false;
 
@@ -234,7 +224,7 @@
             inherit (commonEnv pkgs)
               GST_PLUGIN_SYSTEM_PATH_1_0;
 
-            LD_LIBRARY_PATH = "${pkgs.lib.makeLibraryPath [ pkgs.libayatana-appindicator pkgs.vulkan-loader ]}";
+            LD_LIBRARY_PATH = "${pkgs.lib.makeLibraryPath [ pkgs.libayatana-appindicator ]}";
 
             # Same as wrapGAppsHook4
             XDG_DATA_DIRS = "${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}:${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}:${pkgs.hicolor-icon-theme}/share";

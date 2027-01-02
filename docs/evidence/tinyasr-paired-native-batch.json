@@ -1,0 +1,360 @@
+{
+  "comparison": "Same-fixture paired native batch benchmark (not full desktop)",
+  "date": "2027-01-02 PKT",
+  "environment": "Shared cloud Linux x86_64, Intel(R) Xeon(R) Platinum 8573C",
+  "old": {
+    "runtime": "transcribe.cpp 0.4.0, native_commit f1dcd15",
+    "source": "https://github.com/handy-computer/transcribe.cpp/releases/tag/v0.4.0",
+    "release_archive": "transcribe-native-0.4.0-linux-x86_64-cpu-vulkan.tar.gz",
+    "archive_sha256": "f229adb9018bb7e33042137f92942022a5d76bfc5e16efd7a11cc9b115e86ea2",
+    "python_wrapper_sha256": "c6dd091848006c7881d46b4066aa687782f49302c4253c0cb45396976cb0abcd",
+    "model": "handy-computer/whisper-tiny-gguf/whisper-tiny-Q8_0.gguf",
+    "model_revision": "6687f30c99641ee265df421e582354adbc8848fc",
+    "model_sha256": "325b9c7997cd1eff81ef709d55766565e71be696130cc3a3d444713798706834",
+    "model_bytes": 45981088,
+    "note": "Official archive SHA-256 verified against release API and GGUF SHA-256 against original Omilia pinned catalog. Staged CPU dynamic modules only, no Vulkan module. Explicit backend=cpu and native session(n_threads=2). Official Python 0.4.0 C binding; no external app-level VAD/cleanup."
+  },
+  "new": {
+    "runtime": "Current vendored TinyASR API 10, revision 82df8aaa266baacd80f54f80459028dd24e55b31",
+    "model_revision": "688bb321efd4609a4ff1378647faba0a6ce4e48e",
+    "audio_models": {
+      "en-ru-uk.tzf": {
+        "sha256": "78ab8bfdf294829dcc804ec9403283bb9ce4e69483ea59812c49ea5934b7ee69",
+        "bytes": 38257705
+      },
+      "hi-mr-ur.tzf": {
+        "sha256": "8b936c34c4aa1857425c016e5e304db87419129d3509835fd539ade5ddd4a133",
+        "bytes": 42916681
+      },
+      "silero_vad.onnx": {
+        "sha256": "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31",
+        "bytes": 2204103
+      }
+    },
+    "note": "Actual candidate tinyasr_engine.rs imported unchanged into minimal Rust harness. Engine::load(ASR, Silero, 2), Engine::transcribe; native internal VAD. No LID, cleanup, worker IPC or Tauri in this comparison."
+  },
+  "method": {
+    "fixtures": "Three repository English synthetic fixtures (5, 30, 60 s) and three Google FLEURS CC-BY-4.0 ur_pk/test fixtures, row IDs 1806/1930/1869; exact PCM16 converted WAVs and references from native adapter benchmark. No user audio.",
+    "timing": "Sequential old-English, new-English, old-Urdu, new-Urdu; two configured inference threads. Each language in separate process. One persistent model per process; three runs per input clip, median per fixture; sum medians is aggregate comparison. Timing from session.run or Engine::transcribe only, excludes model load, WAV decode; includes binding/materialization overhead respective to wrapper.",
+    "accuracy": "Same score.py Unicode NFC casefold, punctuation/whitespace→space, remove Mn/Me marks, tokenize on whitespace; Levenshtein word edits. All 3 runs produced identical outputs within each model/fixture. No general-population claim.",
+    "memory": "Linux old Python wrapper ru_maxrss, new Rust direct adapter /proc/self/status VmHWM, both process high-water KiB; includes differing language-wrapper overhead and transient buffers. Not isolated engine allocation or full app RAM. Load timing differs due wrappers and OS cache; do not call these matched cold loads."
+  },
+  "cases": {
+    "en": {
+      "old": {
+        "native_version": "0.4.0",
+        "native_commit": "f1dcd15",
+        "backend": "CPU",
+        "threads": 2,
+        "load_ms": 279.388791999736,
+        "cases": [
+          {
+            "fixture": "synthetic-05s.wav",
+            "audio_seconds": 5.0,
+            "batch_ms_trials": [
+              680.6124840004486,
+              713.7034739989758,
+              607.0067860000563
+            ],
+            "median_ms": 680.6124840004486,
+            "stable": true,
+            "text_sha256": "7b8297cddd225d18f63c1f94755bab16646dc8fe077ddc72d82032127f4f61b8",
+            "reference_words": 8,
+            "word_errors": 0,
+            "input_sha256": "cc4ad96d4d90abc169311b9f4aad5483ced41f315348127c2b96265d3f774f85"
+          },
+          {
+            "fixture": "synthetic-30s.wav",
+            "audio_seconds": 30.0,
+            "batch_ms_trials": [
+              1387.4372450009105,
+              1491.4252850012417,
+              2025.1445499998226
+            ],
+            "median_ms": 1491.4252850012417,
+            "stable": true,
+            "text_sha256": "c69108b2cfe8aa12d357f3c2325eb59e215ef9ae093b67541eac7b6b1516755d",
+            "reference_words": 61,
+            "word_errors": 1,
+            "input_sha256": "b40c836fa54c8ea9d5f9efb40c90b8f8e5a5a9cf3473adc61bf47ea4d73db9b0"
+          },
+          {
+            "fixture": "synthetic-60s.wav",
+            "audio_seconds": 60.0,
+            "batch_ms_trials": [
+              2968.786788000216,
+              2601.529527999446,
+              2308.9542930010793
+            ],
+            "median_ms": 2601.529527999446,
+            "stable": true,
+            "text_sha256": "b923a7be393d7081869900ed8f02654758705fb0b3d5511df79a7f3f7b00bfcf",
+            "reference_words": 121,
+            "word_errors": 0,
+            "input_sha256": "137243a1a6c1801172de7d8455024ae36c2996d1ff54ef30d1cdc8cd75d50393"
+          }
+        ],
+        "peak_rss_kib": 145684,
+        "word_errors": 1,
+        "reference_words": 190,
+        "fixture_wer": 0.005263157894736842,
+        "sum_median_ms": 4773.5672970011365,
+        "peak_rss_mib": 142.26953125
+      },
+      "new": {
+        "api": 10,
+        "backend": "CPU",
+        "cases": [
+          {
+            "audio_seconds": 5.0,
+            "batch_ms_trials": [
+              222.367992,
+              233.756436,
+              251.341099
+            ],
+            "fixture": "synthetic-05s.wav",
+            "median_ms": 233.756436,
+            "stable": true,
+            "text_sha256": "7b8297cddd225d18f63c1f94755bab16646dc8fe077ddc72d82032127f4f61b8",
+            "reference_words": 8,
+            "word_errors": 0,
+            "input_sha256": "cc4ad96d4d90abc169311b9f4aad5483ced41f315348127c2b96265d3f774f85"
+          },
+          {
+            "audio_seconds": 30.0,
+            "batch_ms_trials": [
+              702.6601820000001,
+              719.6892969999999,
+              827.00615
+            ],
+            "fixture": "synthetic-30s.wav",
+            "median_ms": 719.6892969999999,
+            "stable": true,
+            "text_sha256": "5e17c1b88b2ebe962ecd6b2d133366a86d68cf8db0672fc114ea2723666d49d4",
+            "reference_words": 61,
+            "word_errors": 0,
+            "input_sha256": "b40c836fa54c8ea9d5f9efb40c90b8f8e5a5a9cf3473adc61bf47ea4d73db9b0"
+          },
+          {
+            "audio_seconds": 60.0,
+            "batch_ms_trials": [
+              1684.473795,
+              1756.334045,
+              1426.272044
+            ],
+            "fixture": "synthetic-60s.wav",
+            "median_ms": 1684.473795,
+            "stable": true,
+            "text_sha256": "3f901318c9e02c80c1838a8b3c63e20259acbb23ca1864dd392b3f24aa647011",
+            "reference_words": 121,
+            "word_errors": 1,
+            "input_sha256": "137243a1a6c1801172de7d8455024ae36c2996d1ff54ef30d1cdc8cd75d50393"
+          }
+        ],
+        "load_ms": 374.498587,
+        "peak_rss_kib": 83100,
+        "threads": 2,
+        "word_errors": 1,
+        "reference_words": 190,
+        "fixture_wer": 0.005263157894736842,
+        "sum_median_ms": 2637.919528,
+        "peak_rss_mib": 81.15234375
+      }
+    },
+    "ur": {
+      "old": {
+        "native_version": "0.4.0",
+        "native_commit": "f1dcd15",
+        "backend": "CPU",
+        "threads": 2,
+        "load_ms": 106.59280399886484,
+        "cases": [
+          {
+            "fixture": "fleurs-ur-pk-test-0-pcm16.wav",
+            "audio_seconds": 12.24,
+            "batch_ms_trials": [
+              1359.2386780001107,
+              1283.8644300009037,
+              1115.4660569991393
+            ],
+            "median_ms": 1283.8644300009037,
+            "stable": true,
+            "text_sha256": "2c609ca1f0b5aad7fdb9cc6bb158d5ba5b2e78184946647544953afc1240a4f3",
+            "reference_words": 44,
+            "word_errors": 30,
+            "input_sha256": "4d4cda8f39570c563ab3901d7953e0981e9996a57741bc9534dae41d7f425bf4"
+          },
+          {
+            "fixture": "fleurs-ur-pk-test-1-pcm16.wav",
+            "audio_seconds": 6.24,
+            "batch_ms_trials": [
+              823.8685069991334,
+              751.0333029986214,
+              751.440634001483
+            ],
+            "median_ms": 751.440634001483,
+            "stable": true,
+            "text_sha256": "43f1f4875a1178be1f3920ce5564adad330fb1202d42a961edd48a9b634458a2",
+            "reference_words": 20,
+            "word_errors": 13,
+            "input_sha256": "c499e06e26b8cbf37386b88bba26f37045439a775e964bdad8634376435a056e"
+          },
+          {
+            "fixture": "fleurs-ur-pk-test-2-pcm16.wav",
+            "audio_seconds": 12.12,
+            "batch_ms_trials": [
+              1007.0037660007074,
+              1210.9370460002538,
+              1359.8314380014926
+            ],
+            "median_ms": 1210.9370460002538,
+            "stable": true,
+            "text_sha256": "521a89b4bffe193dd777f6bcd938852cccae69c40a820e7c65f3460d2d894cec",
+            "reference_words": 49,
+            "word_errors": 24,
+            "input_sha256": "e1938d93e52e9315292daf9ea6465e9f529a5a26638f45f1d2df945b4596fce7"
+          }
+        ],
+        "peak_rss_kib": 131668,
+        "word_errors": 67,
+        "reference_words": 113,
+        "fixture_wer": 0.5929203539823009,
+        "sum_median_ms": 3246.2421100026404,
+        "peak_rss_mib": 128.58203125
+      },
+      "new": {
+        "api": 10,
+        "backend": "CPU",
+        "cases": [
+          {
+            "audio_seconds": 12.24,
+            "batch_ms_trials": [
+              492.168568,
+              1165.358567,
+              537.907244
+            ],
+            "fixture": "fleurs-ur-pk-test-0-pcm16.wav",
+            "median_ms": 537.907244,
+            "stable": true,
+            "text_sha256": "2d0332527a9c8b4eed7f5667c8bf1a5ed688f7298ee15073224432a901651cf8",
+            "reference_words": 44,
+            "word_errors": 6,
+            "input_sha256": "4d4cda8f39570c563ab3901d7953e0981e9996a57741bc9534dae41d7f425bf4"
+          },
+          {
+            "audio_seconds": 6.24,
+            "batch_ms_trials": [
+              252.636646,
+              242.221517,
+              249.121131
+            ],
+            "fixture": "fleurs-ur-pk-test-1-pcm16.wav",
+            "median_ms": 249.121131,
+            "stable": true,
+            "text_sha256": "5844f81fbc1f23aa9f04642c8980625b2bbb067b735f1922fedb6bf3b94a9610",
+            "reference_words": 20,
+            "word_errors": 2,
+            "input_sha256": "c499e06e26b8cbf37386b88bba26f37045439a775e964bdad8634376435a056e"
+          },
+          {
+            "audio_seconds": 12.12,
+            "batch_ms_trials": [
+              497.38730599999997,
+              445.932229,
+              451.736357
+            ],
+            "fixture": "fleurs-ur-pk-test-2-pcm16.wav",
+            "median_ms": 451.736357,
+            "stable": true,
+            "text_sha256": "b0caec0d56c67207d0101e96d090b8c0c09045867569fbc002172752f8ed2875",
+            "reference_words": 49,
+            "word_errors": 9,
+            "input_sha256": "e1938d93e52e9315292daf9ea6465e9f529a5a26638f45f1d2df945b4596fce7"
+          }
+        ],
+        "load_ms": 470.72871,
+        "peak_rss_kib": 98696,
+        "threads": 2,
+        "word_errors": 17,
+        "reference_words": 113,
+        "fixture_wer": 0.1504424778761062,
+        "sum_median_ms": 1238.764732,
+        "peak_rss_mib": 96.3828125
+      }
+    }
+  },
+  "model_asset_downloads": {
+    "revision": "688bb321efd4609a4ff1378647faba0a6ce4e48e",
+    "models": [
+      {
+        "model": "models/en-ru-uk.tzf.gz",
+        "compressed_bytes": 33400935,
+        "compressed_sha256": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53",
+        "unpacked_sha256": "78ab8bfdf294829dcc804ec9403283bb9ce4e69483ea59812c49ea5934b7ee69",
+        "unpacked_bytes": 38257705
+      },
+      {
+        "model": "models/hi-mr-ur.tzf.gz",
+        "compressed_bytes": 31845582,
+        "compressed_sha256": "e3e961db0dfb0fc7508b70015280a1e7aae97d5a458840ca08b7d475e59a94ed",
+        "unpacked_sha256": "8b936c34c4aa1857425c016e5e304db87419129d3509835fd539ade5ddd4a133",
+        "unpacked_bytes": 42916681
+      },
+      {
+        "model": "models/silero_vad.onnx.gz",
+        "compressed_bytes": 1936861,
+        "compressed_sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
+        "unpacked_sha256": "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31",
+        "unpacked_bytes": 2204103
+      },
+      {
+        "model": "models/tinylid.bin.gz",
+        "compressed_bytes": 3877996,
+        "compressed_sha256": "40237963d6012b31ac8a62a3efe887f0a1a1a07ed6dd99bf0b3e48b739029876",
+        "unpacked_sha256": "fd4535843d26625a3267b5ca269e145007c62188da718672930bb409653e64bc",
+        "unpacked_bytes": 4443098
+      }
+    ]
+  },
+  "fixture_sources": {
+    "english": {
+      "source": "existing repository tests/fixtures/synthetic-05s.wav, synthetic-30s.wav, synthetic-60s.wav",
+      "reference_file": "docs/evidence/m1-batch-baseline.json"
+    },
+    "urdu": {
+      "dataset": "google/fleurs, CC-BY-4.0",
+      "dataset_revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+      "config": "ur_pk",
+      "split": "test",
+      "paper": "https://arxiv.org/abs/2205.12446",
+      "card": "https://huggingface.co/datasets/google/fleurs",
+      "rows": [
+        {
+          "row": 0,
+          "id": 1806,
+          "original_sha256": "5e5bd3f594a86ab334f10c4878e748227c9ba344f058de8efce69eac7d7a0d20"
+        },
+        {
+          "row": 1,
+          "id": 1930,
+          "original_sha256": "2a75e3b8c92153f3eafde4febbe4ed69ce1a36ae1ecfc7ceabfee708c1151b31"
+        },
+        {
+          "row": 2,
+          "id": 1869,
+          "original_sha256": "7b22664a00563017d8db4b98117cfcf90e8c9a0cfb3164788ef3821f9796b138"
+        }
+      ]
+    }
+  },
+  "reproduce": "bash docs/evidence/bench-native-pair.sh /path/to/prepared-benchmark-assets",
+  "licenses": {
+    "old_runtime": "MIT, copyright 2026 transcribe.cpp authors; official archive retains licenses/LICENSE, ggml/LICENSE, src/third_party/miniz/LICENSE, src/third_party/silero_vad/LICENSE.",
+    "old_runtime_source": "https://github.com/handy-computer/transcribe.cpp/tree/v0.4.0",
+    "old_whisper_model": "Apache-2.0 per pre-migration catalog and model card https://huggingface.co/handy-computer/whisper-tiny-gguf",
+    "tinyasr": "Apache-2.0, pinned vendored runtime and https://huggingface.co/TelegramMessenger/TinyASR",
+    "shared_vad": "Silero VAD MIT https://github.com/snakers4/silero-vad",
+    "fleurs": "Google FLEURS CC BY 4.0 https://huggingface.co/datasets/google/fleurs; Conneau et al., FLEURS, 2022 https://arxiv.org/abs/2205.12446",
+    "distribution": "The patch contains metadata/results and a reproduction utility only. No native binaries, model weights, external audio or copied transcripts."
+  }
+}

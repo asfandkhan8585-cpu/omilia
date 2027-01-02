@@ -129,11 +129,7 @@ function main() {
     throw new Error(`Not a binary file: ${binary}`);
   // Do not modify this marker or touch the user's regular application profile.
   const marker = resolve(dirname(binary), "portable");
-  if (
-    !["Omilia Portable Mode"].includes(
-      readFileSync(marker, "utf8").trim(),
-    )
-  ) {
+  if (!["Omilia Portable Mode"].includes(readFileSync(marker, "utf8").trim())) {
     throw new Error(
       `An existing valid portable marker is required beside the binary: ${marker}`,
     );

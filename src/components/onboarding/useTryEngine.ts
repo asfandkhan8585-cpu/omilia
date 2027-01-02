@@ -5,7 +5,6 @@ import { useSettings } from "@/hooks/useSettings";
 import { useShortcutCapture } from "@/hooks/useShortcutCapture";
 import type { OSType } from "@/lib/utils/keyboard";
 import { useOnboardingStore } from "./onboardingStore";
-import { isTooSlow } from "@/lib/models/catalog";
 
 type Mode = "hold" | "tap";
 type Phase = "idle" | "listening" | "typing";
@@ -53,8 +52,6 @@ export const useTryEngine = ({ os }: { os: OSType }) => {
   const [recordDown, setRecordDown] = useState(false);
   const [result, setResult] = useState<TakeResult>({ kind: "none" });
   const [fives, setFives] = useState(0);
-  /** Wait of the last take that was too slow for this model. */
-  const [slowWait, setSlowWait] = useState<number | null>(null);
   const [waiting, setWaiting] = useState(false);
 
   const field = useRef<HTMLTextAreaElement>(null);
@@ -191,9 +188,6 @@ export const useTryEngine = ({ os }: { os: OSType }) => {
         const before = useOnboardingStore.getState().lessons;
         const fresh = !before[way];
         if (fresh) setLessons({ [way]: true });
-        // Slow still counts; Try it suggests a faster model.
-        if (isTooSlow(payload.audio_seconds, payload.wait_seconds))
-          setSlowWait(payload.wait_seconds);
         if (!fresh) {
           setResult({ kind: "none" });
           return;
@@ -249,7 +243,6 @@ export const useTryEngine = ({ os }: { os: OSType }) => {
     keysDown: recordDown,
     result,
     dismiss: () => setResult({ kind: "none" }),
-    slowWait,
     fives,
     capture,
     slap: () => setFives((n) => n + 1),

@@ -1,6 +1,5 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { WordCorrectionThreshold } from "./WordCorrectionThreshold";
 import { LogLevelSelector } from "./LogLevelSelector";
 import { LiveLogViewer } from "./LiveLogViewer";
 import { LatencyHistory } from "./LatencyHistory";
@@ -22,13 +21,11 @@ import type { OnboardingStep } from "../../onboarding/onboardingStore";
 interface DebugSettingsProps {
   onPreviewOnboarding: (step: OnboardingStep) => void;
   onRunOnboarding: () => void;
-  onRunModelMigration: () => void;
 }
 
 export const DebugSettings: React.FC<DebugSettingsProps> = ({
   onPreviewOnboarding,
   onRunOnboarding,
-  onRunModelMigration,
 }) => {
   const { t } = useTranslation();
 
@@ -48,18 +45,11 @@ export const DebugSettings: React.FC<DebugSettingsProps> = ({
           descriptionMode="tooltip"
           grouped={true}
         />
-        <DebugRun
-          run="modelMigration"
-          onRun={onRunModelMigration}
-          descriptionMode="tooltip"
-          grouped={true}
-        />
         <UpdateChecksToggle descriptionMode="tooltip" grouped={true} />
         <SoundPicker
           label={t("settings.debug.soundTheme.label")}
           description={t("settings.debug.soundTheme.description")}
         />
-        <WordCorrectionThreshold descriptionMode="tooltip" grouped={true} />
         <PasteDelay descriptionMode="tooltip" grouped={true} />
         <PasteDelay
           descriptionMode="tooltip"

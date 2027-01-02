@@ -19,13 +19,10 @@ use specta::Type;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Emitter, Manager};
 
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-use crate::settings::APPLE_INTELLIGENCE_DEFAULT_MODEL_ID;
 use crate::settings::{
     self, get_settings, AutoSubmitKey, ChineseScript, ClipboardHandling, KeyboardImplementation,
     LLMPrompt, LanguageDetectionMode, OverlayAppearance, OverlayPosition, OverlayStyle,
     PasteMethod, ShortcutActivation, ShortcutBinding, SoundTheme, Theme, TypingTool, VadBackend,
-    APPLE_INTELLIGENCE_PROVIDER_ID,
 };
 use crate::tray;
 
@@ -104,7 +101,6 @@ fn reconcile_cancel_shortcut(app: &AppHandle) {
     #[cfg(target_os = "linux")]
     {
         let _ = app;
-        return;
     }
 
     #[cfg(not(target_os = "linux"))]
@@ -692,42 +688,43 @@ pub fn apply_window_theme(app: &AppHandle, theme: Theme) {
 #[tauri::command]
 #[specta::specta]
 pub fn change_translate_to_english_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    if enabled {
+        return Err("TinyASR transcribes the selected language; translation is unavailable".into());
+    }
     let mut settings = settings::get_settings(&app);
-    settings.translate_to_english = enabled;
+    settings.translate_to_english = false;
     settings::write_settings(&app, settings);
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
-pub fn change_selected_language_setting(app: AppHandle, language: String) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.selected_language = language.clone();
-    settings::write_settings(&app, settings);
-    tray::update_tray_menu(&app);
-
-    // The tray can change it too; keep the settings window in sync.
-    let _ = app.emit(
-        "settings-changed",
-        serde_json::json!({
-            "setting": "selected_language",
-            "value": language
-        }),
-    );
-    Ok(())
+pub async fn change_selected_language_setting(
+    app: AppHandle,
+    language: String,
+) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::commands::models::switch_active_language(&app, &language)?;
+        tray::update_tray_menu(&app);
+        Ok(())
+    })
+    .await
+    .map_err(|e| format!("Language switch task failed: {e}"))?
 }
 
 #[tauri::command]
 #[specta::specta]
-pub fn change_spoken_languages_setting(
+pub async fn change_spoken_languages_setting(
     app: AppHandle,
     languages: Vec<String>,
 ) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.spoken_languages = languages;
-    settings::write_settings(&app, settings);
-    tray::update_tray_menu(&app);
-    Ok(())
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::commands::models::configure_speech_languages(&app, languages)?;
+        tray::update_tray_menu(&app);
+        Ok(())
+    })
+    .await
+    .map_err(|e| format!("Language settings task failed: {e}"))?
 }
 
 #[tauri::command]
@@ -1122,8 +1119,11 @@ pub fn change_auto_submit_key_setting(app: AppHandle, key: String) -> Result<(),
 #[tauri::command]
 #[specta::specta]
 pub fn change_post_process_enabled_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    if enabled {
+        return Err("Cloud post-processing has been retired; choose Raw or Clean instead".into());
+    }
     let mut settings = settings::get_settings(&app);
-    settings.post_process_enabled = enabled;
+    settings.post_process_enabled = false;
     settings::write_settings(&app, settings.clone());
 
     // Register or unregister the post-processing shortcut
@@ -1340,43 +1340,8 @@ pub async fn fetch_post_process_models(
     app: AppHandle,
     provider_id: String,
 ) -> Result<Vec<String>, String> {
-    let settings = settings::get_settings(&app);
-
-    // Find the provider
-    let provider = settings
-        .post_process_providers
-        .iter()
-        .find(|p| p.id == provider_id)
-        .ok_or_else(|| format!("Provider '{}' not found", provider_id))?;
-
-    if provider.id == APPLE_INTELLIGENCE_PROVIDER_ID {
-        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-        {
-            return Ok(vec![APPLE_INTELLIGENCE_DEFAULT_MODEL_ID.to_string()]);
-        }
-
-        #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
-        {
-            return Err("Apple Intelligence is only available on Apple silicon Macs running macOS 15 or later.".to_string());
-        }
-    }
-
-    // Get API key
-    let api_key = settings
-        .post_process_api_keys
-        .get(&provider_id)
-        .cloned()
-        .unwrap_or_default();
-
-    // Skip fetching if no API key for providers that typically need one
-    if api_key.trim().is_empty() && provider.id != "custom" {
-        return Err(format!(
-            "API key is required for {}. Please add an API key to list available models.",
-            provider.label
-        ));
-    }
-
-    crate::llm_client::fetch_models(provider, api_key).await
+    let _ = (app, provider_id);
+    Err("Cloud post-processing has been retired".to_string())
 }
 
 #[tauri::command]
@@ -1424,8 +1389,11 @@ pub fn change_lazy_stream_close_setting(app: AppHandle, enabled: bool) -> Result
 #[tauri::command]
 #[specta::specta]
 pub fn change_vad_enabled_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    if !enabled {
+        return Err("TinyASR requires shared Silero VAD".into());
+    }
     let mut settings = settings::get_settings(&app);
-    settings.vad_enabled = enabled;
+    settings.vad_enabled = true;
     settings::write_settings(&app, settings);
     Ok(())
 }
@@ -1442,25 +1410,12 @@ pub fn change_long_form_chunking_setting(app: AppHandle, enabled: bool) -> Resul
 #[tauri::command]
 #[specta::specta]
 pub async fn change_vad_backend_setting(app: AppHandle, backend: VadBackend) -> Result<(), String> {
-    if settings::get_settings(&app).vad_backend == backend {
-        return Ok(());
+    if backend != VadBackend::Silero {
+        return Err("TinyASR uses Silero VAD only".into());
     }
-
-    // Construct/swap the detector and, when necessary, reopen cpal away from
-    // the webview thread. Persist only after the runtime change succeeds so a
-    // rejected in-progress switch or failed microphone reopen rolls back cleanly.
-    let manager = app
-        .state::<std::sync::Arc<crate::managers::audio::AudioRecordingManager>>()
-        .inner()
-        .clone();
-    tokio::task::spawn_blocking(move || manager.update_vad_backend(backend))
-        .await
-        .map_err(|e| format!("audio task join failed: {e}"))?
-        .map_err(|e| format!("Failed to update VAD backend: {e}"))?;
-
-    let mut current_settings = settings::get_settings(&app);
-    current_settings.vad_backend = backend;
-    settings::write_settings(&app, current_settings);
+    let mut settings = settings::get_settings(&app);
+    settings.vad_backend = VadBackend::Silero;
+    settings::write_settings(&app, settings);
     Ok(())
 }
 
@@ -1511,46 +1466,34 @@ pub fn change_show_tray_icon_setting(app: AppHandle, enabled: bool) -> Result<()
     Ok(())
 }
 
-/// Save accelerator settings and make the next model use reload with them.
-/// The currently running transcription, if any, keeps its existing engine.
-fn save_accelerator_and_reload_next_use(app: &AppHandle, s: settings::AppSettings) {
-    settings::write_settings(app, s);
-
-    let tm = app.state::<std::sync::Arc<crate::managers::transcription::TranscriptionManager>>();
-    tm.reload_model_on_next_use();
-}
-
 #[tauri::command]
 #[specta::specta]
 pub fn change_transcribe_accelerator_setting(
     app: AppHandle,
     accelerator: settings::TranscribeAcceleratorSetting,
 ) -> Result<(), String> {
+    if accelerator == settings::TranscribeAcceleratorSetting::Gpu {
+        return Err("TinyASR uses the CPU".into());
+    }
     let mut s = settings::get_settings(&app);
-    s.transcribe_accelerator = accelerator;
-    save_accelerator_and_reload_next_use(&app, s);
-    app.state::<std::sync::Arc<crate::managers::transcription::TranscriptionManager>>()
-        .retry_transcribe_gpu("the transcribe.cpp accelerator setting changed");
+    s.transcribe_accelerator = settings::TranscribeAcceleratorSetting::Cpu;
+    settings::write_settings(&app, s);
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn change_transcribe_gpu_device(app: AppHandle, device: Option<String>) -> Result<(), String> {
+    if device.is_some() {
+        return Err("TinyASR uses the CPU".into());
+    }
     let mut s = settings::get_settings(&app);
-    s.transcribe_gpu_device = device;
-    save_accelerator_and_reload_next_use(&app, s);
-    app.state::<std::sync::Arc<crate::managers::transcription::TranscriptionManager>>()
-        .retry_transcribe_gpu("the transcribe.cpp GPU device setting changed");
+    s.transcribe_gpu_device = None;
+    settings::write_settings(&app, s);
     Ok(())
 }
 
-/// Return which accelerators and GPU devices are available for this build.
-///
-/// First-call cost is dominated by enumerating GPU devices through the
-/// transcribe.cpp Metal/Vulkan backend, which loads dynamic libraries and
-/// probes hardware. Run it on the blocking pool so the webview thread
-/// stays responsive — see also the startup pre-warm in `lib.rs`.
+/// Compatibility endpoint reporting the CPU-only backend.
 #[tauri::command]
 #[specta::specta]
 pub async fn get_available_accelerators(

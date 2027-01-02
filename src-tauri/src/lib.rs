@@ -1,6 +1,4 @@
 mod actions;
-#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-mod apple_intelligence;
 mod audio_feedback;
 pub mod audio_toolkit;
 mod autostart;
@@ -15,7 +13,6 @@ mod input;
 mod language_detection;
 mod languages;
 mod latency;
-mod llm_client;
 mod managers;
 mod memory;
 mod notices;
@@ -27,20 +24,14 @@ mod settings;
 mod shortcut;
 mod signal_handle;
 mod system_languages;
+pub mod tinyasr_engine;
 mod transcription_coordinator;
-mod transcription_hook;
 mod tray;
 mod tray_i18n;
 mod utils;
 pub mod webkit_renderer;
 
 pub use cli::CliArgs;
-#[cfg(all(feature = "sherpa-streaming", windows, target_arch = "x86_64"))]
-pub use managers::transcription::sherpa::evaluate_fixture as evaluate_sherpa_fixture;
-#[cfg(all(feature = "sherpa-streaming", windows, target_arch = "x86_64"))]
-pub use managers::transcription::sherpa::service::evaluate_controller_fixture as evaluate_sherpa_controller_fixture;
-#[cfg(all(feature = "sherpa-streaming", windows, target_arch = "x86_64"))]
-pub use managers::transcription::sherpa::service::evaluate_paced_fixture as evaluate_sherpa_paced_fixture;
 #[cfg(debug_assertions)]
 use specta_typescript::{BigIntExportBehavior, Typescript};
 use tauri_specta::{collect_commands, collect_events, Builder};
@@ -338,35 +329,16 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             "quit" => {
                 app.exit(0);
             }
-            id if id.starts_with("model_select:") => {
-                let model_id = id.strip_prefix("model_select:").unwrap().to_string();
-                let current_model = settings::get_settings(app).selected_model;
-                if model_id == current_model {
-                    return;
-                }
-                let app_clone = app.clone();
-                std::thread::spawn(move || {
-                    match commands::models::switch_active_model(&app_clone, &model_id) {
-                        Ok(()) => {
-                            log::info!("Model switched to {} via tray.", model_id);
-                        }
-                        Err(e) => {
-                            log::error!("Failed to switch model via tray: {}", e);
-                        }
-                    }
-                    tray::update_tray_menu(&app_clone);
-                });
-            }
             id if id.starts_with("language_select:") => {
                 let language = id.strip_prefix("language_select:").unwrap().to_string();
-                if let Err(e) =
-                    shortcut::change_selected_language_setting(app.clone(), language.clone())
-                {
-                    log::error!("Failed to switch language via tray: {}", e);
-                    return;
-                }
-                log::info!("Language switched to {} via tray.", language);
-                tray::rebuild_tray_menu(app);
+                let app_clone = app.clone();
+                std::thread::spawn(move || {
+                    if let Err(e) = commands::models::switch_active_language(&app_clone, &language)
+                    {
+                        log::error!("Failed to switch language via tray: {}", e);
+                    }
+                    tray::rebuild_tray_menu(&app_clone);
+                });
             }
             _ => {}
         })
@@ -466,9 +438,9 @@ fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32 {
             }
         };
         if devices.is_empty() {
-            println!("No transcribe-cpp compute devices registered.");
+            println!("No TinyASR compute devices registered.");
         } else {
-            println!("transcribe-cpp compute devices:");
+            println!("TinyASR compute devices:");
             for d in &devices {
                 println!("  {}", d);
             }
@@ -558,18 +530,31 @@ fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32 {
 
     let tm = app.state::<Arc<TranscriptionManager>>();
 
-    let model_id = args
-        .model
-        .clone()
-        .unwrap_or_else(|| get_settings(app).selected_model);
+    let model_id = match (&args.model, &args.language) {
+        (Some(pack), _) => pack.clone(),
+        (None, Some(language)) => match app.state::<Arc<ModelManager>>().resolve_language(language)
+        {
+            Some((pack, _)) => pack,
+            None => {
+                eprintln!("error: unsupported TinyASR language '{language}'");
+                return 2;
+            }
+        },
+        (None, None) => get_settings(app).selected_model,
+    };
     if model_id.is_empty() {
-        eprintln!("error: no model selected (pass --model or pick one in the app)");
+        eprintln!("error: no language pack selected (install one in the app)");
         return 2;
     }
+    if args.model.is_some() || args.language.is_some() {
+        if let Err(error) = tm.set_cli_language_override(&model_id, args.language.as_deref()) {
+            eprintln!("error: {error}");
+            return 2;
+        }
+    }
 
-    // --device-index hard-selects a compute device by its --list-devices registry
-    // index (transcribe-cpp / whisper-family models only; not persisted). Omit it
-    // to use the persisted accelerator setting.
+    // The backend is CPU-only. The old option remains solely for CLI callers
+    // already using the CPU device index.
     let device_index = args.device_index;
     let requested_device = match device_index {
         Some(idx) => format!("index {}", idx),
@@ -711,19 +696,6 @@ fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32 {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run(cli_args: CliArgs) {
-    // Avoid ggml-metal residency-set teardown assertions when a native engine
-    // outlives the Tauri shutdown sequence (#1902). This must happen before
-    // transcribe-cpp initializes its Metal device. Advanced users can restore
-    // upstream residency behavior with OMILIA_METAL_RESIDENCY=1.
-    #[cfg(target_os = "macos")]
-    if std::env::var("OMILIA_METAL_RESIDENCY").as_deref() == Ok("1") {
-        // ggml treats GGML_METAL_NO_RESIDENCY as presence-based, so remove an
-        // inherited value as well when explicitly opting back in.
-        std::env::remove_var("GGML_METAL_NO_RESIDENCY");
-    } else {
-        std::env::set_var("GGML_METAL_NO_RESIDENCY", "1");
-    }
-
     // Pin glibc's dynamic mmap threshold before the first large allocation,
     // so per-dictation transient buffers are returned to the OS on free
     // instead of accumulating in malloc arenas (#1792). No-op off Linux/glibc.
@@ -1003,12 +975,6 @@ pub fn run(cli_args: CliArgs) {
         .manage(cli_args.clone())
         .manage(notices::NoticeStore::default())
         .setup(move |app| {
-            #[cfg(target_os = "windows")]
-            log::info!(
-                "Vulkan layer policy: VK_LOADER_LAYERS_DISABLE={:?}, OMILIA_KEEP_VULKAN_IMPLICIT_LAYERS={}",
-                std::env::var_os("VK_LOADER_LAYERS_DISABLE"),
-                utils::env_flag_enabled("OMILIA_KEEP_VULKAN_IMPLICIT_LAYERS"),
-            );
             system_languages::log_system_languages();
 
             specta_builder.mount_events(app);
@@ -1016,7 +982,7 @@ pub fn run(cli_args: CliArgs) {
             // Headless one-shot path (`--transcribe-file` / `--list-devices` /
             // `--list-models`): initialize only what transcription needs — the
             // store/paths plugins, the model + transcription managers, and the
-            // transcribe-cpp backend + accelerator settings — then run on a worker
+            // TinyASR CPU backend — then run on a worker
             // thread and exit. Deliberately skips the window, tray, overlay, audio
             // recorder (so it never opens the mic, even with always_on_microphone),
             // signal handlers, and autostart that initialize_core_logic sets up.
@@ -1154,22 +1120,7 @@ pub fn run(cli_args: CliArgs) {
                 settings.overlay_style != settings::OverlayStyle::None,
             );
 
-            // Pre-warm GPU/accelerator enumeration on a background thread. The first
-            // device listing opens the GPU, which on macOS loads ggml's Metal library
-            // and compiles it when the system shader cache does not have it yet, so it
-            // stays off the startup path. get_available_accelerators then enumerates
-            // ORT execution providers and transcribe-cpp compute devices; without this
-            // the cost is paid synchronously when the user first opens Advanced
-            // settings, freezing the UI. The device list is kept by the
-            // transcription engine and refreshed by every worker it starts that may
-            // use the GPU (CPU-only workers can't see it).
-            let devices_app_handle = app_handle.clone();
-            std::thread::spawn(move || {
-                let tm = devices_app_handle.state::<Arc<TranscriptionManager>>();
-                crate::managers::transcription::report_compute_devices(&tm);
-                let _ = crate::managers::transcription::get_available_accelerators(&tm);
-            });
-
+            // CPU-only TinyASR does not require background GPU enumeration.
             // Hide tray icon if --no-tray was passed
             if cli_args.no_tray {
                 tray::set_tray_visibility(&app_handle, false);

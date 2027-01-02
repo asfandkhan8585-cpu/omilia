@@ -577,3 +577,88 @@ async fn http_cancel_during_stalled_body_keeps_partial() {
         "bytes received before the cancel must be kept for resume"
     );
 }
+
+#[tokio::test]
+async fn http_gzip_wire_bytes_kept_for_pinned_checksum() {
+    use flate2::{write::GzEncoder, Compression};
+    let mut encoder = GzEncoder::new(Vec::new(), Compression::fast());
+    encoder.write_all(b"compressed speech weights").unwrap();
+    let gzip = encoder.finish().unwrap();
+    let (url, server) = serve_once(http_response(
+        "200 OK",
+        &[
+            "Content-Encoding: gzip".to_string(),
+            format!("Content-Length: {}", gzip.len()),
+        ],
+        &gzip,
+    ))
+    .await;
+    let dir = TempDir::new().unwrap();
+    let partial = dir.path().join("m.partial");
+    let out = run_download(
+        &url,
+        &partial,
+        Some(gzip.len() as u64),
+        Some(&sha_hex(&gzip)),
+        &CancellationToken::new(),
+    )
+    .await
+    .unwrap();
+    assert!(matches!(out, HttpDownloadOutcome::Completed));
+    assert_eq!(fs::read(partial).unwrap(), gzip);
+    assert!(server.await.unwrap().contains("accept-encoding: identity"));
+}
+
+#[tokio::test]
+async fn http_clean_short_eof_keeps_partial_for_next_attempt() {
+    let full = b"helloworld";
+    let (url, first) = serve_once(http_response("200 OK", &[], &full[..5])).await;
+    let d = TempDir::new().unwrap();
+    let partial = d.path().join("m.partial");
+    let token = CancellationToken::new();
+    assert!(
+        run_download(&url, &partial, Some(10), Some(&sha_hex(full)), &token)
+            .await
+            .is_err()
+    );
+    first.await.unwrap();
+    assert_eq!(fs::read(&partial).unwrap(), &full[..5]);
+    let (url, second) = serve_once(http_response(
+        "206 Partial Content",
+        &[
+            "Content-Range: bytes 5-9/10".to_string(),
+            "Content-Length: 5".to_string(),
+        ],
+        &full[5..],
+    ))
+    .await;
+    assert!(matches!(
+        run_download(&url, &partial, Some(10), Some(&sha_hex(full)), &token)
+            .await
+            .unwrap(),
+        HttpDownloadOutcome::Completed
+    ));
+    assert_eq!(fs::read(partial).unwrap(), full);
+    assert!(second.await.unwrap().contains("range: bytes=5-"));
+}
+
+/// Production host/redirect smoke, isolated from normal offline CI.
+#[tokio::test]
+#[ignore = "requires network access to Telegram's pinned HF asset"]
+async fn hf_pinned_silero_download_verifies_actual_wire_bytes() {
+    let pack = crate::catalog::helper("silero-vad").unwrap();
+    let d = TempDir::new().unwrap();
+    let partial = d.path().join("vad.partial");
+    let outcome = run_download(
+        &pack.url(),
+        &partial,
+        Some(pack.size_bytes),
+        Some(&pack.sha256),
+        &CancellationToken::new(),
+    )
+    .await
+    .unwrap();
+    assert!(matches!(outcome, HttpDownloadOutcome::Completed));
+    assert_eq!(fs::metadata(&partial).unwrap().len(), pack.size_bytes);
+    assert_eq!(ModelManager::compute_sha256(&partial).unwrap(), pack.sha256);
+}

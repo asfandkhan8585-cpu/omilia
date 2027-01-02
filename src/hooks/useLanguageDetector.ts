@@ -1,17 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { commands } from "@/bindings";
-import { LANGUAGE_DETECTION_MODEL, modelFile } from "@handy-computer/models";
 import { useModelStore } from "@/stores/modelStore";
-import { BYTES_PER_MB, formatModelSize } from "@/lib/utils/format";
 
 /** Download id of the language detector (`LANGUAGE_DETECTOR_ID` in Rust). */
 export const LANGUAGE_DETECTOR_ID = "language-detector";
-
-/** The size of the detector file the backend fetches. */
-export const LANGUAGE_DETECTOR_SIZE = formatModelSize(
-  modelFile(LANGUAGE_DETECTION_MODEL).size / BYTES_PER_MB,
-);
 
 /** The language detector's download state, shared everywhere it's offered. */
 export const useLanguageDetector = () => {
@@ -22,7 +15,11 @@ export const useLanguageDetector = () => {
   );
 
   const refresh = useCallback(
-    () => commands.isLanguageDetectorDownloaded().then(setDownloaded),
+    () =>
+      commands
+        .isLanguageDetectorDownloaded()
+        .then(setDownloaded)
+        .catch(() => setDownloaded(false)),
     [],
   );
 
@@ -30,9 +27,12 @@ export const useLanguageDetector = () => {
     refresh();
     // A model download can bring the detector along, so any completion
     // may change it.
-    const unlisten = listen("model-download-complete", refresh);
+    const unlisten = [
+      listen("model-download-complete", refresh),
+      listen("model-deleted", refresh),
+    ];
     return () => {
-      unlisten.then((stop) => stop());
+      unlisten.forEach((pending) => pending.then((stop) => stop()));
     };
   }, [refresh]);
 
@@ -53,11 +53,20 @@ export const useLanguageDetector = () => {
     return useModelStore.getState().cancelDownload(LANGUAGE_DETECTOR_ID);
   }, []);
 
+  const remove = useCallback(async () => {
+    const deleted = await useModelStore
+      .getState()
+      .deleteModel(LANGUAGE_DETECTOR_ID);
+    await refresh();
+    return deleted;
+  }, [refresh]);
+
   return {
     downloaded,
     downloading: starting || progress !== undefined,
     percent: Math.round(progress?.percentage ?? 0),
     download,
     cancel,
+    remove,
   };
 };

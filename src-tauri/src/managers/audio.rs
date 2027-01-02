@@ -1,8 +1,8 @@
 use crate::audio_toolkit::{
     audio::{AudioFrameCallback, LevelCallback, WarmCapture},
     vad::{
-        frames_for_duration_ms, EarshotVad, SmoothedVad, VAD_OFFLINE_HANGOVER_MS, VAD_ONSET_MS,
-        VAD_PREFILL_MS, VAD_STREAMING_HANGOVER_MS,
+        frames_for_duration_ms, SmoothedVad, VAD_OFFLINE_HANGOVER_MS, VAD_ONSET_MS, VAD_PREFILL_MS,
+        VAD_STREAMING_HANGOVER_MS,
     },
     CaptureSink, CaptureVad, SileroVad, SpeechScorer, VadPolicy, VoiceActivityDetector,
 };
@@ -20,13 +20,9 @@ use tauri::{Emitter, Manager};
 
 const STREAM_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 const SILERO_VAD_THRESHOLD: f32 = 0.3;
-const EARSHOT_VAD_THRESHOLD: f32 = 0.5;
 
-pub(crate) fn vad_threshold(backend: VadBackend) -> f32 {
-    match backend {
-        VadBackend::Silero => SILERO_VAD_THRESHOLD,
-        VadBackend::Earshot => EARSHOT_VAD_THRESHOLD,
-    }
+pub(crate) fn vad_threshold(_backend: VadBackend) -> f32 {
+    SILERO_VAD_THRESHOLD
 }
 
 fn set_mute(mute: bool) {
@@ -338,25 +334,11 @@ pub fn create_detector(
     backend: VadBackend,
     app_handle: &tauri::AppHandle,
 ) -> Result<Box<dyn SpeechScorer>, anyhow::Error> {
-    Ok(match backend {
-        VadBackend::Silero => {
-            let vad_path = app_handle
-                .path()
-                .resolve(
-                    "resources/models/silero-vad-v6.2-F32.gguf",
-                    tauri::path::BaseDirectory::Resource,
-                )
-                .map_err(|e| anyhow::anyhow!("Failed to resolve VAD path: {e}"))?;
-            Box::new(
-                SileroVad::new(vad_path, vad_threshold(backend))
-                    .map_err(|e| anyhow::anyhow!("Failed to create SileroVad: {e}"))?,
-            )
-        }
-        VadBackend::Earshot => Box::new(
-            EarshotVad::new(vad_threshold(backend))
-                .map_err(|e| anyhow::anyhow!("Failed to create EarshotVad: {e}"))?,
-        ),
-    })
+    let vad_path = app_handle
+        .try_state::<std::sync::Arc<crate::managers::model::ModelManager>>()
+        .and_then(|manager| manager.vad_path())
+        .ok_or_else(|| anyhow::anyhow!("Silero VAD is not downloaded"))?;
+    Ok(Box::new(SileroVad::new(vad_path, vad_threshold(backend))?))
 }
 
 /// A detector for `backend` with a recording's smoothing (pre-roll, onset,
@@ -744,7 +726,7 @@ impl AudioRecordingManager {
             VadSlot::Lent { frame_samples } => *frame_samples,
             VadSlot::Unloaded => match backend {
                 VadBackend::Silero => 512,
-                VadBackend::Earshot => 256,
+                VadBackend::Earshot => 512,
             },
         }
     }
@@ -1175,50 +1157,6 @@ impl AudioRecordingManager {
                 }
             }
         }
-    }
-
-    /// Replace the VAD implementation while idle. If the microphone stream is
-    /// currently warm (always-on or lazy-close mode), reopen it with the new
-    /// detector's chunk size before reporting success. A failed reopen restores
-    /// the previous detector so the persisted setting can remain unchanged.
-    pub fn update_vad_backend(&self, backend: VadBackend) -> Result<(), anyhow::Error> {
-        let state = self.state.lock().unwrap();
-        if !matches!(*state, RecordingState::Idle) {
-            return Err(anyhow::anyhow!(
-                "Cannot change the VAD backend while recording"
-            ));
-        }
-
-        let replacement = create_capture_vad(backend, &self.app_handle)?;
-        let was_open = *self.is_open.lock().unwrap();
-
-        // Invalidate any delayed close before swapping the detector.
-        self.close_generation.fetch_add(1, Ordering::SeqCst);
-        if was_open {
-            self.stop_microphone_stream();
-        }
-
-        let previous =
-            std::mem::replace(&mut *self.vad.lock().unwrap(), VadSlot::Idle(replacement));
-        if was_open {
-            if let Err(change_error) = self.start_microphone_stream() {
-                *self.vad.lock().unwrap() = previous;
-
-                if let Err(rollback_error) = self.start_microphone_stream() {
-                    error!(
-                        "Failed to restore microphone stream after VAD backend change failed: {rollback_error}"
-                    );
-                }
-                return Err(anyhow::anyhow!(
-                    "Failed to reopen microphone with {:?} VAD: {change_error}",
-                    backend
-                ));
-            }
-        }
-
-        info!("VAD backend changed to {:?}", backend);
-        drop(state);
-        Ok(())
     }
 
     pub fn update_selected_device(&self) -> Result<(), anyhow::Error> {

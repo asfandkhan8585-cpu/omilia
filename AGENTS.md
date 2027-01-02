@@ -2,6 +2,24 @@
 
 This file provides guidance to AI coding assistants working with code in this repository.
 
+## Current TinyASR migration checkpoint
+
+The recognition runtime is the pinned source-only TinyASR v10; the legacy
+engine, model catalog and provider UI have been retired. Use the manifest's
+exact installed language codes, one per session, and download the required
+shared Silero VAD and optional TinyLID only after installation. Do not bundle
+model files, infer pack eligibility from filenames or delete legacy user
+caches. Explicit selection uses native live recognition; multiple-language
+Auto determines one language from captured speech and then finalizes. Raw
+preserves the ASR final, and Clean performs bounded deterministic local edits.
+There is no enabled optional LLM until a measured candidate passes the
+semantic safety gate. Preserve early mic audio, cancellation and exactly-once
+paste. The older model-specific checkpoints below describe historical behavior;
+keep their safety requirements, not their retired engine names or APIs.
+
+See `docs/TINYASR_MIGRATION.md`, `docs/TINYASR_CLEANUP.md` and
+`docs/TINYASR_QA.md` for current runtime, provenance and verification gates.
+
 ## Omilia fork rules
 
 Startup/Granite continuation (2026-11-16): require sustained speech onset;
@@ -192,7 +210,7 @@ Omilia is a cross-platform desktop speech-to-text application built with Tauri 2
 
 **Command-Event Architecture:** Frontend → Backend via Tauri commands; Backend → Frontend via events.
 
-**Pipeline Processing:** Audio → VAD → Whisper/Parakeet → Text output → Clipboard/Paste
+**Pipeline Processing:** Audio → TinyASR / Silero VAD → Raw or Clean final → Clipboard/Paste
 
 **State Flow:** Zustand → Tauri Command → Rust State → Persistence (tauri-plugin-store)
 
@@ -200,18 +218,18 @@ Omilia is a cross-platform desktop speech-to-text application built with Tauri 2
 
 **Core Libraries:**
 
-- `transcribe-cpp` - Local speech recognition (Whisper, Parakeet, Moonshine, SenseVoice, etc.; GGML/GGUF) with GPU acceleration
+- `tinyasr` - pinned native CPU-only recognition, isolated worker
 - `handy-recorder` - Microphone capture: device selection, resampling to 16 kHz, failure detection
-- `transcribe-cpp` (Silero VAD v6, CPU-only, in-process) / `earshot` - Voice Activity Detection
+- TinyASR Silero VAD - speech detection from a shared downloaded model
 - `handy-keys` - Native keyboard shortcuts, alongside the Tauri shortcut backend
 - `rodio` - Audio playback for feedback sounds
 
 ### Application Flow
 
 1. **Initialization:** App starts minimized to tray, loads settings, initializes managers
-2. **Model Setup:** First-run downloads preferred Whisper model (Small/Medium/Turbo/Large)
-3. **Recording:** Global shortcut triggers audio recording with VAD filtering
-4. **Processing:** Audio sent to Whisper model for transcription
+2. **Model Setup:** First-run installs selected language packs with shared VAD
+3. **Recording:** Global shortcut triggers raw audio capture with native VAD
+4. **Processing:** Audio sent to TinyASR for the configured language
 5. **Output:** Text pasted to active application via system clipboard
 
 ### Settings System
@@ -220,8 +238,8 @@ Settings are stored using Tauri's store plugin with reactive updates:
 
 - Keyboard shortcuts (configurable, supports push-to-talk)
 - Audio devices (microphone/output selection)
-- Model preferences (Small/Medium/Turbo/Large Whisper variants)
-- Audio feedback and translation options
+- Language preferences, downloaded shared packs and optional TinyLID
+- Audio feedback and Raw/Clean options
 
 ### Single Instance Architecture
 

@@ -27,7 +27,12 @@
     "active": true,
     "createUpdaterArtifacts": true,
     "targets": "all",
-    "resources": ["resources/**/*"],
+    "resources": [
+      "resources/*.png",
+      "resources/*.wav",
+      "resources/default_settings.json",
+      "resources/licenses/*.txt"
+    ],
     "license": "MIT",
     "icon": [
       "icons/32x32.png",
@@ -45,32 +50,16 @@
     },
     "linux": {
       "deb": {
-        "depends": [
-          "libgtk-layer-shell0",
-          "libopenblas0",
-          "libssl3t64 | libssl3"
-        ],
-        "files": {
-          "/usr/lib/Omilia": "transcribe-libs"
-        }
+        "depends": ["libgtk-layer-shell0", "libssl3t64 | libssl3"]
       },
       "rpm": {
-        "depends": [
-          "libgtk-layer-shell.so.0()(64bit)",
-          "libopenblas.so.0()(64bit)"
-        ],
+        "depends": ["libgtk-layer-shell.so.0()(64bit)"],
         "compression": {
           "type": "none"
-        },
-        "files": {
-          "/usr/lib/Omilia": "transcribe-libs"
         }
       },
       "appimage": {
-        "bundleMediaFramework": true,
-        "files": {
-          "/usr/lib": "transcribe-libs"
-        }
+        "bundleMediaFramework": true
       }
     },
     "windows": {

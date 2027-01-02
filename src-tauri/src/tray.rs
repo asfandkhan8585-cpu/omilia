@@ -21,7 +21,7 @@
 //! icon/menu/tooltip, so those must only ever be set through the applier.
 
 use crate::managers::history::{HistoryEntry, HistoryManager};
-use crate::managers::model::{ModelInfo, ModelManager};
+use crate::managers::model::ModelManager;
 use crate::managers::transcription::TranscriptionManager;
 use crate::notices::{self, NoticeCode};
 use crate::settings;
@@ -65,12 +65,9 @@ struct MenuInputs {
     /// The notice to show as a menu line.
     notice: Option<NoticeCode>,
     model_loaded: bool,
-    selected_model: String,
-    /// `(id, name)` of downloaded models, sorted by name.
-    downloaded_models: Vec<(String, String)>,
     locale: String,
     update_checks_enabled: bool,
-    /// The language submenu, when the selected model has languages to pick.
+    /// The language submenu covers all selected, installed language packs.
     language: Option<LanguageMenu>,
 }
 
@@ -356,29 +353,18 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
     let model_loaded = tm.is_model_loaded();
     let models_locked = tm.job_active();
 
-    let mut downloaded_models: Vec<(String, String)> = app
-        .state::<Arc<ModelManager>>()
-        .get_available_models()
-        .into_iter()
-        .filter(|m| m.is_downloaded)
-        .map(|m| (m.id, m.name))
-        .collect();
-    downloaded_models.sort_by(|a, b| a.1.cmp(&b.1));
-    // The busy menu has no language submenu, so skip the detector lookup (a
-    // disk probe) on the dictation path. Going idle rebuilds it fresh.
+    // Avoid disk probes while dictation is busy. The idle menu contains only
+    // languages the user selected AND whose shared pack is installed.
     let model_manager = app.state::<Arc<ModelManager>>();
-    let language = if icon_state.is_busy() {
+    let language = if icon_state.is_busy() || models_locked {
         None
     } else {
-        model_manager
-            .get_model_info(&settings.selected_model)
-            .and_then(|model| {
-                language_menu(
-                    &settings,
-                    &model,
-                    model_manager.language_detector_path().is_some(),
-                )
-            })
+        let installed = model_manager.installed_languages();
+        language_menu(
+            &settings,
+            &installed,
+            model_manager.language_detector_path().is_some(),
+        )
     };
 
     TrayDesired {
@@ -389,8 +375,6 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
             secure_input,
             notice: notice.map(|notice| notice.code),
             model_loaded,
-            selected_model: settings.selected_model,
-            downloaded_models,
             locale: settings.app_language,
             update_checks_enabled: settings.update_checks_enabled,
             language,
@@ -398,69 +382,53 @@ fn compute_desired(app: &AppHandle, icon_state: TrayIconState) -> TrayDesired {
     }
 }
 
-/// The language submenu for `model`, mirroring the settings window's picker:
-/// what's checked is what transcription will use. `None` when there's
-/// nothing to choose between.
+/// The language submenu mirrors the configured language picker, never
+/// presenting incidental languages from a shared pack as selected languages.
 fn language_menu(
     settings: &settings::AppSettings,
-    model: &ModelInfo,
+    installed: &[String],
     detector_ready: bool,
 ) -> Option<LanguageMenu> {
     use crate::catalog::language_identity;
-    use crate::language_detection::LanguageStatus;
 
-    if !model.supports_language_selection {
-        return None;
-    }
-
-    let (active, auto_enabled) =
-        match crate::language_detection::status_for(settings, Some(model), detector_ready) {
-            LanguageStatus::Auto => ("auto".to_string(), true),
-            LanguageStatus::Selected { language } => (language_identity(&language), true),
-            LanguageStatus::DetectorMissing { fallback: language }
-            | LanguageStatus::AutoUnavailable { language, .. } => {
-                (language_identity(&language), false)
-            }
-        };
-
-    let mut codes: Vec<String> = Vec::new();
-    for code in model
-        .supported_languages
+    let installed: Vec<String> = installed.iter().map(|c| language_identity(c)).collect();
+    let mut main = Vec::new();
+    for code in settings
+        .spoken_languages
         .iter()
         .map(|c| language_identity(c))
     {
-        if !codes.contains(&code) {
-            codes.push(code);
-        }
-    }
-
-    let mut main: Vec<String> = Vec::new();
-    let spoken = settings
-        .spoken_languages
-        .iter()
-        .map(|c| language_identity(c));
-    for code in spoken.chain((active != "auto").then(|| active.clone())) {
-        if codes.contains(&code) && !main.contains(&code) {
+        if installed.contains(&code) && !main.contains(&code) {
             main.push(code);
         }
     }
-
-    let named = |code: &String| (code.clone(), crate::languages::language_name(code));
-    let mut others: Vec<(String, String)> = codes
-        .iter()
-        .filter(|code| !main.contains(code))
-        .map(named)
-        .collect();
-    others.sort_by(|a, b| a.1.cmp(&b.1));
-
-    if usize::from(auto_enabled) + main.len() + others.len() < 2 {
+    if main.is_empty() {
+        return None;
+    }
+    let requested = language_identity(&settings.selected_language);
+    let distinct = crate::catalog::distinct_lid_language_count(main.iter().map(String::as_str));
+    let auto_enabled = detector_ready && distinct > 1;
+    let active = if requested == "auto" && auto_enabled {
+        "auto".to_string()
+    } else if main.contains(&requested) {
+        requested
+    } else {
+        main[0].clone()
+    };
+    if main.len() < 2 && !auto_enabled {
         return None;
     }
     Some(LanguageMenu {
         active,
         auto_enabled,
-        main: main.iter().map(named).collect(),
-        others,
+        main: main
+            .into_iter()
+            .map(|code| {
+                let name = crate::languages::language_name(&code);
+                (code, name)
+            })
+            .collect(),
+        others: Vec::new(),
     })
 }
 
@@ -710,23 +678,6 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
             ],
         )?
     } else {
-        // Build model submenu — label is the active model name
-        let submenu_label = inputs
-            .downloaded_models
-            .iter()
-            .find(|(id, _)| *id == inputs.selected_model)
-            .map(|(_, name)| name.clone())
-            .unwrap_or_else(|| strings.model.clone());
-
-        let model_submenu =
-            Submenu::with_id(app, "model_submenu", &submenu_label, !inputs.models_locked)?;
-        for (id, name) in &inputs.downloaded_models {
-            let is_active = *id == inputs.selected_model;
-            let item_id = format!("model_select:{}", id);
-            let item = CheckMenuItem::with_id(app, &item_id, name, true, is_active, None::<&str>)?;
-            model_submenu.append(&item)?;
-        }
-
         let unload_model_i = MenuItem::with_id(
             app,
             "unload_model",
@@ -742,7 +693,6 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
                 &separator()?,
                 &copy_last_transcript_i,
                 &separator()?,
-                &model_submenu,
                 &unload_model_i,
                 &separator()?,
                 &settings_i,
@@ -751,9 +701,9 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
                 &quit_i,
             ],
         )?;
-        // Right below the model submenu: version, separator, copy, separator, model.
+        // Insert language choice before the unload action.
         if let Some(language) = &inputs.language {
-            menu.insert(&language_submenu(app, &strings, language)?, 5)?;
+            menu.insert(&language_submenu(app, &strings, language)?, 4)?;
         }
         menu
     };
@@ -867,38 +817,10 @@ mod tests {
         TrayDesired, TrayIconState,
     };
     use crate::managers::history::HistoryEntry;
-    use crate::managers::model::{ModelInfo, ModelSource};
     use crate::settings::{get_default_settings, AppSettings};
 
     fn codes(list: &str) -> Vec<String> {
         list.split_whitespace().map(String::from).collect()
-    }
-
-    fn model(languages: &str, detects: bool) -> ModelInfo {
-        let supported_languages = codes(languages);
-        ModelInfo {
-            id: "test".to_string(),
-            name: "Test".to_string(),
-            description: String::new(),
-            filename: String::new(),
-            source: ModelSource::Url {
-                url: String::new(),
-                sha256: None,
-            },
-            size_mb: 0,
-            is_downloaded: true,
-            is_downloading: false,
-            partial_size: 0,
-            accuracy_score: 0.0,
-            speed_score: 0.0,
-            supports_translation: false,
-            is_recommended: false,
-            supports_language_selection: supported_languages.len() > 1,
-            supported_languages,
-            is_custom: false,
-            supports_streaming: false,
-            supports_language_detection: detects,
-        }
     }
 
     fn settings(intent: &str, spoken: &str) -> AppSettings {
@@ -913,41 +835,27 @@ mod tests {
     }
 
     #[test]
-    fn language_menu_leads_with_spoken_languages() {
-        let menu = language_menu(
-            &settings("auto", "fr en"),
-            &model("en de fr ja", true),
-            true,
-        )
-        .expect("menu");
+    fn language_menu_restricts_choices_to_selected_installed_languages() {
+        let menu = language_menu(&settings("auto", "fr en ur"), &codes("en de fr ja"), true)
+            .expect("menu");
         assert_eq!(menu.active, "auto");
         assert!(menu.auto_enabled);
         assert_eq!(entries(&menu.main), ["fr", "en"]);
-        // Others by English name: German, Japanese.
-        assert_eq!(entries(&menu.others), ["de", "ja"]);
+        assert!(menu.others.is_empty());
     }
 
     #[test]
-    fn language_menu_shows_the_active_language_outside_spoken_ones() {
+    fn language_menu_keeps_explicit_language() {
         let menu =
-            language_menu(&settings("ja", "en"), &model("en de ja", true), true).expect("menu");
-        assert_eq!(menu.active, "ja");
-        assert_eq!(entries(&menu.main), ["en", "ja"]);
-        assert_eq!(entries(&menu.others), ["de"]);
-    }
-
-    #[test]
-    fn language_menu_collapses_spellings() {
-        let menu = language_menu(&settings("auto", "no"), &model("en-US nb no", true), true)
-            .expect("menu");
-        assert_eq!(entries(&menu.main), ["nb"]);
-        assert_eq!(entries(&menu.others), ["en"]);
+            language_menu(&settings("ur", "en ur"), &codes("en ur hi mr"), true).expect("menu");
+        assert_eq!(menu.active, "ur");
+        assert_eq!(entries(&menu.main), ["en", "ur"]);
     }
 
     #[test]
     fn language_menu_checks_the_fallback_without_the_detector() {
-        let menu = language_menu(&settings("auto", "en fr"), &model("en fr de", false), false)
-            .expect("menu");
+        let menu =
+            language_menu(&settings("auto", "en fr"), &codes("en fr de"), false).expect("menu");
         assert_eq!(menu.active, "en");
         assert!(!menu.auto_enabled);
     }
@@ -955,7 +863,11 @@ mod tests {
     #[test]
     fn language_menu_hidden_without_a_choice() {
         assert_eq!(
-            language_menu(&settings("auto", "en"), &model("en", false), true),
+            language_menu(&settings("en", "en"), &codes("en ru uk"), true),
+            None
+        );
+        assert_eq!(
+            language_menu(&settings("en", "en"), &codes("ur"), true),
             None
         );
     }
@@ -984,8 +896,6 @@ mod tests {
             secure_input: false,
             notice: None,
             model_loaded: true,
-            selected_model: "small".to_string(),
-            downloaded_models: vec![("small".to_string(), "Small".to_string())],
             locale: "en".to_string(),
             update_checks_enabled: true,
             language: None,

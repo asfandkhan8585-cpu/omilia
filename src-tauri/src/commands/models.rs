@@ -1,3 +1,4 @@
+use crate::managers::audio::AudioRecordingManager;
 use crate::managers::model::{ModelInfo, ModelManager, RetiredModel, LANGUAGE_DETECTOR_ID};
 use crate::managers::transcription::{ModelStateEvent, TranscriptionManager};
 use crate::notices::{self, NoticeSource};
@@ -110,6 +111,46 @@ pub async fn delete_retired_model(
     })
 }
 
+/// Audio capture can exist without a live streaming session (Auto or a
+/// deferred engine load); finishing/cleanup can outlive the capture buffer.
+/// Do not use the streaming flag by itself as the dictation lock.
+fn dictation_change_allowed(
+    capturing: bool,
+    delivering: bool,
+    streaming: bool,
+) -> Result<(), String> {
+    if capturing || delivering || streaming {
+        Err("Finish the current dictation before changing language packs".into())
+    } else {
+        Ok(())
+    }
+}
+
+fn ensure_dictation_idle(app: &AppHandle, tm: &TranscriptionManager) -> Result<(), String> {
+    tm.ensure_model_unlocked()?;
+    dictation_change_allowed(
+        app.try_state::<Arc<AudioRecordingManager>>()
+            .is_some_and(|a| a.is_recording()),
+        crate::tray::dictation_in_progress(app),
+        tm.is_streaming(),
+    )
+}
+
+/// In a desktop invocation hold the coordinator's idle reservation across
+/// validation, load and persistence/deletion. Headless tests or CLI contexts
+/// may lack the coordinator; the manager/audio checks remain the backstop.
+fn reserve_dictation_idle(
+    app: &AppHandle,
+) -> Result<Option<crate::transcription_coordinator::ModelChangeGuard>, String> {
+    app.try_state::<crate::TranscriptionCoordinator>()
+        .map(|coordinator| {
+            coordinator.try_idle_model_change().ok_or_else(|| {
+                "Finish the current dictation or language pack change first".to_string()
+            })
+        })
+        .transpose()
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn delete_model(
@@ -118,23 +159,26 @@ pub async fn delete_model(
     transcription_manager: State<'_, Arc<TranscriptionManager>>,
     model_id: String,
 ) -> Result<(), String> {
-    // If deleting the active model, unload it and clear the setting
-    let settings = get_settings(&app_handle);
-    if settings.selected_model == model_id {
-        transcription_manager.ensure_model_unlocked()?;
-        // Waits for the worker to exit (behind any transcription in progress)
-        // before the file is deleted, so keep it off the async workers.
+    // Reject invalidating a shared or selected language before changing
+    // anything. A file job or live model switch may be using its weights.
+    ensure_dictation_idle(&app_handle, &transcription_manager)?;
+    let _coordinator_guard = reserve_dictation_idle(&app_handle)?;
+    let _deletion_guard = transcription_manager
+        .try_start_loading()
+        .ok_or_else(|| "A language pack is already loading".to_string())?;
+    ensure_dictation_idle(&app_handle, &transcription_manager)?;
+    model_manager
+        .can_delete_model(&model_id)
+        .map_err(|e| e.to_string())?;
+    if transcription_manager.get_current_model().as_deref() == Some(model_id.as_str()) {
         let tm = Arc::clone(&transcription_manager);
         tauri::async_runtime::spawn_blocking(move || tm.unload_model())
             .await
-            .map_err(|e| format!("Failed to unload model: {}", e))?
-            .map_err(|e| format!("Failed to unload model: {}", e))?;
-
-        let mut settings = get_settings(&app_handle);
-        settings.selected_model = String::new();
-        write_settings(&app_handle, settings);
+            .map_err(|e| format!("Failed to unload model: {e}"))?
+            .map_err(|e| format!("Failed to unload model: {e}"))?;
     }
 
+    ensure_dictation_idle(&app_handle, &transcription_manager)?;
     model_manager.delete_model(&model_id).map_err(|e| {
         // The UI only shows a generic failure message, so the cause has to be logged.
         error!("Model delete failed for {}: {}", model_id, e);
@@ -142,77 +186,184 @@ pub async fn delete_model(
     })
 }
 
-/// Shared logic for switching the active model, used by both the Tauri command
-/// and the tray menu handler.
-///
-/// Validates the model, updates the persisted setting, and loads the model
-/// unless the unload timeout is set to "Immediately" (in which case the model
-/// will be loaded on-demand during the next transcription).
-pub fn switch_active_model(app: &AppHandle, model_id: &str) -> Result<(), String> {
-    let model_manager = app.state::<Arc<ModelManager>>();
-    let transcription_manager = app.state::<Arc<TranscriptionManager>>();
-    transcription_manager.ensure_model_unlocked()?;
-
-    // Atomically claim the loading slot — prevents concurrent model loads
-    // from tray double-clicks or overlapping commands. The guard resets the
-    // flag on drop (including early returns, errors, and panics).
-    let _loading_guard = transcription_manager
-        .try_start_loading()
-        .ok_or_else(|| "Model load already in progress".to_string())?;
-
-    // Check if model exists and is available
-    let model_info = model_manager
-        .get_model_info(model_id)
-        .ok_or_else(|| format!("Model not found: {}", model_id))?;
-
-    if !model_info.is_downloaded {
-        return Err(format!("Model not downloaded: {}", model_id));
-    }
-
+/// Select an exact installed TinyASR language, resolved through its pinned
+/// manifest. Auto is app-level language detection only, never an ASR code.
+pub fn switch_active_language(app: &AppHandle, language: &str) -> Result<(), String> {
+    let mm = app.state::<Arc<ModelManager>>();
     let settings = get_settings(app);
-    let unload_timeout = settings.model_unload_timeout;
+    let (pack, exact) = if language == "auto" {
+        if mm.language_detector_path().is_none() {
+            return Err("Download automatic language detection first".into());
+        }
+        let candidates = settings
+            .spoken_languages
+            .iter()
+            .filter_map(|code| mm.resolve_language(code))
+            .filter(|(id, _)| mm.get_model_info(id).is_some_and(|m| m.is_downloaded))
+            .collect::<Vec<_>>();
+        if crate::catalog::distinct_lid_language_count(
+            candidates.iter().map(|(_, code)| code.as_str()),
+        ) < 2
+        {
+            return Err("Enable and install at least two distinct spoken languages for automatic detection (script variants are not separate languages)".into());
+        }
+        let chosen = candidates
+            .iter()
+            .find(|(id, _)| *id == settings.selected_model)
+            .or_else(|| candidates.first())
+            .ok_or_else(|| "Enable and install at least one spoken language first".to_string())?;
+        (chosen.0.clone(), "auto".to_string())
+    } else {
+        let chosen = mm
+            .resolve_language(language)
+            .ok_or_else(|| format!("TinyASR does not offer language: {language}"))?;
+        if !settings
+            .spoken_languages
+            .iter()
+            .any(|code| mm.resolve_language(code).as_ref() == Some(&chosen))
+        {
+            return Err("Enable this spoken language before selecting it".into());
+        }
+        chosen
+    };
+    switch_selection(app, &pack, &exact, None)
+}
+
+/// The old pack-selection command remains for compatibility. Resolve its
+/// active language to one of the pack's actual codes, preferring user choices.
+pub fn switch_active_model(app: &AppHandle, model_id: &str) -> Result<(), String> {
+    let mm = app.state::<Arc<ModelManager>>();
+    mm.get_model_info(model_id)
+        .ok_or_else(|| format!("Unknown TinyASR pack: {model_id}"))?;
+    let settings = get_settings(app);
+    let choices = settings
+        .spoken_languages
+        .iter()
+        .filter_map(|lang| mm.resolve_language(lang))
+        .filter(|(id, _)| id == model_id)
+        .map(|(_, lang)| lang)
+        .collect::<Vec<_>>();
+    let selected = mm
+        .resolve_language(&settings.selected_language)
+        .map(|(_, exact)| exact);
+    let language = selected
+        .as_ref()
+        .filter(|code| choices.contains(code))
+        .cloned()
+        .or_else(|| choices.first().cloned())
+        .ok_or_else(|| "Enable a spoken language from this pack before selecting it".to_string())?;
+    switch_selection(app, model_id, &language, None)
+}
+
+/// Commit all configured languages and their active selection together. Only
+/// explicitly selected, fully downloaded languages join the automatic-detection
+/// candidate set. This reuses the existing settings command (no new IPC).
+pub fn configure_speech_languages(app: &AppHandle, languages: Vec<String>) -> Result<(), String> {
+    let mm = app.state::<Arc<ModelManager>>();
+    let mut choices = Vec::<(String, String)>::new();
+    for language in languages {
+        let (pack, exact) = mm
+            .resolve_language(&language)
+            .ok_or_else(|| format!("TinyASR does not offer language: {language}"))?;
+        if !mm.get_model_info(&pack).is_some_and(|p| p.is_downloaded) {
+            return Err(format!("Download the language pack for {exact} first"));
+        }
+        if !choices.iter().any(|(_, code)| *code == exact) {
+            choices.push((pack, exact));
+        }
+    }
+    let settings = get_settings(app);
+    let first = choices
+        .first()
+        .ok_or_else(|| "Enable at least one spoken language".to_string())?;
+    let (pack, active) = if settings.selected_language == "auto"
+        && crate::catalog::distinct_lid_language_count(
+            choices.iter().map(|(_, code)| code.as_str()),
+        ) >= 2
+        && mm.language_detector_path().is_some()
+    {
+        let fallback = choices
+            .iter()
+            .find(|(id, _)| *id == settings.selected_model)
+            .unwrap_or(first);
+        (fallback.0.clone(), "auto".into())
+    } else {
+        let selected = mm.resolve_language(&settings.selected_language);
+        selected
+            .as_ref()
+            .filter(|choice| choices.contains(choice))
+            .unwrap_or(first)
+            .clone()
+    };
+    switch_selection(
+        app,
+        &pack,
+        &active,
+        Some(choices.into_iter().map(|(_, code)| code).collect()),
+    )
+}
+
+/// Change pack and language together. On load failure restore both settings,
+/// so a failed switch cannot silently send a different language to the engine.
+fn switch_selection(
+    app: &AppHandle,
+    model_id: &str,
+    language: &str,
+    spoken: Option<Vec<String>>,
+) -> Result<(), String> {
+    let mm = app.state::<Arc<ModelManager>>();
+    let tm = app.state::<Arc<TranscriptionManager>>();
+    ensure_dictation_idle(app, &tm)?;
+    let _coordinator_guard = reserve_dictation_idle(app)?;
+    let _loading_guard = tm
+        .try_start_loading()
+        .ok_or_else(|| "A language pack is already loading".to_string())?;
+    let info = mm
+        .get_model_info(model_id)
+        .ok_or_else(|| format!("Unknown TinyASR pack: {model_id}"))?;
+    mm.get_model_path(model_id).map_err(|e| e.to_string())?;
+    ensure_dictation_idle(app, &tm)?;
+    let mut settings = get_settings(app);
     let old_model = settings.selected_model.clone();
-
-    // Persist the new selection early so the frontend sees the correct model
-    // when it reacts to events emitted by load_model.
-    let mut settings = settings;
+    let old_language = settings.selected_language.clone();
+    let old_spoken = settings.spoken_languages.clone();
+    let unload_timeout = settings.model_unload_timeout;
     settings.selected_model = model_id.to_string();
-
+    settings.selected_language = language.to_string();
+    if let Some(languages) = spoken {
+        settings.spoken_languages = languages;
+    }
     write_settings(app, settings);
 
-    // Skip eager loading if unload is set to "Immediately" — the model
-    // will be loaded on-demand during the next transcription.
-    if unload_timeout == ModelUnloadTimeout::Immediately {
-        // Notify frontend — load_model won't be called so no events
-        // would otherwise be emitted.
+    if unload_timeout != ModelUnloadTimeout::Immediately
+        && tm.get_current_model().as_deref() != Some(model_id)
+    {
+        if let Err(e) = tm.load_model(model_id) {
+            notices::raise(app, tm.model_load_notice(model_id, &e, NoticeSource::Model));
+            let mut settings = get_settings(app);
+            settings.selected_model = old_model;
+            settings.selected_language = old_language;
+            settings.spoken_languages = old_spoken;
+            write_settings(app, settings);
+            return Err(e.to_string());
+        }
+    } else {
         let _ = app.emit(
             "model-state-changed",
             ModelStateEvent {
-                event_type: "selection_changed".to_string(),
-                model_id: Some(model_id.to_string()),
-                model_name: Some(model_info.name.clone()),
+                event_type: "selection_changed".into(),
+                model_id: Some(model_id.into()),
+                model_name: Some(info.name),
                 error: None,
             },
         );
-        log::info!(
-            "Model selection changed to {} (not loading — unload set to Immediately).",
-            model_id
-        );
-        return Ok(());
     }
-
-    // Load the model. On failure, revert the persisted selection.
-    if let Err(e) = transcription_manager.load_model(model_id) {
-        notices::raise(
-            app,
-            transcription_manager.model_load_notice(model_id, &e, NoticeSource::Model),
-        );
-        let mut settings = get_settings(app);
-        settings.selected_model = old_model;
-        write_settings(app, settings);
-        return Err(e.to_string());
-    }
-
+    let _ = app.emit(
+        "settings-changed",
+        serde_json::json!({
+            "setting": "selected_language", "value": language
+        }),
+    );
     Ok(())
 }
 
@@ -261,4 +412,17 @@ pub async fn cancel_download(
     model_manager
         .cancel_download(&model_id)
         .map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::dictation_change_allowed;
+
+    #[test]
+    fn auto_capture_and_finishing_protect_packs_even_without_live_stream() {
+        assert!(dictation_change_allowed(true, false, false).is_err());
+        assert!(dictation_change_allowed(false, true, false).is_err());
+        assert!(dictation_change_allowed(false, false, true).is_err());
+        assert!(dictation_change_allowed(false, false, false).is_ok());
+    }
 }

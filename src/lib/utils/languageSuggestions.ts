@@ -1,6 +1,4 @@
-import { languageIdentity } from "@handy-computer/models";
 import type { ChineseScript } from "@/bindings";
-import { LANGUAGES } from "@/lib/constants/languages";
 
 declare global {
   interface Window {
@@ -21,10 +19,8 @@ export const isChinese = (code: string) => code === "zh" || code === "yue";
 export const suggestedLanguages = (): string[] => {
   const guessed = system()?.languages;
   if (guessed?.length) return guessed;
-  const code = languageIdentity(locale().split("_")[0]);
-  return code !== "en" && LANGUAGES.some((l) => l.code === code)
-    ? [code, "en"]
-    : ["en"];
+  const code = locale().split(/[-_]/)[0];
+  return code !== "en" ? [code, "en"] : ["en"];
 };
 
 /** The Chinese characters Omilia writes. */

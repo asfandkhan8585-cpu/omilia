@@ -1,8 +1,8 @@
-//! Process isolation for transcribe.cpp.
+//! Process isolation for TinyASR.
 //!
-//! All transcribe.cpp native code (backend init, device enumeration, model
+//! All TinyASR native code (backend init, device enumeration, model
 //! load, inference, streaming) runs in a child process: the Omilia executable
-//! re-launched with [`WORKER_FLAG`]. A GPU driver fault, `GGML_ASSERT` abort,
+//! re-launched with [`WORKER_FLAG`]. A native fault or abort,
 //! or hang then kills only the worker.
 //!
 //! [`EngineSupervisor`] is the single owner of that worker. It loads and
@@ -14,7 +14,7 @@
 //! memory to the OS. Listing compute devices may briefly run a second,
 //! model-less worker.
 //!
-//! A CPU-only worker ([`CPU_ONLY_FLAG`]) restricts transcribe.cpp to its CPU
+//! A CPU-only worker ([`CPU_ONLY_FLAG`]) restricts TinyASR to its CPU
 //! backends before any are registered, so no GPU driver code runs in it at
 //! all: a driver that crashes or hangs while initializing can't take the CPU
 //! fallback down with it.
@@ -27,7 +27,10 @@ mod protocol;
 mod supervisor;
 mod worker;
 
-pub use protocol::{DeviceInfo, DeviceSelector, LoadedInfo};
+pub use protocol::{
+    Backend, DeviceInfo, DeviceSelector, LoadedInfo, RunOptions, StreamOptions, StreamUpdate, Task,
+    Transcript,
+};
 pub use supervisor::{
     CancelMark, EngineError, EngineSupervisor, Finalized, LoadSpec, StreamHandle, StreamProgress,
     Unloading,
